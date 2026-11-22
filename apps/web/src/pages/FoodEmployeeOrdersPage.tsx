@@ -133,7 +133,7 @@ export const FoodEmployeeOrdersPage = () => {
         </form>
 
         {claim.isError && (
-          <p style={{ margin: 0, fontSize: 13, color: '#f87171', lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--lx-f87171, #f87171)', lineHeight: 1.5 }}>
             {errorMessage(claim.error) ?? t('fe_claim_failed')}
           </p>
         )}
@@ -151,7 +151,7 @@ export const FoodEmployeeOrdersPage = () => {
             {t('fe_waiting')} {pending.length > 0 && <span className="muted-text">· {pending.length}</span>}
           </h2>
           {pending.length === 0 && (
-            <p className="muted-text" style={{ margin: 0, fontSize: 14 }}>{t('fe_nothing_waiting')}</p>
+            <p className="muted-text" style={{ margin: 0, fontSize: 14 }}>{t('fe_nothing_waiting', { hours: Math.round(DUE_LEAD_MINUTES / 60) })}</p>
           )}
           {pending.map((order) => (
             <PartyCard key={order.id} order={order} t={t}
@@ -165,7 +165,7 @@ export const FoodEmployeeOrdersPage = () => {
             </p>
           )}
           {take.isError && (
-            <p style={{ margin: 0, fontSize: 13, color: '#f87171' }}>{errorMessage(take.error) ?? '—'}</p>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--lx-f87171, #f87171)' }}>{errorMessage(take.error) ?? '—'}</p>
           )}
         </section>
       )}
@@ -234,15 +234,15 @@ function OrderCard({
         padding: 16, display: 'grid', gap: 12,
         // A guest waiting is the one thing on this screen that must not be
         // missed, so a called order is visibly different, not just badged.
-        borderColor: calling ? '#fff' : undefined,
-        boxShadow: calling ? '0 0 0 1px #fff, 0 10px 30px rgba(255,255,255,0.14)' : undefined,
+        borderColor: calling ? 'var(--lx-fff, #fff)' : undefined,
+        boxShadow: calling ? '0 0 0 1px #fff, 0 10px 30px rgba(var(--lx-w, 255,255,255), 0.14)' : undefined,
       }}
     >
       <header style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span style={{
           fontSize: 20, fontWeight: 800, letterSpacing: '0.14em',
           padding: '4px 10px', borderRadius: 8,
-          background: 'rgba(255,255,255,0.12)', color: '#fff',
+          background: 'rgba(var(--lx-w, 255,255,255), 0.12)', color: 'var(--lx-fff, #fff)',
         }}>
           {order.code}
         </span>
@@ -286,7 +286,7 @@ function OrderCard({
       {order.comment && (
         <p style={{
           margin: 0, fontSize: 13.5, lineHeight: 1.55, padding: '9px 12px',
-          borderRadius: 10, background: 'rgba(255,255,255,0.05)',
+          borderRadius: 10, background: 'rgba(var(--lx-w, 255,255,255), 0.05)',
         }}>
           💬 {order.comment}
         </p>
@@ -294,7 +294,7 @@ function OrderCard({
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span className="adm-label" style={{ margin: 0 }}>{t('fe_order_total')}</span>
-        <strong style={{ fontSize: 18, color: '#fff' }}>{formatSum(orderTotalCents(order))}</strong>
+        <strong style={{ fontSize: 18, color: 'var(--lx-fff, #fff)' }}>{formatSum(orderTotalCents(order))}</strong>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button type="button" className="adm-btn-ghost adm-btn-sm" onClick={onEdit}>
             {t('fe_edit_items')}
@@ -363,7 +363,7 @@ function OrderEditor({
   const empty = Object.values(lines).every((q) => q <= 0);
 
   return (
-    <div style={{ display: 'grid', gap: 12, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+    <div style={{ display: 'grid', gap: 12, paddingTop: 12, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)' }}>
       {chosen.map((item) => (
         <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{dishName(item, locale)}</span>
@@ -404,14 +404,14 @@ function OrderEditor({
       </label>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <strong style={{ fontSize: 16, color: '#fff' }}>{formatSum(total)}</strong>
+        <strong style={{ fontSize: 16, color: 'var(--lx-fff, #fff)' }}>{formatSum(total)}</strong>
         <button type="button" className="adm-btn-primary" style={{ marginLeft: 'auto' }}
           disabled={empty || save.isPending} onClick={() => save.mutate()}>
           {save.isPending ? '…' : t('fe_save')}
         </button>
       </div>
       {save.isError && (
-        <p style={{ margin: 0, fontSize: 13, color: '#f87171' }}>{errorMessage(save.error) ?? '—'}</p>
+        <p style={{ margin: 0, fontSize: 13, color: 'var(--lx-f87171, #f87171)' }}>{errorMessage(save.error) ?? '—'}</p>
       )}
     </div>
   );
@@ -481,7 +481,7 @@ function PartyCard({ order, t, action }: {
       {order.comment && (
         <p style={{
           margin: 0, fontSize: 13.5, lineHeight: 1.55, padding: '9px 12px',
-          borderRadius: 10, background: 'rgba(255,255,255,0.05)',
+          borderRadius: 10, background: 'rgba(var(--lx-w, 255,255,255), 0.05)',
         }}>
           💬 {order.comment}
         </p>

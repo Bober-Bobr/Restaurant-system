@@ -58,9 +58,9 @@ const formatError = (error: unknown): string => {
 
 const inputStyle: React.CSSProperties = {
   background: 'rgba(var(--adm-bg-rgb),0.6)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)',
   borderRadius: 10,
-  color: '#e2e8f0',
+  color: 'var(--lx-e2e8f0, #e2e8f0)',
   padding: '0.6rem 0.9rem',
   height: 42,
   fontSize: 14,
@@ -180,15 +180,15 @@ export const AdminUsersPage = () => {
         <h2 className="adm-heading" style={{ marginTop: 0, marginBottom: 16 }}>{t('create_user')}</h2>
         <div className="form-grid-2">
           <label style={{ display: 'grid', gap: 4 }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(226,232,240,0.7)' }}>{t('name')}</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t('name')}</span>
             <input value={newUsername} onChange={(e) => setNewUsername(e.target.value)} placeholder="username" style={inputStyle} />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(226,232,240,0.7)' }}>{t('password')}</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t('password')}</span>
             <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••" style={inputStyle} />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(226,232,240,0.7)' }}>{t('user_role')}</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t('user_role')}</span>
             <select value={newRole} onChange={(e) => setNewRole(e.target.value as AdminRole)} style={inputStyle}>
               {creatableRoles.map((r) => (
                 <option key={r} value={r}>{ROLE_LABELS[r]}</option>
@@ -197,7 +197,7 @@ export const AdminUsersPage = () => {
           </label>
           {requiresRestaurantPicker && (
             <label style={{ display: 'grid', gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(226,232,240,0.7)' }}>{t('my_restaurants')} *</span>
+              <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t('my_restaurants')} *</span>
               <select value={newRestaurantId} onChange={(e) => setNewRestaurantId(e.target.value)} style={inputStyle}>
                 <option value="">— {t('select_restaurant')} —</option>
                 {restaurants.map((r) => (
@@ -216,25 +216,25 @@ export const AdminUsersPage = () => {
             {createMutation.isPending ? t('creating') : t('create')}
           </button>
           {formError && (
-            <span style={{ color: '#fca5a5', fontSize: 13 }}>{formError}</span>
+            <span style={{ color: 'var(--lx-fca5a5, #fca5a5)', fontSize: 13 }}>{formError}</span>
           )}
         </div>
       </section>
 
       {/* User list */}
-      {isLoading && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('loading_users')}</p>}
-      {isError && <p style={{ color: '#fca5a5' }}>{t('failed_load_users')}</p>}
-      {!isLoading && users.length === 0 && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('no_users_yet')}</p>}
+      {isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading_users')}</p>}
+      {isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('failed_load_users')}</p>}
+      {!isLoading && users.length === 0 && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('no_users_yet')}</p>}
 
       {users.length > 0 && (
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 500 }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-              <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600, color: 'rgba(226,232,240,0.7)' }}>{t('name')}</th>
-              <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600, color: 'rgba(226,232,240,0.7)' }}>{t('user_role')}</th>
-              <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600, color: 'rgba(226,232,240,0.7)' }}>{t('my_restaurants')}</th>
-              <th style={{ textAlign: 'right', padding: '8px 12px', fontWeight: 600, color: 'rgba(226,232,240,0.7)' }}>{t('actions')}</th>
+            <tr style={{ borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)' }}>
+              <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t('name')}</th>
+              <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t('user_role')}</th>
+              <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t('my_restaurants')}</th>
+              <th style={{ textAlign: 'right', padding: '8px 12px', fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t('actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -250,11 +250,11 @@ export const AdminUsersPage = () => {
                 !isSelf && !((currentRole === 'ADMIN' || currentRole === 'CATERING_ADMIN') && user.role !== 'EMPLOYEE' && user.role !== 'KITCHEN');
               return (
                 <Fragment key={user.id}>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                  <td style={{ padding: '10px 12px', color: '#e2e8f0' }}>
+                <tr style={{ borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.05)' }}>
+                  <td style={{ padding: '10px 12px', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>
                     {user.username}
                     {isSelf && (
-                      <span style={{ marginLeft: 6, fontSize: 11, color: 'rgba(226,232,240,0.55)' }}>(you)</span>
+                      <span style={{ marginLeft: 6, fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>(you)</span>
                     )}
                   </td>
                   <td style={{ padding: '10px 12px' }}>
@@ -262,7 +262,7 @@ export const AdminUsersPage = () => {
                       {ROLE_LABELS[user.role]}
                     </span>
                   </td>
-                  <td style={{ padding: '10px 12px', color: 'rgba(226,232,240,0.55)', fontSize: 13 }}>
+                  <td style={{ padding: '10px 12px', color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13 }}>
                     {user.role === 'OWNER' ? '—' : restaurantName(user.restaurantId)}
                   </td>
                   <td style={{ padding: '10px 12px', textAlign: 'right' }}>
@@ -279,7 +279,7 @@ export const AdminUsersPage = () => {
                           aria-label={t('wa_switch')}
                           onChange={(e) => updateWorkAreaMutation.mutate({ id: user.id, workArea: e.target.value as WorkArea })}
                           disabled={updateWorkAreaMutation.isPending}
-                          style={{ padding: '4px 8px', border: '1px solid rgba(var(--adm-accent-rgb),0.35)', borderRadius: 4, fontSize: 12, background: 'rgba(var(--adm-bg-rgb),0.78)', color: '#e2e8f0' }}
+                          style={{ padding: '4px 8px', border: '1px solid rgba(var(--adm-accent-rgb),0.35)', borderRadius: 4, fontSize: 12, background: 'rgba(var(--adm-bg-rgb),0.78)', color: 'var(--lx-e2e8f0, #e2e8f0)' }}
                         >
                           {WORK_AREAS.map((option) => (
                             <option key={option} value={option}>

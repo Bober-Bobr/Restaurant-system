@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { menuService } from '../services/menu.service';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import { Lightbox } from '../components/ui/lightbox';
 import { dishDescription } from '../utils/menuI18n';
 import { CATEGORY_LABEL_KEY, CATEGORY_ORDER } from '../utils/menuCategories';
@@ -107,7 +107,7 @@ const DishCard = ({ item, name, description, portions, onChange, onZoom, t }: {
     <article className={`sbo-card${portions > 0 ? ' is-on' : ''}`}>
       {src ? (
         <button type="button" className="sbo-shot" onClick={() => onZoom(src)} aria-label={name}>
-          <img src={src} alt="" loading="lazy" decoding="async" />
+          <img {...thumbProps(src, 240)} alt="" />
           {portions > 0 && <span className="sbo-chip">{portions}</span>}
         </button>
       ) : (
@@ -434,7 +434,7 @@ export const SmallBanquetOrderSheet = ({
                               read back to the host, and a name alone is harder
                               to check against what was pointed at. */}
                           {src
-                            ? <img className="sbo-thumb" src={src} alt="" loading="lazy" />
+                            ? <img className="sbo-thumb" {...thumbProps(src, 48)} alt="" />
                             : <span className="sbo-thumb is-empty" aria-hidden="true" />}
                           <span className="sbo-line-name">{dishName(item, locale)}</span>
                           <span className="sbo-caption">{formatSum(item.priceCents)}</span>
@@ -490,7 +490,7 @@ export const SmallBanquetOrderSheet = ({
           margin-left: auto; font-size: 13px; font-weight: 700; white-space: nowrap;
           color: var(--adm-accent);
         }
-        .sbo-caption { font-size: 13px; color: rgba(var(--adm-text-rgb), 0.6); }
+        .sbo-caption { font-size: 13px; color: rgba(var(--adm-text-rgb), calc(0.6 + var(--lx-boost, 0))); }
         .sbo-total { margin-left: auto; font-size: 18px; font-weight: 800; color: var(--adm-accent); }
         .sbo-lines, .sbo-group { display: grid; gap: 8px; }
 
@@ -507,7 +507,7 @@ export const SmallBanquetOrderSheet = ({
           display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 7px;
           align-items: center; width: 100%; min-height: 40px; padding: 7px 10px;
           border: 1px solid transparent; border-radius: 7px; cursor: pointer;
-          background: transparent; color: rgba(var(--adm-text-rgb), 0.74);
+          background: transparent; color: rgba(var(--adm-text-rgb), calc(0.74 + var(--lx-boost, 0)));
           font: inherit; font-size: 13px; text-align: left;
           transition: background 0.14s, border-color 0.14s, color 0.14s;
         }
@@ -524,7 +524,7 @@ export const SmallBanquetOrderSheet = ({
           min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
           font-weight: 600;
         }
-        .sbo-cat-n { font-size: 11px; font-weight: 700; color: rgba(var(--adm-text-rgb), 0.4); }
+        .sbo-cat-n { font-size: 11px; font-weight: 700; color: rgba(var(--adm-text-rgb), calc(0.4 + var(--lx-boost, 0))); }
         /* Portions taken from this category — the accent, because it is the
            only thing in the rail that is about the order rather than the menu. */
         .sbo-cat-taken {
@@ -552,7 +552,7 @@ export const SmallBanquetOrderSheet = ({
         }
         .sbo-group-head span {
           font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
-          color: rgba(var(--adm-text-rgb), 0.45);
+          color: rgba(var(--adm-text-rgb), calc(0.45 + var(--lx-boost, 0)));
         }
 
         /* THE DISHES, as cards with their photographs.
@@ -608,13 +608,13 @@ export const SmallBanquetOrderSheet = ({
         /* Two lines of description and no more: the card's height is what keeps
            the grid readable, and a paragraph here pushes the stepper about. */
         .sbo-card-desc {
-          margin: 0; font-size: 11.5px; line-height: 1.35; color: rgba(var(--adm-text-rgb), 0.55);
+          margin: 0; font-size: 11.5px; line-height: 1.35; color: rgba(var(--adm-text-rgb), calc(0.55 + var(--lx-boost, 0)));
           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
         }
         .sbo-card-price { margin: 2px 0 4px; font-size: 14px; font-weight: 800; color: var(--adm-accent); }
         .sbo-card-total {
           padding: 7px 10px; font-size: 12px; font-weight: 700; text-align: right;
-          border-top: 1px solid var(--adm-line); color: rgba(var(--adm-text-rgb), 0.6);
+          border-top: 1px solid var(--adm-line); color: rgba(var(--adm-text-rgb), calc(0.6 + var(--lx-boost, 0)));
           font-variant-numeric: tabular-nums;
         }
         .sbo-card.is-on .sbo-card-total { color: var(--adm-accent); background: rgba(var(--adm-accent-rgb), 0.08); }
@@ -726,7 +726,7 @@ export const SmallBanquetOrderSheet = ({
         }
         .sbo-error {
           margin: 0; padding: 10px 14px; border-radius: 4px; font-size: 13px;
-          color: #fecaca; background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.35);
+          color: var(--lx-fecaca, #fecaca); background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.35);
         }
         /* ── Tablet and phone ────────────────────────────────────────────────
            The rail becomes a SNAPPING ROW above the dishes. A 216px column at

@@ -135,3 +135,30 @@ describe('the bill and the Additional cards', () => {
     expect(card).not.toMatch(/>\s*Add\s*</);
   });
 });
+
+describe('the Small Banquets booking screens', () => {
+  it('Continue is at the top, shut until a table or the whole area is chosen', () => {
+    const toolbar = map.slice(map.indexOf('<div className="fm-toolbar">'), map.indexOf('className="fm-tabs"'));
+    expect(toolbar.indexOf('fm-flow-back')).toBeLessThan(toolbar.indexOf('fm-flow-next'));
+    expect(map).toContain('const nothing = pickedList.length === 0 && !wholeChosen;');
+    expect(toolbar).toMatch(/disabled=\{busyBooking \|\| !booking\.name\.trim\(\) \|\| nothing/);
+  });
+
+  it('the room photos sit in the panel beside the plan, in the wizard only', () => {
+    expect(map).toContain('{flow && current && <AreaPhotos');
+  });
+
+  it('the kiosk has no greeting for the section, shows its stages and drops "← events" after a package', () => {
+    const menu = src('pages/TabletMenuPage.tsx');
+    expect(menu).toContain("isTabletWelcomeShown() || useAuthStore.getState().role === 'SUPERVISOR'");
+    expect(menu).toContain("!(role === 'SUPERVISOR' && selectedTableCategoryId)");
+    expect(menu).toContain('<KioskBookingSteps stage={4}');
+    expect(src('pages/TabletSummaryPage.tsx')).toContain('<KioskBookingSteps stage={5}');
+  });
+
+  it('photos are asked for at the size they are drawn', () => {
+    for (const page of ['pages/TabletMenuPage.tsx', 'pages/SmallBanquetOrderSheet.tsx', 'pages/AdminHallsPage.tsx', 'pages/AdminTableCategoriesPage.tsx', 'components/menu/MenuItemCard.tsx']) {
+      expect(src(page), page).toContain('thumbProps(');
+    }
+  });
+});

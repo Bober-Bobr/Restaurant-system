@@ -165,7 +165,7 @@ export const FoodEmployeeStatsPage = () => {
             <div key={row.waiterId ?? row.username} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
               <span style={{ flex: 1, minWidth: 0 }}>{row.username}</span>
               <span className="muted-text" style={{ whiteSpace: 'nowrap' }}>{row.orders}</span>
-              <strong style={{ color: '#fff', whiteSpace: 'nowrap' }}>{formatSum(row.revenueCents)}</strong>
+              <strong style={{ color: 'var(--lx-fff, #fff)', whiteSpace: 'nowrap' }}>{formatSum(row.revenueCents)}</strong>
             </div>
           ))}
         </section>
@@ -189,7 +189,7 @@ export const FoodEmployeeStatsPage = () => {
               {t(`fe_by_${g}` as TranslationKey)}
             </Chip>
           ))}
-          <span style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.16)', margin: '0 4px' }} />
+          <span style={{ width: 1, height: 18, background: 'rgba(var(--lx-w, 255,255,255), 0.16)', margin: '0 4px' }} />
           <Chip active={metric === 'orders'} onClick={() => setMetric('orders')}>{t('fe_orders')}</Chip>
           <Chip active={metric === 'revenue'} onClick={() => setMetric('revenue')}>{t('fe_revenue')}</Chip>
         </div>
@@ -237,7 +237,7 @@ function ClosedOrderRow({
   const closed = order.closedAt ? new Date(order.closedAt) : null;
 
   return (
-    <div style={{ borderRadius: 10, border: '1px solid rgba(255,255,255,0.1)', overflow: 'hidden' }}>
+    <div style={{ borderRadius: 10, border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)', overflow: 'hidden' }}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -247,7 +247,7 @@ function ClosedOrderRow({
           flexWrap: 'wrap',
         }}
       >
-        <span style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '0.1em', color: '#fff' }}>
+        <span style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--lx-fff, #fff)' }}>
           {order.code}
         </span>
         <span style={{ fontSize: 13.5 }}>{t('fe_table_short')} {order.tableNumber ?? '—'}</span>
@@ -319,9 +319,9 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button type="button" onClick={onClick} style={{
       padding: '6px 12px', borderRadius: 999, fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
-      border: '1px solid rgba(255,255,255,0.14)',
-      background: active ? '#fff' : 'transparent',
-      color: active ? '#000' : 'rgba(255,255,255,0.7)',
+      border: '1px solid rgba(var(--lx-w, 255,255,255), 0.14)',
+      background: active ? 'var(--lx-chip, #fff)' : 'transparent',
+      color: active ? 'var(--lx-chip-ink, #000)' : 'rgba(var(--lx-w, 255,255,255), 0.7)',
     }}>
       {children}
     </button>
@@ -332,7 +332,7 @@ function Stat({ label, value, accent = false }: { label: string; value: string; 
   return (
     <div className="adm-card" style={{ padding: '13px 15px', display: 'grid', gap: 4 }}>
       <span className="adm-label" style={{ margin: 0 }}>{label}</span>
-      <strong style={{ fontSize: 21, color: accent ? '#fff' : 'rgba(255,255,255,0.75)' }}>{value}</strong>
+      <strong style={{ fontSize: 21, color: accent ? 'var(--lx-fff, #fff)' : 'rgba(var(--lx-w, 255,255,255), 0.75)' }}>{value}</strong>
     </div>
   );
 }

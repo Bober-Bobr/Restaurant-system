@@ -100,7 +100,7 @@ export const VideoUploadField = ({ value, onChange, restaurantId, label, height 
       onMouseLeave={() => { hoverRef.current = false; }}
       style={{ display: 'grid', gap: 6 }}
     >
-      {label && <span style={{ fontSize: 11, color: 'rgba(226,232,240,0.6)', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{label}</span>}
+      {label && <span style={{ fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{label}</span>}
       <input
         ref={inputRef}
         type="file"
@@ -109,7 +109,7 @@ export const VideoUploadField = ({ value, onChange, restaurantId, label, height 
         style={{ display: 'none' }}
       />
       {src ? (
-        <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', height, background: '#000', border: dragOver ? '1px solid var(--adm-accent)' : '1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', height, background: '#000', border: dragOver ? '1px solid var(--adm-accent)' : '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
           <video src={src} controls muted playsInline style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
           <div style={{ position: 'absolute', top: 8, right: 8, display: 'flex', gap: 6 }}>
             <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading}
@@ -133,7 +133,7 @@ export const VideoUploadField = ({ value, onChange, restaurantId, label, height 
             borderRadius: 12,
             border: `1px dashed ${dragOver ? 'var(--adm-accent)' : 'rgba(167,139,250,0.4)'}`,
             background: dragOver ? 'rgba(124,58,237,0.14)' : 'rgba(124,58,237,0.06)',
-            color: '#a78bfa',
+            color: 'var(--lx-a78bfa, #a78bfa)',
             cursor: uploading ? 'wait' : 'pointer',
             fontSize: 13, fontWeight: 600,
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -147,7 +147,7 @@ export const VideoUploadField = ({ value, onChange, restaurantId, label, height 
           <span style={{ fontSize: 10, fontWeight: 500, color: 'rgba(167,139,250,0.7)', textTransform: 'none', letterSpacing: 0 }}>{hint}</span>
         </button>
       )}
-      {error && <p style={{ margin: 0, fontSize: 11, color: '#fca5a5' }}>{error}</p>}
+      {error && <p style={{ margin: 0, fontSize: 11, color: 'var(--lx-fca5a5, #fca5a5)' }}>{error}</p>}
     </div>
   );
 };

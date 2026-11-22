@@ -1,3 +1,4 @@
+import { AreaPhotos } from '../components/floor/AreaPhotos';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
@@ -1526,9 +1527,12 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           </div>
         )}
         {tablePanel(table)}
-        <button type="button" className="adm-btn-ghost" onClick={() => setSelectedId(null)}>
-          ‹ {t('fm_back_to_booking')}
-        </button>
+        {/* In the wizard the way back is at the top, beside Continue. */}
+        {!flow && (
+          <button type="button" className="adm-btn-ghost" onClick={() => setSelectedId(null)}>
+            ‹ {t('fm_back_to_booking')}
+          </button>
+        )}
       </div>
     );
   };
@@ -1923,13 +1927,9 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
   const bookingForm = () => {
     if (!flow || !booking) return null;
     const seated = pickedList.reduce((sum, s) => sum + s.guestCount, 0);
-    const nothing = pickedList.length === 0 && !wholeChosen;
     const kindText = booking.menuKind === 'banquet' ? t('menu_kind_banquet')
       : booking.menuKind === 'dining' ? t('menu_kind_dining')
       : t('menu_kind_skip');
-    const next = booking.menuKind === 'banquet' ? t('bw_next_banquet')
-      : booking.menuKind === 'dining' ? t('bw_next_dining')
-      : t('bw_next_skip');
     return (
       <div className="fm-form">
         <dl className="fm-facts">
@@ -1939,7 +1939,6 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           <dt>{t('fm_day')}</dt><dd>{day} · {booking.time}</dd>
           {seatCap !== null && (<><dt>{t('guest_count')}</dt><dd>{seatCap}</dd></>)}
         </dl>
-        <button type="button" className="adm-btn-ghost" onClick={flow.onBack}>‹ {t('bw_edit_details')}</button>
 
         <p className="fm-caption" style={{ margin: 0 }}>
           {nothing
@@ -1961,11 +1960,6 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           {t('fm_merge')}
         </button>
 
-        <button type="button" className="adm-btn-primary fm-book-btn"
-          disabled={busyBooking || !booking.name.trim() || nothing || (wholeChosen && !canTakeWholeArea)}
-          onClick={() => void saveBooking()}>
-          {busyBooking ? t('loading') : next}
-        </button>
         {/* Nothing chosen is not "the whole area" any more — it says what is
             missing instead of letting an entire venue out by default. */}
         {nothing && <p className="fm-caption fm-need-tables" role="status" style={{ margin: 0 }}>{t('fm_need_tables')}</p>}
@@ -1974,6 +1968,12 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
   };
 
   // ── Page ──────────────────────────────────────────────────────────────────
+
+  // Continue stays shut until the booking holds a table (or the whole area).
+  const nothing = pickedList.length === 0 && !wholeChosen;
+  const nextLabel = booking?.menuKind === 'banquet' ? t('bw_next_banquet')
+    : booking?.menuKind === 'dining' ? t('bw_next_dining')
+    : t('bw_next_skip');
 
   return (
     <main className={`fm-page${flow ? ' is-flow' : ''}`}>
@@ -1987,6 +1987,11 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           </div>
         )}
         <div className="fm-toolbar">
+          {flow && (
+            <button type="button" className="adm-btn-ghost fm-flow-back" onClick={flow.onBack}>
+              ‹ {t('fm_back_to_booking')}
+            </button>
+          )}
           {/* "+ New booking" is not here any more: it is in the section's
               header beside the Tablet link (SupervisorLayout), and opens the
               booking wizard as a page of its own. */}
@@ -2042,6 +2047,14 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
                 {editingZones ? t('fm_done') : t('fm_edit')}
               </button>
             </>
+          )}
+          {flow && booking && (
+            <button type="button" className="adm-btn-primary fm-book-btn fm-flow-next"
+              disabled={busyBooking || !booking.name.trim() || nothing || !!merging || (wholeChosen && !canTakeWholeArea)}
+              title={nothing ? t('fm_need_tables') : undefined}
+              onClick={() => void saveBooking()}>
+              {busyBooking ? t('loading') : nextLabel} ›
+            </button>
           )}
         </div>
       </div>
@@ -2321,7 +2334,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
                     table carries that fact. */}
                 {!editing && wholeAreaBooking && (
                   <g pointerEvents="none">
-                    <rect width={size.width} height={size.height} fill="rgba(148,163,184,0.18)" />
+                    <rect width={size.width} height={size.height} fill="rgba(var(--lx-m, 148,163,184), 0.18)" />
                     <text x={size.width / 2} y={size.height / 2} textAnchor="middle" dominantBaseline="middle"
                       style={{ fontSize: 42 * unit, fontWeight: 800, fill: 'var(--adm-text)', opacity: 0.6 }}>
                       {t('fm_whole_area_taken')} · #{wholeAreaBooking.eventNumber}
@@ -2356,6 +2369,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           {editingZones && drawingPalette()}
           {/* The wizard's flash lives here, above whatever the panel shows —
               after a merge that is the merged table, not the booking form. */}
+          {flow && current && <AreaPhotos key={current.id} area={current} label={t('fm_area_photos')} />}
           {flow && flash && <p className="fm-flash" role="status" style={{ margin: '0 0 12px' }}>{flash}</p>}
           {/* What the panel is about, in order of what the admin just did:
               a booking being drafted, one being given its tables, a booking
@@ -2402,10 +2416,23 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
         .fm-whole-btn { font-weight: 700; border: 2px solid var(--adm-accent) !important; }
         .fm-whole-btn.is-on { box-shadow: 0 0 0 3px rgba(var(--adm-accent-rgb), 0.3); }
         .fm-whole-btn:disabled { border-style: dashed !important; opacity: 0.55; }
-        .fm-need-tables { color: #fcd34d; font-weight: 600; }
+        .fm-flow-next { margin-left: auto; min-width: 170px; font-weight: 800; }
+        .fm-flow-next:disabled { opacity: 0.45; cursor: not-allowed; }
+        .fm-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+        .fm-photo {
+          position: relative; display: block; padding: 0; border: 1px solid var(--adm-line); border-radius: 4px;
+          overflow: hidden; aspect-ratio: 3 / 2; cursor: zoom-in; background: rgba(var(--adm-accent-rgb), 0.08);
+        }
+        .fm-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .fm-photo:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 1px; }
+        .fm-photo-more {
+          position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+          font-weight: 800; font-size: 15px; color: #ffffff; background: rgba(4, 47, 36, 0.62);
+        }
+        .fm-need-tables { color: var(--lx-fcd34d, #fcd34d); font-weight: 600; }
         .fm-day-own {
           font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-          color: #fde68a; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4);
+          color: var(--lx-fde68a, #fde68a); background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4);
         }
         /* The stage strip, a size down above the plan — on a desktop only;
            a phone has its own one-row strip (BookingWizardPage). */
@@ -2425,10 +2452,10 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
         .fm-page.is-flow .fm-panel { top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; }
         .fm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
         .fm-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
-        .fm-caption { font-size: 13px; color: rgba(var(--adm-text-rgb), 0.6); }
+        .fm-caption { font-size: 13px; color: rgba(var(--adm-text-rgb), calc(0.6 + var(--lx-boost, 0))); }
         .fm-notice {
           margin: 0 0 14px; padding: 10px 14px; border-radius: 4px; font-size: 13px;
-          color: #fecaca; background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.35);
+          color: var(--lx-fecaca, #fecaca); background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.35);
         }
 
         .fm-tabs {
@@ -2438,7 +2465,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
         .fm-tab {
           flex: 0 0 auto; display: grid; gap: 2px; text-align: left; cursor: pointer;
           padding: 9px 16px 10px; border: 1px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0;
-          background: transparent; color: rgba(var(--adm-text-rgb), 0.7);
+          background: transparent; color: rgba(var(--adm-text-rgb), calc(0.7 + var(--lx-boost, 0)));
           margin-bottom: -1px;
         }
         .fm-tab:hover { color: var(--adm-text); background: rgba(var(--adm-text-rgb), 0.04); }
@@ -2447,7 +2474,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           border-color: var(--adm-line); box-shadow: inset 0 2px 0 var(--adm-accent);
         }
         .fm-tab-name { font-size: 14px; font-weight: 700; }
-        .fm-tab-meta { font-size: 11px; color: rgba(var(--adm-text-rgb), 0.5); }
+        .fm-tab-meta { font-size: 11px; color: rgba(var(--adm-text-rgb), calc(0.5 + var(--lx-boost, 0))); }
         .fm-tab-add { color: var(--adm-accent); font-size: 13px; font-weight: 700; align-self: center; }
 
         .fm-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
@@ -2514,7 +2541,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
            than the panel and the overflow is CLIPPED by .adm-bg with no
            scrollbar to say so. */
         .fm-feature-row-name { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .fm-feature-row-kind { font-size: 11px; color: rgba(var(--adm-text-rgb), 0.5); }
+        .fm-feature-row-kind { font-size: 11px; color: rgba(var(--adm-text-rgb), calc(0.5 + var(--lx-boost, 0))); }
         .fm-colors { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
         .fm-color-input {
           width: 44px; height: 30px; padding: 0; border: 1px solid var(--adm-line);
@@ -2549,7 +2576,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
         .fm-chair { fill: rgba(var(--adm-text-rgb), 0.28); stroke: rgba(var(--adm-text-rgb), 0.6); stroke-width: 1.5; }
         .fm-table-group.is-selected .fm-top, .fm-table-group:focus-visible .fm-top { stroke: var(--adm-accent); stroke-width: 4; }
         .fm-table-group.is-selected .fm-chair { stroke: var(--adm-accent); }
-        .fm-table-group.is-overlapping .fm-top, .fm-table-group.is-overlapping .fm-chair { stroke: #f87171; }
+        .fm-table-group.is-overlapping .fm-top, .fm-table-group.is-overlapping .fm-chair { stroke: var(--lx-f87171, #f87171); }
         /* Taken on the chosen day: RED, and still filled, so a photograph of
            the screen or a colour-blind reader has the fill to go on as well.
            The red stops short of the brightest available because the table
@@ -2601,7 +2628,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           font-size: 13px;
         }
         .fm-callout strong { font-size: 13.5px; color: var(--adm-accent); }
-        .fm-callout span { color: rgba(var(--adm-text-rgb), 0.75); }
+        .fm-callout span { color: rgba(var(--adm-text-rgb), calc(0.75 + var(--lx-boost, 0))); }
 
         /* THE PLAN BECKONS. A free table is what the admin is being asked to
            press, so while a booking is being drafted every bookable table
@@ -2652,7 +2679,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
           margin-left: auto; padding-left: 14px;
           border-left: 1px solid var(--adm-line);
-          font-size: 12px; color: rgba(var(--adm-text-rgb), 0.6);
+          font-size: 12px; color: rgba(var(--adm-text-rgb), calc(0.6 + var(--lx-boost, 0)));
         }
         @media (max-width: 900px) {
           /* No room for both: the legend takes the next line, and the rule
@@ -2680,7 +2707,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           display: grid; gap: 8px; margin: 14px 0 0; padding: 12px 14px; border-radius: 6px;
           border: 1px solid rgba(217, 119, 6, 0.45); background: rgba(217, 119, 6, 0.1);
         }
-        .fm-pending-head { margin: 0; font-size: 13px; font-weight: 700; color: #fcd34d; }
+        .fm-pending-head { margin: 0; font-size: 13px; font-weight: 700; color: var(--lx-fcd34d, #fcd34d); }
         .fm-pending-list { display: grid; gap: 8px; max-height: 200px; overflow: auto; padding-right: 4px; }
         .fm-booking-card .fm-facts { margin-bottom: 4px; }
         /* Room for the scrollbar, so the last row is not sliced by it. */
@@ -2693,7 +2720,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
         .fm-sched-row.is-past { opacity: 0.6; }
         .fm-sched-when { font-size: 12px; color: var(--adm-accent); font-weight: 700; }
         .fm-sched-who { font-size: 13px; font-weight: 600; }
-        .fm-sched-what { font-size: 11px; color: rgba(var(--adm-text-rgb), 0.55); }
+        .fm-sched-what { font-size: 11px; color: rgba(var(--adm-text-rgb), calc(0.55 + var(--lx-boost, 0))); }
         .fm-table-label { font-weight: 800; fill: var(--adm-text); pointer-events: none; }
         .fm-table-seats { font-weight: 600; fill: rgba(var(--adm-text-rgb), 0.55); pointer-events: none; }
         .fm-table-handle { cursor: nwse-resize; touch-action: none; }
@@ -2711,7 +2738,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
         .fm-segmented { display: flex; margin-top: 6px; border: 1px solid var(--adm-line); border-radius: 4px; overflow: hidden; }
         .fm-segmented button {
           flex: 1; padding: 8px 6px; font-size: 12px; font-weight: 600; cursor: pointer;
-          background: transparent; border: 0; color: rgba(var(--adm-text-rgb), 0.7);
+          background: transparent; border: 0; color: rgba(var(--adm-text-rgb), calc(0.7 + var(--lx-boost, 0)));
         }
         .fm-segmented button.is-on { background: rgba(var(--adm-accent-rgb), 0.16); color: var(--adm-accent); }
         .fm-default {
@@ -2722,7 +2749,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--adm-accent);
         }
         .fm-facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
-        .fm-facts dt { color: rgba(var(--adm-text-rgb), 0.55); }
+        .fm-facts dt { color: rgba(var(--adm-text-rgb), calc(0.55 + var(--lx-boost, 0))); }
         .fm-facts dd { margin: 0; font-weight: 600; }
         .fm-area-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 16px; padding: 16px !important; }
         .fm-area-form-actions { display: flex; gap: 8px; }

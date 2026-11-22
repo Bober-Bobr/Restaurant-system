@@ -51,11 +51,11 @@ export const DevicesPanel = ({ locale }: { locale: Locale }) => {
   return (
     <section className="adm-card tablet-fade-up" style={{ padding: 18 }}>
       <h2 className="adm-heading" style={{ margin: '0 0 6px' }}>{t('devices_management')}</h2>
-      <p style={{ margin: '0 0 16px', fontSize: 13, color: 'rgba(226,232,240,0.55)' }}>{t('devices_help')}</p>
+      <p style={{ margin: '0 0 16px', fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('devices_help')}</p>
 
-      {isLoading && <p style={{ color: 'rgba(226,232,240,0.5)', fontSize: 13 }}>...</p>}
+      {isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))', fontSize: 13 }}>...</p>}
       {!isLoading && sessions.length === 0 && (
-        <p style={{ color: 'rgba(226,232,240,0.5)', fontSize: 13 }}>{t('no_devices')}</p>
+        <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))', fontSize: 13 }}>{t('no_devices')}</p>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -67,7 +67,7 @@ export const DevicesPanel = ({ locale }: { locale: Locale }) => {
               display: 'flex', alignItems: 'center', gap: 12,
               padding: '12px 14px', borderRadius: 12,
               background: s.isCurrent ? 'rgba(34,197,94,0.08)' : 'rgba(var(--adm-bg-rgb),0.5)',
-              border: `1px solid ${s.isCurrent ? 'rgba(34,197,94,0.3)' : 'rgba(255,255,255,0.08)'}`,
+              border: `1px solid ${s.isCurrent ? 'rgba(34,197,94,0.3)' : 'rgba(var(--lx-w, 255,255,255), 0.08)'}`,
             }}>
               <div style={{
                 width: 40, height: 40, borderRadius: 10, flexShrink: 0,
@@ -79,15 +79,15 @@ export const DevicesPanel = ({ locale }: { locale: Locale }) => {
                 </svg>
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--lx-f8fafc, #f8fafc)', display: 'flex', alignItems: 'center', gap: 8 }}>
                   {label}
                   {s.isCurrent && (
-                    <span className="adm-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#4ade80', border: '1px solid rgba(34,197,94,0.3)' }}>
+                    <span className="adm-badge" style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--lx-4ade80, #4ade80)', border: '1px solid rgba(34,197,94,0.3)' }}>
                       {t('this_device')}
                     </span>
                   )}
                 </p>
-                <p style={{ margin: '3px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.5)' }}>
+                <p style={{ margin: '3px 0 0', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>
                   {s.ipAddress ? `${s.ipAddress} · ` : ''}{t('last_active')}: {timeAgo(s.lastSeenAt, locale)}
                 </p>
               </div>

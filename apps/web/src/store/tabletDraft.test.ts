@@ -102,14 +102,16 @@ describe('leaving the kiosk clears it', () => {
     //   · the table chooser's Back, but ONLY where there is no earlier step.
     //     On the Small Banquets kiosk it returns to the session question
     //     instead, which is not leaving and so does not reset.
-    expect((menu.match(/reset\(\); navigate\('\/'\);/g) ?? []).length).toBe(2);
+    // Plus the Small Banquets stage list's Close, which replaces "← events"
+    // once a table package is chosen.
+    expect((menu.match(/reset\(\); navigate\('\/'\);/g) ?? []).length).toBe(3);
 
     const chooser = menu.slice(menu.indexOf('<KioskSessionChooser'));
     expect(chooser.slice(0, chooser.indexOf('/>'))).toContain("onBack={() => { reset(); navigate('/'); }}");
 
     const back = menu.slice(menu.indexOf('onBack={() => {\n'));
     const body = back.slice(0, back.indexOf('}}'));
-    expect(body).toContain('if (asksSession) { setSessionKind(null); return; }');
+    expect(body).toContain('if (asksSession && !floorLocked) { setSessionKind(null); return; }');
     expect(body).toContain('reset();');
     expect(body).toContain("navigate('/');");
   });

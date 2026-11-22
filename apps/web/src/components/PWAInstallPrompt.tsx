@@ -105,10 +105,10 @@ export const PWAInstallPrompt = ({ locale }: { locale: Locale }) => {
         style={{ width: 48, height: 48, borderRadius: 12, flexShrink: 0 }}
       />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ margin: 0, fontWeight: 700, color: '#f8fafc', fontSize: 14 }}>
+        <p style={{ margin: 0, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)', fontSize: 14 }}>
           {t('install_app')}
         </p>
-        <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.65)', lineHeight: 1.4 }}>
+        <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.65 + var(--lx-boost, 0)))', lineHeight: 1.4 }}>
           {ios ? t('install_ios_hint') : t('install_app_desc')}
         </p>
       </div>
@@ -135,8 +135,8 @@ export const PWAInstallPrompt = ({ locale }: { locale: Locale }) => {
             padding: '6px 12px', fontSize: 11, fontWeight: 600,
             borderRadius: 8,
             background: 'transparent',
-            border: '1px solid rgba(255,255,255,0.12)',
-            color: 'rgba(226,232,240,0.6)',
+            border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)',
+            color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))',
             cursor: 'pointer',
             whiteSpace: 'nowrap',
           }}

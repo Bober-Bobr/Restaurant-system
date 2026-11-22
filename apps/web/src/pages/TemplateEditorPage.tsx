@@ -67,13 +67,13 @@ export const TemplateEditorPage = () => {
 
   return (
     <div className="adm-bg">
-      <nav style={{ position: 'sticky', top: 0, zIndex: 45, background: 'rgba(var(--adm-bg-rgb),0.85)', backdropFilter: 'blur(18px)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+      <nav style={{ position: 'sticky', top: 0, zIndex: 45, background: 'rgba(var(--adm-bg-rgb),0.85)', backdropFilter: 'blur(18px)', borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
         <div style={{ maxWidth: 1280, margin: '0 auto', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <Link to={backLink} style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
             <img src={networkingLogoSrc} alt="" style={{ height: 34, width: 'auto' }} />
             <div>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>{t('edit_template')}</p>
-              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(226,232,240,0.5)' }}>{tpl?.kind === 'invitation' ? t('invitations') : t('flyers')}</p>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)' }}>{t('edit_template')}</p>
+              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{tpl?.kind === 'invitation' ? t('invitations') : t('flyers')}</p>
             </div>
           </Link>
 
@@ -81,7 +81,7 @@ export const TemplateEditorPage = () => {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('template_name')}
-            style={{ marginLeft: 12, background: 'rgba(var(--adm-bg-rgb),0.6)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#e2e8f0', padding: '7px 12px', fontSize: 13, width: 220, outline: 'none' }}
+            style={{ marginLeft: 12, background: 'rgba(var(--adm-bg-rgb),0.6)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)', borderRadius: 8, color: 'var(--lx-e2e8f0, #e2e8f0)', padding: '7px 12px', fontSize: 13, width: 220, outline: 'none' }}
           />
 
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -93,8 +93,8 @@ export const TemplateEditorPage = () => {
         </div>
       </nav>
 
-      {error && <div style={{ maxWidth: 1180, margin: '12px auto 0', padding: 12, borderRadius: 10, background: 'rgba(220,38,38,0.15)', border: '1px solid rgba(220,38,38,0.35)', color: '#fca5a5', fontSize: 13 }}>{error}</div>}
-      {savedFlash && <div style={{ maxWidth: 1180, margin: '12px auto 0', padding: 12, borderRadius: 10, background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.35)', color: '#4ade80', fontSize: 13, fontWeight: 600 }}>✓ {t('save')}</div>}
+      {error && <div style={{ maxWidth: 1180, margin: '12px auto 0', padding: 12, borderRadius: 10, background: 'rgba(220,38,38,0.15)', border: '1px solid rgba(220,38,38,0.35)', color: 'var(--lx-fca5a5, #fca5a5)', fontSize: 13 }}>{error}</div>}
+      {savedFlash && <div style={{ maxWidth: 1180, margin: '12px auto 0', padding: 12, borderRadius: 10, background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.35)', color: 'var(--lx-4ade80, #4ade80)', fontSize: 13, fontWeight: 600 }}>✓ {t('save')}</div>}
 
       {tpl ? (
         <BlockEditor
@@ -105,7 +105,7 @@ export const TemplateEditorPage = () => {
           showTrail={tpl.kind === 'invitation'}
         />
       ) : (
-        <p style={{ textAlign: 'center', color: 'rgba(226,232,240,0.5)', padding: 60 }}>{tplQuery.isLoading ? '...' : 'Not found'}</p>
+        <p style={{ textAlign: 'center', color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))', padding: 60 }}>{tplQuery.isLoading ? '...' : 'Not found'}</p>
       )}
     </div>
   );

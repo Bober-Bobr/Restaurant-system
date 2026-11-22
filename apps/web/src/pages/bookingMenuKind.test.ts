@@ -317,7 +317,9 @@ describe('taking a booking is what the section is for', () => {
   it('in the plan the details are FACTS with one way back, not fields typed twice', () => {
     const form = map.slice(map.indexOf('const bookingForm = ()'), map.indexOf("className={`fm-page"));
     expect(form).not.toMatch(/<input/);
-    expect(form).toContain('onClick={flow.onBack}');
+    // The one way back is at the top, beside Continue.
+    expect(form).not.toContain('flow.onBack');
+    expect(map.slice(map.indexOf('<div className="fm-toolbar">'), map.indexOf('className="fm-tabs"'))).toContain('onClick={flow.onBack}');
     // And the day is the wizard's — the plan has no date field of its own then.
     expect(map).toMatch(/\{!editing && !flow && \(\s*<div className="fm-daybar">/);
   });

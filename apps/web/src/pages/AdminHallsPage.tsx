@@ -4,7 +4,7 @@ import { hallService } from '../services/hall.service';
 import { useAdminStore } from '../store/admin.store';
 import { translate, type TranslationKey } from '../utils/translate';
 import type { Hall } from '../types/domain';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import { MAX_HALL_PHOTOS, hallPhotoList, hallPhotoPayload } from '../utils/hallPhotos';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
@@ -40,9 +40,9 @@ const HallThumb = ({ hall, t }: { hall: Hall; t: (key: TranslationKey, params?: 
   return (
     <div style={{ position: 'relative', flexShrink: 0 }}>
       <img
-        src={getPhotoUrl(photos[0])}
+        {...thumbProps(getPhotoUrl(photos[0]), 80)}
         alt={hall.name}
-        style={{ width: 80, height: 60, objectFit: 'cover', borderRadius: 6, border: '1px solid rgba(255,255,255,0.08)', display: 'block' }}
+        style={{ width: 80, height: 60, objectFit: 'cover', borderRadius: 6, border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)', display: 'block' }}
       />
       {photos.length > 1 && (
         <span
@@ -319,11 +319,11 @@ export const AdminHallsPage = () => {
                       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                         <HallThumb hall={hall} t={t} />
                         <div>
-                          <strong style={{ color: '#f8fafc', fontSize: 15 }}>{hall.name}</strong>
-                          <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.6)' }}>
+                          <strong style={{ color: 'var(--lx-f8fafc, #f8fafc)', fontSize: 15 }}>{hall.name}</strong>
+                          <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>
                             {t('hall_capacity')}: <span style={{ color: 'var(--adm-accent)', fontWeight: 600 }}>{hall.capacity}</span>
-                            {hall.description ? <span style={{ color: 'rgba(226,232,240,0.45)' }}> · {hall.description}</span> : ''}
-                            {!hall.isActive && <span style={{ color: '#fca5a5' }}> ({t('hall_inactive')})</span>}
+                            {hall.description ? <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}> · {hall.description}</span> : ''}
+                            {!hall.isActive && <span style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}> ({t('hall_inactive')})</span>}
                           </p>
                         </div>
                       </div>

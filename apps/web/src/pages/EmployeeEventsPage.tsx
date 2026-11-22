@@ -152,7 +152,7 @@ export const EmployeeEventsPage = () => {
       {/* The count is of what is ON SCREEN, and says what the whole list holds
           beside it — a filtered page reporting the full total is a page that
           contradicts itself. */}
-      <p style={{ color: 'rgba(226,232,240,0.55)', fontSize: 13, marginBottom: 20, marginTop: 0 }}>
+      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, marginBottom: 20, marginTop: 0 }}>
         {narrowed ? t('ke_shown_of', { shown: shown.length, total: events.length }) : `${events.length} ${t('events').toLowerCase()}`}
       </p>
 
@@ -213,8 +213,8 @@ export const EmployeeEventsPage = () => {
         )}
       </div>
 
-      {eventsQuery.isLoading && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('loading_events')}</p>}
-      {eventsQuery.isError && <p style={{ color: '#fca5a5' }}>{t('failed_load_events')}</p>}
+      {eventsQuery.isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading_events')}</p>}
+      {eventsQuery.isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('failed_load_events')}</p>}
 
       <div style={{ display: 'grid', gap: 14 }}>
         {shown.map((event, idx) => {
@@ -244,14 +244,14 @@ export const EmployeeEventsPage = () => {
           return (
             <div key={event.id} className="adm-card adm-card-hover tablet-fade-up" style={{ padding: 20, animationDelay: `${idx * 60}ms` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-                <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#f8fafc' }}>
+                <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)' }}>
                   <span style={{ color: 'var(--adm-accent)' }}>#{event.id}</span> — {event.customerName}
                 </h2>
                 <span className="adm-badge" style={{ background: status.bg, color: '#fff' }}>
                   {t(status.labelKey)}
                 </span>
                 {event.eventType && (
-                  <span className="adm-badge" style={{ background: 'rgba(99,102,241,0.18)', color: '#a5b4fc', border: '1px solid rgba(99,102,241,0.3)' }}>
+                  <span className="adm-badge" style={{ background: 'rgba(99,102,241,0.18)', color: 'var(--lx-a5b4fc, #a5b4fc)', border: '1px solid rgba(99,102,241,0.3)' }}>
                     {t(EVENT_TYPE_LABEL_KEY[event.eventType])}
                   </span>
                 )}
@@ -305,16 +305,16 @@ export const EmployeeEventsPage = () => {
               )}
 
               {event.notes && (
-                <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 10, marginBottom: 12, fontSize: 13, color: 'rgba(226,232,240,0.65)' }}>
+                <div style={{ borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 10, marginBottom: 12, fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.65 + var(--lx-boost, 0)))' }}>
                   <strong style={{ color: 'var(--adm-accent)' }}>{t('notes')}:</strong> {event.notes}
                 </div>
               )}
 
-              <div style={{ display: 'flex', gap: 8, borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 14 }}>
+              <div style={{ display: 'flex', gap: 8, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 14 }}>
                 <button onClick={() => downloadEvent(event, 'pdf')} className="adm-btn-primary" style={{ fontSize: 13 }}>
                   {t('download_pdf')}
                 </button>
-                <button onClick={() => downloadEvent(event, 'excel')} className="adm-btn-ghost" style={{ fontSize: 13, color: '#4ade80', borderColor: 'rgba(74,222,128,0.3)' }}>
+                <button onClick={() => downloadEvent(event, 'excel')} className="adm-btn-ghost" style={{ fontSize: 13, color: 'var(--lx-4ade80, #4ade80)', borderColor: 'rgba(74,222,128,0.3)' }}>
                   {t('download_excel')}
                 </button>
               </div>
@@ -352,7 +352,7 @@ export const EmployeeEventsPage = () => {
           border: 1px solid rgba(var(--adm-accent-rgb), 0.35);
         }
 
-        .ke-dishes { border-top: 1px solid rgba(255,255,255,0.06); padding-top: 12px; margin-bottom: 12px; }
+        .ke-dishes { border-top: 1px solid rgba(var(--lx-w, 255,255,255), 0.06); padding-top: 12px; margin-bottom: 12px; }
         .ke-dishes-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
         .ke-all {
           background: none; border: 0; cursor: pointer; padding: 2px 4px;
@@ -372,11 +372,11 @@ export const EmployeeEventsPage = () => {
         }
         .ke-group-head:hover { background: rgba(var(--adm-text-rgb), 0.06); }
         .ke-caret { font-size: 11px; color: var(--adm-accent); width: 10px; }
-        .ke-group-name { font-size: 13px; font-weight: 700; color: #e2e8f0; }
-        .ke-group-meta { margin-left: auto; font-size: 11px; color: rgba(226,232,240,0.5); }
+        .ke-group-name { font-size: 13px; font-weight: 700; color: var(--lx-e2e8f0, #e2e8f0); }
+        .ke-group-meta { margin-left: auto; font-size: 11px; color: rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0))); }
         .ke-list { margin: 0; padding: 8px 12px 10px 28px; display: grid; gap: 4px; list-style: disc; }
-        .ke-list li { font-size: 13px; color: #cbd5e1; }
-        .ke-portions { color: rgba(226,232,240,0.45); }
+        .ke-list li { font-size: 13px; color: var(--lx-cbd5e1, #cbd5e1); }
+        .ke-portions { color: rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0))); }
 
         @media (max-width: 640px) {
           /* Two-up, not stacked. Five full-width fields measured 396px on a
@@ -455,14 +455,14 @@ const DishBlock = ({ label, groups, open, onToggle, onAll, keyFor, t }: {
 const Detail = ({ label, value }: { label: string; value: string }) => (
   <div>
     <p className="adm-label" style={{ margin: 0 }}>{label}</p>
-    <p style={{ margin: '4px 0 0', fontSize: 14, color: '#e2e8f0', fontWeight: 600 }}>{value}</p>
+    <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--lx-e2e8f0, #e2e8f0)', fontWeight: 600 }}>{value}</p>
   </div>
 );
 
 const btnStyle = (bg: string): React.CSSProperties => ({
   padding: '7px 14px',
   background: bg,
-  color: '#fff',
+  color: 'var(--lx-fff, #fff)',
   border: 'none',
   borderRadius: 6,
   fontSize: 13,

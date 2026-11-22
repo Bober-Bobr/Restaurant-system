@@ -106,8 +106,8 @@ export const CalendarPage = () => {
           <div style={{
             minWidth: 200, textAlign: 'center', padding: '8px 18px',
             background: 'rgba(var(--adm-bg-rgb),0.6)', borderRadius: 10,
-            border: '1px solid rgba(255,255,255,0.08)',
-            color: '#f8fafc', fontWeight: 700, fontSize: 15,
+            border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)',
+            color: 'var(--lx-f8fafc, #f8fafc)', fontWeight: 700, fontSize: 15,
           }}>
             {t(MONTH_KEYS[viewMonth])} {viewYear}
           </div>
@@ -126,7 +126,7 @@ export const CalendarPage = () => {
         display: 'flex', flexWrap: 'wrap', gap: 16,
         marginBottom: 20, padding: '12px 16px',
         background: 'rgba(var(--adm-bg-rgb),0.4)', borderRadius: 12,
-        border: '1px solid rgba(255,255,255,0.06)',
+        border: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)',
       }}>
         <LegendDot color="rgba(220,38,38,0.5)" label={t('booked')} t={t} />
         {(['breakfast', 'lunch', 'dinner'] as Slot[]).map((s) => (
@@ -135,9 +135,9 @@ export const CalendarPage = () => {
       </div>
 
       {hallsQuery.isLoading ? (
-        <p style={{ color: 'rgba(226,232,240,0.5)' }}>...</p>
+        <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>...</p>
       ) : halls.length === 0 ? (
-        <p style={{ color: 'rgba(226,232,240,0.5)' }}>{t('no_halls_to_display')}</p>
+        <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{t('no_halls_to_display')}</p>
       ) : (
         <div style={{ display: 'grid', gap: 20, gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))' }}>
           {halls.map((hall) => (
@@ -160,7 +160,7 @@ function LegendDot({ color, label }: { color: string; label: string; t: (k: Para
   return (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
       <span style={{ width: 12, height: 12, borderRadius: '50%', background: color, display: 'inline-block' }} />
-      <span style={{ fontSize: 12, color: 'rgba(226,232,240,0.7)' }}>{label}</span>
+      <span style={{ fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{label}</span>
     </div>
   );
 }
@@ -202,14 +202,14 @@ function HallCalendar({
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <div>
           <p className="adm-heading" style={{ margin: 0 }}>{t('hall')}</p>
-          <h3 style={{ margin: '4px 0 0', color: '#f8fafc', fontWeight: 700, fontSize: 17 }}>{hall.name}</h3>
+          <h3 style={{ margin: '4px 0 0', color: 'var(--lx-f8fafc, #f8fafc)', fontWeight: 700, fontSize: 17 }}>{hall.name}</h3>
         </div>
         <span style={{
           fontSize: 11, fontWeight: 600,
-          color: 'rgba(226,232,240,0.6)',
+          color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))',
           padding: '4px 10px', borderRadius: 999,
-          background: 'rgba(255,255,255,0.06)',
-          border: '1px solid rgba(255,255,255,0.08)',
+          background: 'rgba(var(--lx-w, 255,255,255), 0.06)',
+          border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)',
         }}>
           {hall.capacity} {t('guests')}
         </span>
@@ -220,7 +220,7 @@ function HallCalendar({
         {WEEKDAY_KEYS.map((wk) => (
           <div key={wk} style={{
             textAlign: 'center', fontSize: 10, fontWeight: 700,
-            color: 'rgba(226,232,240,0.45)', letterSpacing: '0.08em',
+            color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))', letterSpacing: '0.08em',
             textTransform: 'uppercase', padding: '4px 0',
           }}>
             {t(wk)}
@@ -248,7 +248,7 @@ function HallCalendar({
                   aspectRatio: '1 / 1',
                   borderRadius: 8,
                   border: '1px solid',
-                  borderColor: isOpen ? 'var(--adm-accent)' : isToday ? 'rgba(var(--adm-accent-rgb),0.6)' : 'rgba(255,255,255,0.06)',
+                  borderColor: isOpen ? 'var(--adm-accent)' : isToday ? 'rgba(var(--adm-accent-rgb),0.6)' : 'rgba(var(--lx-w, 255,255,255), 0.06)',
                   background: hasBookings ? 'rgba(220,38,38,0.32)' : 'rgba(var(--adm-bg-rgb),0.4)',
                   display: 'flex', flexDirection: 'column',
                   alignItems: 'center', justifyContent: 'flex-start',
@@ -260,7 +260,7 @@ function HallCalendar({
               >
                 <span style={{
                   fontSize: 13, fontWeight: isToday ? 800 : 600,
-                  color: isToday ? 'var(--adm-accent)' : (hasBookings ? '#fff' : 'rgba(226,232,240,0.7)'),
+                  color: isToday ? 'var(--adm-accent)' : (hasBookings ? 'var(--lx-fff, #fff)' : 'rgba(var(--lx-s, 226,232,240), 0.7)'),
                   lineHeight: 1,
                 }}>
                   {cell.day}
@@ -332,7 +332,7 @@ function EventDayBox({
             border: '1px solid rgba(var(--adm-accent-rgb),0.2)',
           }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>{ev.name}</p>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)' }}>{ev.name}</p>
               <button
                 type="button"
                 onClick={() => { onClose(); navigate(`${eventsPath(useAuthStore.getState().role)}?editEventId=${ev.id}`); }}
@@ -353,7 +353,7 @@ function EventDayBox({
                 <span style={{
                   fontSize: 10, fontWeight: 600, letterSpacing: '0.04em',
                   padding: '2px 8px', borderRadius: 999,
-                  background: 'rgba(139,92,246,0.15)', color: '#c4b5fd',
+                  background: 'rgba(139,92,246,0.15)', color: 'var(--lx-c4b5fd, #c4b5fd)',
                   border: '1px solid rgba(139,92,246,0.3)',
                 }}>
                   {EVENT_TYPE_KEY[ev.type] ? t(EVENT_TYPE_KEY[ev.type]) : ev.type}

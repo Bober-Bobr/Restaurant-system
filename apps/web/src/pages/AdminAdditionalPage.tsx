@@ -4,7 +4,7 @@ import { menuService } from '../services/menu.service';
 import { tableCategoryService } from '../services/tableCategory.service';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import { formatSum } from '../utils/currency';
 import { Lightbox } from '../components/ui/lightbox';
 import type { MenuItem, TabletStatus } from '../types/domain';
@@ -15,9 +15,9 @@ type MenuCategory = MenuItem['category'];
 // Paid is green (it charges the guest), Free is blue (it substitutes at no
 // charge). They are independent, so a card can carry both — the tint follows
 // Paid, since that is the one that affects the bill.
-const PAID_ACCENT = { solid: '#22c55e', solidText: 'var(--adm-bg)', bg: 'rgba(34,197,94,0.08)', border: 'rgba(34,197,94,0.3)' };
-const FREE_ACCENT = { solid: '#38bdf8', solidText: 'var(--adm-bg)', bg: 'rgba(56,189,248,0.07)', border: 'rgba(56,189,248,0.28)' };
-const OFF_ACCENT  = { bg: 'rgba(var(--adm-bg-rgb),0.5)', border: 'rgba(255,255,255,0.08)' };
+const PAID_ACCENT = { solid: 'var(--lx-22c55e, #22c55e)', solidText: 'var(--adm-bg)', bg: 'rgba(34,197,94,0.08)', border: 'rgba(34,197,94,0.3)' };
+const FREE_ACCENT = { solid: 'var(--lx-38bdf8, #38bdf8)', solidText: 'var(--adm-bg)', bg: 'rgba(56,189,248,0.07)', border: 'rgba(56,189,248,0.28)' };
+const OFF_ACCENT  = { bg: 'rgba(var(--adm-bg-rgb),0.5)', border: 'rgba(var(--lx-w, 255,255,255), 0.08)' };
 
 // The one line under the switches that says what the current pair actually
 // means. This is a four-state control, and "neither ticked" in particular is
@@ -95,8 +95,8 @@ const StatusToggle = ({
       padding: '8px 10px', borderRadius: 8, cursor: 'pointer',
       fontSize: 12, fontWeight: 700, letterSpacing: '0.01em',
       background: on ? colors.solid : 'transparent',
-      color: on ? colors.solidText : 'rgba(226,232,240,0.7)',
-      border: `1px solid ${on ? colors.solid : 'rgba(255,255,255,0.14)'}`,
+      color: on ? colors.solidText : 'rgba(var(--lx-s, 226,232,240), 0.7)',
+      border: `1px solid ${on ? colors.solid : 'rgba(var(--lx-w, 255,255,255), 0.14)'}`,
       transition: 'background 0.15s, color 0.15s',
     }}
   >
@@ -193,24 +193,24 @@ export const AdminAdditionalPage = () => {
   return (
     <main className="tablet-fade-in" style={{ maxWidth: 1080, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
       <h1 className="adm-title" style={{ marginBottom: 6 }}>{t('additional_management')}</h1>
-      <p style={{ margin: '0 0 18px', color: 'rgba(226,232,240,0.55)', fontSize: 14 }}>{t('additional_help')}</p>
+      <p style={{ margin: '0 0 18px', color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 14 }}>{t('additional_help')}</p>
 
       {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
 
       {/* Table-category selector — controls which dishes are hidden below as "included" */}
       <div className="adm-card" style={{ padding: 14, marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <label style={{ fontSize: 13, fontWeight: 600, color: 'rgba(226,232,240,0.75)' }}>{t('select_table_category')}</label>
+          <label style={{ fontSize: 13, fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))' }}>{t('select_table_category')}</label>
           {cats.length === 0 ? (
-            <span style={{ fontSize: 13, color: 'rgba(226,232,240,0.5)' }}>{t('no_table_categories')}</span>
+            <span style={{ fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{t('no_table_categories')}</span>
           ) : (
             <select
               value={selectedCat?.id ?? ''}
               onChange={(e) => setSelectedCatId(e.target.value)}
               style={{
                 padding: '8px 12px', borderRadius: 9, minWidth: 220,
-                background: 'rgba(var(--adm-bg-rgb),0.6)', color: '#f8fafc',
-                border: '1px solid rgba(255,255,255,0.12)', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+                background: 'rgba(var(--adm-bg-rgb),0.6)', color: 'var(--lx-f8fafc, #f8fafc)',
+                border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)', fontSize: 14, fontWeight: 600, cursor: 'pointer',
               }}
             >
               {cats.map((c) => (
@@ -224,7 +224,7 @@ export const AdminAdditionalPage = () => {
             the Table Categories page); each thumbnail opens a full-screen photo. */}
         {selectedCat && (selectedCat.packageItems ?? []).length > 0 && (
           <div>
-            <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'rgba(226,232,240,0.45)' }}>
+            <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>
               {t('included_with_table')}
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -234,18 +234,18 @@ export const AdminAdditionalPage = () => {
                   <div key={pi.id} style={{
                     display: 'flex', alignItems: 'center', gap: 6,
                     padding: '3px 10px 3px 3px', borderRadius: 999,
-                    background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
+                    background: 'rgba(var(--lx-w, 255,255,255), 0.05)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)',
                   }}>
                     {photo ? (
                       <button type="button" title={t('view_photo')}
                         onClick={() => setLightboxSrc(photo)}
                         style={{ width: 26, height: 26, borderRadius: '50%', padding: 0, overflow: 'hidden', border: 'none', cursor: 'zoom-in', flexShrink: 0 }}>
-                        <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        <img {...thumbProps(photo, 26)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                       </button>
                     ) : (
-                      <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(255,255,255,0.08)', flexShrink: 0 }} />
+                      <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(var(--lx-w, 255,255,255), 0.08)', flexShrink: 0 }} />
                     )}
-                    <span style={{ fontSize: 12.5, fontWeight: 600, color: 'rgba(226,232,240,0.85)' }}>{pi.menuItem.name}</span>
+                    <span style={{ fontSize: 12.5, fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.85 + var(--lx-boost, 0)))' }}>{pi.menuItem.name}</span>
                   </div>
                 );
               })}
@@ -261,9 +261,9 @@ export const AdminAdditionalPage = () => {
             onClick={() => setCategoryFilter(null)}
             style={{
               padding: '6px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-              background: categoryFilter === null ? 'rgba(var(--adm-accent-rgb),0.18)' : 'rgba(255,255,255,0.04)',
-              color: categoryFilter === null ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
-              border: `1px solid ${categoryFilter === null ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(255,255,255,0.08)'}`,
+              background: categoryFilter === null ? 'rgba(var(--adm-accent-rgb),0.18)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+              color: categoryFilter === null ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
+              border: `1px solid ${categoryFilter === null ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.08)'}`,
               transition: 'all 0.15s',
             }}
           >
@@ -275,9 +275,9 @@ export const AdminAdditionalPage = () => {
               onClick={() => setCategoryFilter(cat)}
               style={{
                 padding: '6px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                background: categoryFilter === cat ? 'rgba(var(--adm-accent-rgb),0.18)' : 'rgba(255,255,255,0.04)',
-                color: categoryFilter === cat ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
-                border: `1px solid ${categoryFilter === cat ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(255,255,255,0.08)'}`,
+                background: categoryFilter === cat ? 'rgba(var(--adm-accent-rgb),0.18)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+                color: categoryFilter === cat ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
+                border: `1px solid ${categoryFilter === cat ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.08)'}`,
                 transition: 'all 0.15s',
               }}
             >
@@ -287,9 +287,9 @@ export const AdminAdditionalPage = () => {
         </div>
       )}
 
-      {isLoading && <p style={{ color: 'rgba(226,232,240,0.5)' }}>{t('loading_menu')}</p>}
+      {isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{t('loading_menu')}</p>}
       {!isLoading && grouped.size === 0 && (
-        <p style={{ color: 'rgba(226,232,240,0.5)' }}>{t('no_additional_dishes')}</p>
+        <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{t('no_additional_dishes')}</p>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -317,11 +317,11 @@ export const AdminAdditionalPage = () => {
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       {photo
-                        ? <img src={photo ?? undefined} alt="" style={{ width: 44, height: 44, borderRadius: 9, objectFit: 'cover', flexShrink: 0 }} />
-                        : <div style={{ width: 44, height: 44, borderRadius: 9, background: 'rgba(255,255,255,0.06)', flexShrink: 0 }} />
+                        ? <img {...thumbProps(photo ?? undefined, 44)} alt="" style={{ width: 44, height: 44, borderRadius: 9, objectFit: 'cover', flexShrink: 0 }} />
+                        : <div style={{ width: 44, height: 44, borderRadius: 9, background: 'rgba(var(--lx-w, 255,255,255), 0.06)', flexShrink: 0 }} />
                       }
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#f8fafc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</p>
+                        <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--lx-f8fafc, #f8fafc)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</p>
                         <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--adm-accent)', fontWeight: 600 }}>{formatSum(item.priceCents)}</p>
                       </div>
                     </div>
@@ -342,7 +342,7 @@ export const AdminAdditionalPage = () => {
                       />
                     </div>
 
-                    <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.35, color: 'rgba(226,232,240,0.55)' }}>
+                    <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.35, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>
                       {t(STATE_HELP[status])}
                     </p>
                   </div>

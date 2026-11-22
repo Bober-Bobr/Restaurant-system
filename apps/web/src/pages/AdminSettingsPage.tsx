@@ -145,7 +145,7 @@ const ScopeSection = ({
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 4, flexWrap: 'wrap', gap: 8 }}>
         <div>
           <p className="adm-heading" style={{ margin: 0, fontSize: 13 }}>{t(`excluded_scope_${scope}`)}</p>
-          <p style={{ color: 'rgba(226,232,240,0.5)', fontSize: 12, margin: '4px 0 0' }}>
+          <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))', fontSize: 12, margin: '4px 0 0' }}>
             {t(`excluded_scope_${scope}_help`)}
           </p>
         </div>
@@ -160,7 +160,7 @@ const ScopeSection = ({
         </button>
       </div>
 
-      <p style={{ fontSize: 13, color: 'rgba(226,232,240,0.7)', margin: '12px 0' }}>
+      <p style={{ fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))', margin: '12px 0' }}>
         {excluded.size > 0 ? t('excluded_count', { count: excluded.size }) : t('nothing_excluded')}
         {disabled.size > 0 && ` · ${t('dishes_disabled_count', { count: disabled.size })}`}
       </p>
@@ -177,8 +177,8 @@ const ScopeSection = ({
               data-category={value}
               style={{
                 borderRadius: 8,
-                background: isExcluded ? 'rgba(220,38,38,0.1)' : 'rgba(255,255,255,0.03)',
-                border: `1px solid ${isExcluded ? 'rgba(220,38,38,0.3)' : 'rgba(255,255,255,0.08)'}`,
+                background: isExcluded ? 'rgba(220,38,38,0.1)' : 'rgba(var(--lx-w, 255,255,255), 0.03)',
+                border: `1px solid ${isExcluded ? 'rgba(220,38,38,0.3)' : 'rgba(var(--lx-w, 255,255,255), 0.08)'}`,
                 gridColumn: isOpen ? '1 / -1' : undefined,
               }}
             >
@@ -190,7 +190,7 @@ const ScopeSection = ({
                     onChange={() => toggle(value)}
                     style={{ accentColor: '#dc2626', width: 16, height: 16, flexShrink: 0 }}
                   />
-                  <span style={{ fontSize: 13, color: isExcluded ? '#fca5a5' : '#e2e8f0', fontWeight: isExcluded ? 600 : 500 }}>
+                  <span style={{ fontSize: 13, color: isExcluded ? 'var(--lx-fca5a5, #fca5a5)' : 'var(--lx-e2e8f0, #e2e8f0)', fontWeight: isExcluded ? 600 : 500 }}>
                     {t(key)}
                   </span>
                 </label>
@@ -205,9 +205,9 @@ const ScopeSection = ({
                     onClick={() => toggleOpen(value)}
                     style={{
                       flexShrink: 0, cursor: 'pointer', fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 999,
-                      color: offInCat ? '#fca5a5' : 'rgba(226,232,240,0.65)',
-                      background: offInCat ? 'rgba(220,38,38,0.12)' : 'rgba(255,255,255,0.05)',
-                      border: `1px solid ${offInCat ? 'rgba(220,38,38,0.3)' : 'rgba(255,255,255,0.1)'}`,
+                      color: offInCat ? 'var(--lx-fca5a5, #fca5a5)' : 'rgba(var(--lx-s, 226,232,240), 0.65)',
+                      background: offInCat ? 'rgba(220,38,38,0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.05)',
+                      border: `1px solid ${offInCat ? 'rgba(220,38,38,0.3)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
                     }}
                   >
                     {offInCat ? t('dishes_off_of', { off: offInCat, total: inCat.length }) : t('dishes_count', { count: inCat.length })}
@@ -225,8 +225,8 @@ const ScopeSection = ({
                         data-dish={dish.id}
                         style={{
                           display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 6, cursor: 'pointer',
-                          background: off ? 'rgba(220,38,38,0.1)' : 'rgba(255,255,255,0.03)',
-                          border: `1px solid ${off ? 'rgba(220,38,38,0.28)' : 'rgba(255,255,255,0.06)'}`,
+                          background: off ? 'rgba(220,38,38,0.1)' : 'rgba(var(--lx-w, 255,255,255), 0.03)',
+                          border: `1px solid ${off ? 'rgba(220,38,38,0.28)' : 'rgba(var(--lx-w, 255,255,255), 0.06)'}`,
                         }}
                       >
                         <input
@@ -235,7 +235,7 @@ const ScopeSection = ({
                           onChange={() => toggleDish(dish.id)}
                           style={{ accentColor: '#dc2626', width: 15, height: 15, flexShrink: 0 }}
                         />
-                        <span style={{ fontSize: 13, color: off ? '#fca5a5' : '#e2e8f0', textDecoration: off ? 'line-through' : 'none', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: 13, color: off ? 'var(--lx-fca5a5, #fca5a5)' : 'var(--lx-e2e8f0, #e2e8f0)', textDecoration: off ? 'line-through' : 'none', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {dish.name}
                         </span>
                       </label>
@@ -249,7 +249,7 @@ const ScopeSection = ({
       </div>
 
       {isSaved && !isDirty && (
-        <p style={{ color: '#4ade80', fontSize: 13, marginTop: 14, marginBottom: 0 }}>{t('settings_saved')}</p>
+        <p style={{ color: 'var(--lx-4ade80, #4ade80)', fontSize: 13, marginTop: 14, marginBottom: 0 }}>{t('settings_saved')}</p>
       )}
     </section>
   );
@@ -313,17 +313,17 @@ export const AdminSettingsPage = () => {
   return (
     <main className="tablet-fade-in" style={{ maxWidth: 900, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
       <h1 className="adm-title" style={{ marginBottom: 6 }}>{t('settings')}</h1>
-      <p style={{ color: 'rgba(226,232,240,0.55)', fontSize: 13, marginBottom: 4, marginTop: 0 }}>
+      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, marginBottom: 4, marginTop: 0 }}>
         {t('excluded_categories')}
       </p>
-      <p style={{ color: 'rgba(226,232,240,0.5)', fontSize: 12, marginBottom: 6, marginTop: 0, maxWidth: 620 }}>
+      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))', fontSize: 12, marginBottom: 6, marginTop: 0, maxWidth: 620 }}>
         {t('excluded_categories_help')}
       </p>
-      <p style={{ color: 'rgba(226,232,240,0.5)', fontSize: 12, marginBottom: 20, marginTop: 0, maxWidth: 620 }}>
+      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))', fontSize: 12, marginBottom: 20, marginTop: 0, maxWidth: 620 }}>
         {t('excluded_categories_split_note')}
       </p>
 
-      {settingsQuery.isLoading && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('loading_menu')}</p>}
+      {settingsQuery.isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading_menu')}</p>}
 
       {scopes.length === 0 && (
         <p className="adm-empty" style={{ padding: 18 }}>{t('settings_not_for_role')}</p>
@@ -342,7 +342,7 @@ export const AdminSettingsPage = () => {
       ))}
 
       {saveMutation.isError && (
-        <p style={{ color: '#fca5a5', fontSize: 13, marginTop: 14 }}>{t('settings_save_failed')}</p>
+        <p style={{ color: 'var(--lx-fca5a5, #fca5a5)', fontSize: 13, marginTop: 14 }}>{t('settings_save_failed')}</p>
       )}
 
       {/* The main admin's tablet, or the food admin's catering site — one

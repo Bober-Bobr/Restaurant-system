@@ -109,6 +109,8 @@ describe('a booking is taken WITH the layout editor, not instead of it', () => {
     expect(panel.indexOf('fm_reserve_table')).toBeLessThan(panel.indexOf('tablePanel(table)'));
     // And a way back to the booking's own fields.
     expect(panel).toContain("t('fm_back_to_booking')");
+    // Only outside the wizard, whose way back is at the top beside Continue.
+    expect(panel.slice(panel.lastIndexOf('{!flow && (', panel.indexOf('fm_back_to_booking')), panel.indexOf('fm_back_to_booking'))).toContain('setSelectedId(null)');
     // The dispatch prefers it while drafting.
     expect(map).toMatch(/: \(booking \|\| assigning\) && selectedTable \? bookingTablePanel\(selectedTable\)/);
   });
@@ -121,13 +123,16 @@ describe('a booking is taken WITH the layout editor, not instead of it', () => {
     expect(panel).toContain("t('fm_seats_left_none')");
   });
 
-  it('the primary act is the booking panel\'s highlighted button, named for what follows', () => {
+  it('the primary act is Continue, at the top beside the table tools, named for what follows', () => {
     // The toolbar no longer carries "+ New booking" (it is in the header), so
     // there is no act left there to separate from the tools.
     expect(map).not.toContain('fm-toolbar-sep"');
     const form = map.slice(map.indexOf('const bookingForm = ()'), map.indexOf("className={`fm-page"));
-    expect(form).toContain('className="adm-btn-primary fm-book-btn"');
-    for (const key of ['bw_next_banquet', 'bw_next_dining', 'bw_next_skip']) expect(form).toContain(key);
+    expect(form).not.toContain('saveBooking');
+    const toolbar = map.slice(map.indexOf('<div className="fm-toolbar">'), map.indexOf('className="fm-tabs"'));
+    expect(toolbar).toContain('fm-flow-next');
+    expect(toolbar).toContain('saveBooking()');
+    for (const key of ['bw_next_banquet', 'bw_next_dining', 'bw_next_skip']) expect(map).toContain(key);
   });
 });
 
@@ -143,8 +148,8 @@ describe('the dish basket shows the food', () => {
 
   it('every dish card carries its photograph', () => {
     expect(card).toMatch(/const src = item\.photoUrl \? getPhotoUrl\(item\.photoUrl\) : null;/);
-    expect(card).toContain('loading="lazy"');
-    expect(card).toMatch(/<img src=\{src\}/);
+    // thumbProps carries the resized source and the lazy loading.
+    expect(card).toContain('<img {...thumbProps(src, 240)}');
   });
 
   it('a dish with no photo gets a lettered tile, not a broken image', () => {
@@ -171,7 +176,7 @@ describe('the dish basket shows the food', () => {
     // The cart is read back to the host; a name alone is harder to check
     // against what was pointed at.
     expect(basket).toMatch(/const src = item\.photoUrl \? getPhotoUrl\(item\.photoUrl\) : null;/);
-    expect(basket).toContain('className="sbo-thumb" src={src}');
+    expect(basket).toContain('className="sbo-thumb" {...thumbProps(src, 48)}');
     // And a row for a photoless dish keeps its column, or the names in a list
     // of eight would not line up.
     expect(basket).toContain('className="sbo-thumb is-empty"');

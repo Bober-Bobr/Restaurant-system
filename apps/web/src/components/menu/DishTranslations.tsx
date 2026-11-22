@@ -47,11 +47,11 @@ export const DishTranslations = ({ locale, nameI18n, descriptionI18n, onChange, 
         </button>
       )}
       {open && (
-        <div style={{ display: 'grid', gap: 12, padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
-          <p style={{ margin: 0, fontSize: 11, color: 'rgba(226,232,240,0.5)' }}>{t('translations_hint')}</p>
+        <div style={{ display: 'grid', gap: 12, padding: '10px 12px', borderRadius: 10, background: 'rgba(var(--lx-w, 255,255,255), 0.04)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
+          <p style={{ margin: 0, fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{t('translations_hint')}</p>
           {LANG_KEYS.map(({ code, labelKey }) => (
             <div key={code} style={{ display: 'grid', gap: 6 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', color: 'rgba(226,232,240,0.7)' }}>{t(labelKey)}</span>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t(labelKey)}</span>
               <Input value={names[code] ?? ''} onChange={(e) => setName(code, e.target.value)} placeholder={t('name')} />
               <Input value={descs[code] ?? ''} onChange={(e) => setDesc(code, e.target.value)} placeholder={t('description')} />
             </div>

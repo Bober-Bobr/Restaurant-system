@@ -142,13 +142,13 @@ export const AdminSubcategoriesPage = () => {
   return (
     <main className="tablet-fade-in" style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
       <h1 className="adm-title" style={{ marginBottom: 8 }}>{t('subcategories')}</h1>
-      <p style={{ margin: '0 0 16px', color: 'rgba(226,232,240,0.6)', fontSize: 14 }}>{t('subcategories_help')}</p>
+      <p style={{ margin: '0 0 16px', color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', fontSize: 14 }}>{t('subcategories_help')}</p>
 
       {/* Master switch: turn subcategories off everywhere at once. */}
       <section className="adm-card tablet-fade-up" style={{ padding: 16, marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0 }}>
-          <p style={{ margin: 0, fontWeight: 700, color: '#f8fafc', fontSize: 14 }}>{t('disable_subcategories')}</p>
-          <p style={{ margin: '4px 0 0', color: 'rgba(226,232,240,0.55)', fontSize: 12, maxWidth: 560 }}>{t('disable_subcategories_help')}</p>
+          <p style={{ margin: 0, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)', fontSize: 14 }}>{t('disable_subcategories')}</p>
+          <p style={{ margin: '4px 0 0', color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 12, maxWidth: 560 }}>{t('disable_subcategories_help')}</p>
         </div>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none', flexShrink: 0 }}>
           <input
@@ -158,7 +158,7 @@ export const AdminSubcategoriesPage = () => {
             onChange={(e) => toggleMasterMutation.mutate(e.target.checked)}
             style={{ width: 18, height: 18, accentColor: 'var(--adm-accent)', cursor: 'pointer' }}
           />
-          <span style={{ fontSize: 13, fontWeight: 600, color: hideSubcategories ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)' }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: hideSubcategories ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)' }}>
             {hideSubcategories ? t('subcategories_disabled') : t('subcategories_enabled')}
           </span>
         </label>
@@ -188,7 +188,7 @@ export const AdminSubcategoriesPage = () => {
           </Button>
         </form>
         {createMutation.isError && (
-          <p style={{ color: '#fca5a5', marginTop: 10, fontSize: 13 }}>
+          <p style={{ color: 'var(--lx-fca5a5, #fca5a5)', marginTop: 10, fontSize: 13 }}>
             {createMutation.error instanceof Error ? createMutation.error.message : t('failed_to_create_category')}
           </p>
         )}
@@ -196,16 +196,16 @@ export const AdminSubcategoriesPage = () => {
 
       {/* List grouped by category */}
       {isLoading ? (
-        <p style={{ color: 'rgba(226,232,240,0.5)' }}>…</p>
+        <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>…</p>
       ) : subcategories.length === 0 ? (
-        <p style={{ color: 'rgba(226,232,240,0.5)' }}>{t('no_subcategories_yet')}</p>
+        <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{t('no_subcategories_yet')}</p>
       ) : (
         <div style={{ display: 'grid', gap: 16 }}>
           {[...grouped.entries()].map(([cat, list]) => (
             <section key={cat} className="adm-card tablet-fade-up" style={{ padding: 16 }}>
               <h3 className="adm-heading" style={{ margin: '0 0 12px', fontSize: 15 }}>
                 {t(CATEGORY_LABEL_KEY[cat])}
-                <span style={{ marginLeft: 8, fontSize: 12, color: 'rgba(226,232,240,0.45)', fontWeight: 500 }}>
+                <span style={{ marginLeft: 8, fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))', fontWeight: 500 }}>
                   · {list.length}
                 </span>
               </h3>
@@ -213,7 +213,7 @@ export const AdminSubcategoriesPage = () => {
                 {list.map((sc, i) => (
                   <div key={sc.id} style={{
                     display: 'flex', alignItems: 'center', gap: 10,
-                    background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
+                    background: 'rgba(var(--lx-w, 255,255,255), 0.04)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)',
                     borderRadius: 10, padding: '8px 10px',
                   }}>
                     {/* Reorder */}
@@ -235,10 +235,10 @@ export const AdminSubcategoriesPage = () => {
                       </>
                     ) : (
                       <>
-                        <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, color: sc.hidden ? 'rgba(226,232,240,0.5)' : '#f8fafc', fontWeight: 600, fontSize: 14 }}>
+                        <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, color: sc.hidden ? 'rgba(var(--lx-s, 226,232,240), 0.5)' : 'var(--lx-f8fafc, #f8fafc)', fontWeight: 600, fontSize: 14 }}>
                           {sc.name}
                           {sc.hidden && (
-                            <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', padding: '2px 7px', borderRadius: 999, background: 'rgba(148,163,184,0.18)', color: '#94a3b8' }}>
+                            <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', padding: '2px 7px', borderRadius: 999, background: 'rgba(var(--lx-m, 148,163,184), 0.18)', color: 'var(--lx-94a3b8, #94a3b8)' }}>
                               {t('hidden_label')}
                             </span>
                           )}
@@ -273,7 +273,7 @@ export const AdminSubcategoriesPage = () => {
 const arrowStyle = (disabled: boolean): React.CSSProperties => ({
   width: 22, height: 16, lineHeight: '14px', fontSize: 9,
   display: 'flex', alignItems: 'center', justifyContent: 'center',
-  background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 4,
-  color: disabled ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.7)',
+  background: 'transparent', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.15)', borderRadius: 4,
+  color: disabled ? 'rgba(var(--lx-w, 255,255,255), 0.2)' : 'rgba(var(--lx-w, 255,255,255), 0.7)',
   cursor: disabled ? 'not-allowed' : 'pointer',
 });

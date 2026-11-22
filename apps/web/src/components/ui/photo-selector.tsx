@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { photoService, type PhotoCategory } from '../../services/photo.service';
 import { useAdminStore } from '../../store/admin.store';
 import { translate } from '../../utils/translate';
-import { getPhotoUrl } from '../../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../../utils/photoUrl';
 import { IMAGE_ACCEPT } from '../../utils/uploadFormats';
 import { Lightbox } from './lightbox';
 import { appendUploaded, movePhoto, normalizeSelection, togglePhoto } from './photoSelection';
@@ -155,7 +155,7 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
 
       <div style={{ display: 'grid', gap: 12 }}>
         {placeholder && selection.length === 0 && (
-          <p style={{ fontSize: 13, color: 'rgba(226,232,240,0.55)' }}>{placeholder}</p>
+          <p style={{ fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{placeholder}</p>
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -180,7 +180,7 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
             </svg>
             {uploadMutation.isPending ? translate('uploading', locale) : translate('upload_from_device', locale)}
           </button>
-          <span style={{ fontSize: 11, color: 'rgba(226,232,240,0.4)' }}>
+          <span style={{ fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>
             {translate('upload_adds_to_photos', locale)}
           </span>
           <input
@@ -193,13 +193,13 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
           />
         </div>
         {uploadMutation.isError && (
-          <p style={{ margin: 0, fontSize: 12, color: '#fca5a5' }}>
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--lx-fca5a5, #fca5a5)' }}>
             {uploadMutation.error instanceof Error ? uploadMutation.error.message : translate('failed_load_photos', locale)}
           </p>
         )}
 
         {atLimit && (
-          <p style={{ margin: 0, fontSize: 12, color: 'rgba(226,232,240,0.55)' }}>
+          <p style={{ margin: 0, fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>
             {translate('photo_limit_reached', locale, { max })}
           </p>
         )}
@@ -229,7 +229,7 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
                     position: 'relative', borderRadius: 8, overflow: 'hidden', height: 76,
                     border: index === 0
                       ? '2px solid var(--adm-accent)'
-                      : '1px solid rgba(255,255,255,0.12)',
+                      : '1px solid rgba(var(--lx-w, 255,255,255), 0.12)',
                   }}
                 >
                   <button
@@ -238,9 +238,7 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
                     style={{ display: 'block', width: '100%', height: '100%', padding: 0, border: 'none', background: 'transparent', cursor: 'zoom-in' }}
                   >
                     <img
-                      loading="lazy"
-                      decoding="async"
-                      src={getPhotoUrl(photoUrl)}
+                      {...thumbProps(getPhotoUrl(photoUrl), 120)}
                       alt=""
                       style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                     />
@@ -332,9 +330,7 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
                 style={{ flexShrink: 0, padding: 0, background: 'transparent', border: 'none', cursor: 'pointer' }}
               >
                 <img
-                  loading="lazy"
-                  decoding="async"
-                  src={getPhotoUrl(selectedPhotoUrl)}
+                  {...thumbProps(getPhotoUrl(selectedPhotoUrl), 240)}
                   alt="Selected"
                   style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }}
                 />
@@ -346,7 +342,7 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
                 <button
                   type="button"
                   onClick={() => commit([])}
-                  style={{ background: 'transparent', border: 'none', color: 'rgba(226,232,240,0.7)', fontSize: 12, cursor: 'pointer', textDecoration: 'underline', padding: 0, marginTop: 2 }}
+                  style={{ background: 'transparent', border: 'none', color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))', fontSize: 12, cursor: 'pointer', textDecoration: 'underline', padding: 0, marginTop: 2 }}
                 >
                   {translate('clear_selection', locale)}
                 </button>
@@ -359,16 +355,16 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
           display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 88px)', gap: 8,
           justifyContent: 'space-between',
           maxHeight: 188, overflowY: 'auto',
-          border: '1px solid rgba(255,255,255,0.08)',
+          border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)',
           background: 'rgba(var(--adm-bg-rgb),0.4)',
           borderRadius: 10, padding: 8,
         }}>
           {isLoading ? (
-            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 16, color: 'rgba(226,232,240,0.55)' }}>
+            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 16, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>
               {translate('loading_photos', locale)}
             </div>
           ) : photos.length === 0 ? (
-            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 16, color: 'rgba(226,232,240,0.45)' }}>
+            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 16, color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>
               {translate('no_photos_uploaded', locale)}
             </div>
           ) : (
@@ -381,7 +377,7 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
                   className="group"
                   style={{
                     position: 'relative', cursor: 'pointer',
-                    border: `2px solid ${isSelected ? 'var(--adm-accent)' : 'rgba(255,255,255,0.08)'}`,
+                    border: `2px solid ${isSelected ? 'var(--adm-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.08)'}`,
                     borderRadius: 8, overflow: 'hidden',
                     transition: 'all 0.15s',
                     boxShadow: isSelected ? '0 0 0 2px rgba(var(--adm-accent-rgb),0.25)' : 'none',
@@ -389,9 +385,7 @@ export const PhotoSelector = (props: PhotoSelectorProps) => {
                   onClick={() => handlePhotoClick(photoUrl)}
                 >
                   <img
-                    loading="lazy"
-                    decoding="async"
-                    src={getPhotoUrl(photoUrl)}
+                    {...thumbProps(getPhotoUrl(photoUrl), 120)}
                     alt=""
                     style={{ width: '100%', height: 80, objectFit: 'cover', display: 'block' }}
                   />

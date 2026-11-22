@@ -75,9 +75,9 @@ export const AdminRestaurantsPage = () => {
 
   const inputStyle: React.CSSProperties = {
     background: 'rgba(var(--adm-bg-rgb),0.6)',
-    border: '1px solid rgba(255,255,255,0.1)',
+    border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)',
     borderRadius: 10,
-    color: '#e2e8f0',
+    color: 'var(--lx-e2e8f0, #e2e8f0)',
     padding: '0.6rem 0.9rem',
     width: '100%',
     height: 42,
@@ -142,8 +142,8 @@ export const AdminRestaurantsPage = () => {
       </section>
 
       {/* List */}
-      {isLoading && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('loading_restaurants')}</p>}
-      {isError && <p style={{ color: '#fca5a5' }}>{t('failed_load_restaurants')}</p>}
+      {isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading_restaurants')}</p>}
+      {isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('failed_load_restaurants')}</p>}
 
       {!isLoading && restaurants.length === 0 && (
         <p className="adm-empty">{t('no_restaurants_yet')}</p>

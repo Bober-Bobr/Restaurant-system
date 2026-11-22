@@ -16,11 +16,11 @@ type EventListProps = {
 };
 
 const statusStyle: Record<string, React.CSSProperties> = {
-  DRAFT:     { background: 'rgba(148,163,184,0.15)', color: '#cbd5e1', border: '1px solid rgba(148,163,184,0.3)' },
-  CONFIRMED: { background: 'rgba(34,197,94,0.15)',   color: '#4ade80', border: '1px solid rgba(34,197,94,0.3)' },
-  CANCELLED: { background: 'rgba(220,38,38,0.15)',   color: '#fca5a5', border: '1px solid rgba(220,38,38,0.3)' },
-  COMPLETED: { background: 'rgba(37,99,235,0.15)',   color: '#60a5fa', border: '1px solid rgba(37,99,235,0.3)' },
-  MENU_NOT_SELECTED: { background: 'rgba(245,158,11,0.15)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.35)' },
+  DRAFT:     { background: 'rgba(var(--lx-m, 148,163,184), 0.15)', color: 'var(--lx-cbd5e1, #cbd5e1)', border: '1px solid rgba(var(--lx-m, 148,163,184), 0.3)' },
+  CONFIRMED: { background: 'rgba(34,197,94,0.15)',   color: 'var(--lx-4ade80, #4ade80)', border: '1px solid rgba(34,197,94,0.3)' },
+  CANCELLED: { background: 'rgba(220,38,38,0.15)',   color: 'var(--lx-fca5a5, #fca5a5)', border: '1px solid rgba(220,38,38,0.3)' },
+  COMPLETED: { background: 'rgba(37,99,235,0.15)',   color: 'var(--lx-60a5fa, #60a5fa)', border: '1px solid rgba(37,99,235,0.3)' },
+  MENU_NOT_SELECTED: { background: 'rgba(245,158,11,0.15)', color: 'var(--lx-fbbf24, #fbbf24)', border: '1px solid rgba(245,158,11,0.35)' },
 };
 
 const statusLabelKey: Record<string, Parameters<typeof translate>[0]> = {
@@ -58,12 +58,12 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
   if (events.length === 0) {
     return (
       <div style={{
-        border: '2px dashed rgba(255,255,255,0.08)',
+        border: '2px dashed rgba(var(--lx-w, 255,255,255), 0.08)',
         borderRadius: 16,
         padding: '56px 16px',
         textAlign: 'center',
         fontSize: 14,
-        color: 'rgba(226,232,240,0.45)',
+        color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))',
       }}>
         {t('no_events_yet')}
       </div>
@@ -109,41 +109,41 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
                 </td>
 
                 <td>
-                  <p style={{ margin: 0, fontWeight: 600, color: '#f8fafc' }}>{event.customerName}</p>
+                  <p style={{ margin: 0, fontWeight: 600, color: 'var(--lx-f8fafc, #f8fafc)' }}>{event.customerName}</p>
                   {event.customerPhone && (
-                    <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(226,232,240,0.5)' }}>{event.customerPhone}</p>
+                    <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{event.customerPhone}</p>
                   )}
                 </td>
 
                 <td style={{ whiteSpace: 'nowrap' }}>
                   {original && (
-                    <p style={{ margin: '0 0 2px', fontSize: 11, color: '#f87171', textDecoration: 'line-through' }}
+                    <p style={{ margin: '0 0 2px', fontSize: 11, color: 'var(--lx-f87171, #f87171)', textDecoration: 'line-through' }}
                       title={t('rescheduled_from')}>
                       {original.date} · {original.time}
                     </p>
                   )}
-                  <p style={{ margin: 0, color: rescheduled ? '#4ade80' : '#e2e8f0', fontWeight: rescheduled ? 600 : 400 }}>
+                  <p style={{ margin: 0, color: rescheduled ? 'var(--lx-4ade80, #4ade80)' : 'var(--lx-e2e8f0, #e2e8f0)', fontWeight: rescheduled ? 600 : 400 }}>
                     {rescheduled && '→ '}{date}
                   </p>
-                  <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(226,232,240,0.5)' }}>{time}</p>
+                  <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{time}</p>
                 </td>
 
-                <td style={{ whiteSpace: 'nowrap', color: 'rgba(226,232,240,0.75)' }}>
+                <td style={{ whiteSpace: 'nowrap', color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))' }}>
                   {event.eventType ? (eventTypeLabelKey[event.eventType] ? t(eventTypeLabelKey[event.eventType]) : event.eventType) : '—'}
                 </td>
 
-                <td style={{ whiteSpace: 'nowrap', color: 'rgba(226,232,240,0.75)' }}>
+                <td style={{ whiteSpace: 'nowrap', color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))' }}>
                   {event.guestCount}
                 </td>
 
                 <td>
                   {event.hall ? (
-                    <p style={{ margin: 0, color: '#e2e8f0' }}>{event.hall.name}</p>
+                    <p style={{ margin: 0, color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{event.hall.name}</p>
                   ) : (
-                    <p style={{ margin: 0, color: 'rgba(226,232,240,0.35)' }}>—</p>
+                    <p style={{ margin: 0, color: 'rgba(var(--lx-s, 226,232,240), calc(0.35 + var(--lx-boost, 0)))' }}>—</p>
                   )}
                   {event.tableCategory && (
-                    <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(226,232,240,0.5)' }}>{event.tableCategory.name}</p>
+                    <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{event.tableCategory.name}</p>
                   )}
                 </td>
 
@@ -160,14 +160,14 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
                       <p style={{ margin: 0, color: 'var(--adm-accent)', fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                         {t('menu_kind_dining')}
                       </p>
-                      <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>
+                      <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>
                         {dining.lines.length === 1 ? t('dish_count_one') : t('dishes_count', { count: dining.lines.length })}
                         {' · '}
                         {t('fe_portions')}: {diningPortions(event)}
                       </p>
                       <div style={{ margin: '4px 0 0', display: 'grid', gap: 2, whiteSpace: 'normal', maxWidth: 220 }}>
                         {dining.lines.map((line, i) => (
-                          <p key={`${line.menuItemId ?? line.name}-${i}`} style={{ margin: 0, fontSize: 11, color: 'rgba(226,232,240,0.6)' }}>
+                          <p key={`${line.menuItemId ?? line.name}-${i}`} style={{ margin: 0, fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>
                             {line.quantity}× {line.name}
                           </p>
                         ))}
@@ -183,12 +183,12 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
                       <p style={{ margin: 0, color: 'var(--adm-accent)', fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                         {t('menu_kind_banquet')}
                       </p>
-                      <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>
+                      <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>
                         {banquet.length === 1 ? t('dish_count_one') : t('dishes_count', { count: banquet.length })}
                       </p>
                       <div style={{ margin: '4px 0 0', display: 'grid', gap: 2, whiteSpace: 'normal', maxWidth: 220 }}>
                         {banquet.filter((line) => line.name).map((line, i) => (
-                          <p key={`${line.menuItemId}-${i}`} style={{ margin: 0, fontSize: 11, color: 'rgba(226,232,240,0.6)' }}>
+                          <p key={`${line.menuItemId}-${i}`} style={{ margin: 0, fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>
                             {line.quantity ? `${line.quantity}× ` : ''}{line.name}
                           </p>
                         ))}
@@ -196,23 +196,23 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
                     </>
                   ) : dishTypes > 0 ? (
                     <>
-                      <p style={{ margin: 0, color: '#e2e8f0' }}>
+                      <p style={{ margin: 0, color: 'var(--lx-e2e8f0, #e2e8f0)' }}>
                         {dishTypes === 1 ? t('dish_count_one') : t('dishes_count', { count: dishTypes })}
                       </p>
-                      <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(226,232,240,0.5)' }}>{t('pcs_total', { count: totalPcs })}</p>
+                      <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{t('pcs_total', { count: totalPcs })}</p>
                     </>
                   ) : (
-                    <p style={{ margin: 0, color: 'rgba(226,232,240,0.35)' }}>—</p>
+                    <p style={{ margin: 0, color: 'rgba(var(--lx-s, 226,232,240), calc(0.35 + var(--lx-boost, 0)))' }}>—</p>
                   )}
                 </td>
 
                 <td style={{ maxWidth: 180 }}>
                   {event.notes ? (
-                    <p style={{ margin: 0, fontSize: 12, color: 'rgba(226,232,240,0.65)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={event.notes}>
+                    <p style={{ margin: 0, fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.65 + var(--lx-boost, 0)))', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={event.notes}>
                       {event.notes}
                     </p>
                   ) : (
-                    <p style={{ margin: 0, color: 'rgba(226,232,240,0.35)' }}>—</p>
+                    <p style={{ margin: 0, color: 'rgba(var(--lx-s, 226,232,240), calc(0.35 + var(--lx-boost, 0)))' }}>—</p>
                   )}
                 </td>
 

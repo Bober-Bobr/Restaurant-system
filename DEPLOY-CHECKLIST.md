@@ -4553,3 +4553,22 @@ No migration. API + web (the API change is the `replace` flag on
 - **Additional-dish cards** (kiosk, quantity mode): the stepper is a
   full-width row that fits the narrowest card, with a styled, translated
   "Remove" under it; "Add" is translated too.
+
+## 98. Small Banquets: room photos, top buttons, kiosk stages, thumbnails, white and emerald
+
+No migration. **Adds a native dependency, `sharp`, to the API**: `deploy.sh`'s
+`npm install` fetches its prebuilt binary, so the server needs registry access.
+
+- **Stage 3**: the room's photos sit in the panel beside the map (three small,
+  "+N", opens a gallery). "Back to the booking" and Continue are at the top with
+  the table tools; Continue is disabled until a table or the whole area is chosen.
+- **Kiosk (SUPERVISOR)**: no welcome screen; the booking's stages are at the top
+  of the package chooser, menu and summary (a banquet now has five stages);
+  "← Events" is gone once a package is chosen, and ✕ Close is the way out.
+- **Photos**: `/uploads/x.jpg?w=320` serves a resized WebP, cached in a
+  `.thumb-cache` folder beside the originals. The first view of each photo is
+  slower while it is made. Anything that fails falls back to the original.
+- **White and emerald** across the supervisor app, its kitchen, the kiosk and the
+  waiter's Small Banquets floor. Other products keep their colours.
+- Check after deploy: open a menu page and confirm in the Network tab that photos
+  load with `?w=` as `image/webp`; walk one banquet booking through all five stages.

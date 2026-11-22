@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MenuItem } from '../../types/domain';
-import { getPhotoUrl } from '../../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../../utils/photoUrl';
 import { formatSum } from '../../utils/currency';
 import { dishName, dishDescription } from '../../utils/menuI18n';
 import { defaultLocale, translate, type Locale } from '../../utils/translate';
@@ -58,9 +58,9 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
         className: 'group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5',
         style: {
           background: selected
-            ? 'linear-gradient(160deg, rgba(var(--rg-accent-rgb),0.16) 0%, rgba(255,255,255,0.05) 60%)'
-            : 'rgba(255,255,255,0.06)',
-          border: selected ? '1px solid rgba(var(--rg-accent-rgb),0.55)' : '1px solid rgba(255,255,255,0.12)',
+            ? 'linear-gradient(160deg, rgba(var(--rg-accent-rgb),0.16) 0%, rgba(var(--lx-w, 255,255,255), 0.05) 60%)'
+            : 'rgba(var(--lx-w, 255,255,255), 0.06)',
+          border: selected ? '1px solid rgba(var(--rg-accent-rgb),0.55)' : '1px solid rgba(var(--lx-w, 255,255,255), 0.12)',
           backdropFilter: 'blur(8px)',
           boxShadow: selected ? '0 10px 28px rgba(var(--rg-accent-rgb),0.20)' : undefined,
         },
@@ -74,7 +74,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
         {photoSrc ? (
           <>
             <button type="button" onClick={() => setLightboxOpen(true)} className="block w-full overflow-hidden">
-              <img src={photoSrc} alt={item.name}
+              <img {...thumbProps(photoSrc, 320)} alt={item.name}
                 className="h-32 w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
               <div className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/10" />
             </button>
@@ -83,9 +83,9 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
         ) : (
           <div
             className="flex h-32 items-center justify-center"
-            style={dark ? { background: 'rgba(0,0,0,0.25)' } : { background: '#f8f7f5' }}
+            style={dark ? { background: 'rgba(var(--lx-k, 0,0,0), 0.25)' } : { background: '#f8f7f5' }}
           >
-            <svg className="h-9 w-9" style={{ color: dark ? 'rgba(255,255,255,0.15)' : '#d6d3d1' }}
+            <svg className="h-9 w-9" style={{ color: dark ? 'rgba(var(--lx-w, 255,255,255), 0.15)' : '#d6d3d1' }}
               fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
                 d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -126,7 +126,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
           </span>
           {localizedDescription && (
             <p className="mt-1 line-clamp-2 text-xs leading-relaxed"
-              style={{ color: dark ? 'rgba(255,255,255,0.55)' : '#78716c' }}>
+              style={{ color: dark ? 'rgba(var(--lx-w, 255,255,255), 0.55)' : '#78716c' }}>
               {localizedDescription}
             </p>
           )}
@@ -138,7 +138,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
             // This paid dish is currently replacing an included complimentary dish
             // (served free in its place) — show that state with a revert action.
             <div className="rounded-lg px-3 py-2" style={{ background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.45)' }}>
-              <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: '#93c5fd' }}>
+              <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--lx-93c5fd, #93c5fd)' }}>
                 {translate('replacing_label', locale)}
               </p>
               <p className="mt-0.5 text-xs font-semibold" style={{ color: dark ? 'white' : '#1c1917' }}>
@@ -148,7 +148,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
                 type="button"
                 onClick={replace.onRevert}
                 className="mt-2 w-full rounded-md py-1.5 text-xs font-semibold"
-                style={{ background: 'rgba(255,255,255,0.08)', color: dark ? 'rgba(255,255,255,0.75)' : '#44403c', border: '1px solid rgba(255,255,255,0.18)' }}
+                style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.08)', color: dark ? 'rgba(var(--lx-w, 255,255,255), 0.75)' : '#44403c', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.18)' }}
               >
                 ↺ {translate('revert_to_default', locale)}
               </button>
@@ -171,7 +171,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
                   onClick={replace.onOpen}
                   className="w-full rounded-lg py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.98]"
                   style={dark
-                    ? { background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(255,255,255,0.18)' }
+                    ? { background: 'rgba(var(--lx-w, 255,255,255), 0.06)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.8 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.18)' }
                     : { background: '#f5f5f4', color: '#44403c', border: '1px solid #e7e5e4' }}
                 >
                   ⇄ {translate('replace_included', locale)}
@@ -203,12 +203,12 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
             // translated like the card's other buttons.
             <div className="flex flex-col gap-1.5">
               <div className="grid items-center gap-1 rounded-xl p-1"
-                style={{ gridTemplateColumns: '32px minmax(0, 1fr) 32px', background: dark ? 'rgba(255,255,255,0.1)' : '#f5f5f4' }}>
+                style={{ gridTemplateColumns: '32px minmax(0, 1fr) 32px', background: dark ? 'rgba(var(--lx-w, 255,255,255), 0.1)' : '#f5f5f4' }}>
                 <button
                   type="button"
                   onClick={() => onQuantityChange(Math.max(0, quantity - 1))}
                   className="flex h-8 w-8 items-center justify-center rounded-lg text-lg font-medium transition-all active:scale-90"
-                  style={{ color: dark ? 'rgba(255,255,255,0.85)' : '#44403c', background: dark ? 'rgba(255,255,255,0.08)' : 'white' }}
+                  style={{ color: dark ? 'rgba(var(--lx-w, 255,255,255), 0.85)' : '#44403c', background: dark ? 'rgba(var(--lx-w, 255,255,255), 0.08)' : 'white' }}
                   aria-label={translate('qty_decrease', locale)}
                 >
                   −
@@ -239,7 +239,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
                 onClick={() => onQuantityChange(0)}
                 className="w-full rounded-lg py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.98]"
                 style={dark
-                  ? { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.72)', border: '1px solid rgba(255,255,255,0.16)' }
+                  ? { background: 'rgba(var(--lx-w, 255,255,255), 0.05)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.72 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.16)' }
                   : { background: '#f5f5f4', color: '#44403c', border: '1px solid #e7e5e4' }}
               >
                 ✕ {translate('item_remove', locale)}

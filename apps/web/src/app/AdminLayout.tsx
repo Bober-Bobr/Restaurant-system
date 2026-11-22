@@ -88,7 +88,7 @@ export const AdminLayout = () => {
   const navLinkStyle = (active: boolean): React.CSSProperties => ({
     padding: '7px 13px', borderRadius: 8, fontSize: 13, fontWeight: 600, letterSpacing: '0.01em',
     textDecoration: 'none',
-    color: active ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
+    color: active ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
     background: active ? 'rgba(var(--adm-accent-rgb),0.12)' : 'transparent',
     border: active ? '1px solid rgba(var(--adm-accent-rgb),0.35)' : '1px solid transparent',
     transition: 'all 0.18s',
@@ -108,12 +108,12 @@ export const AdminLayout = () => {
               style={{ height: 44, width: 'auto', objectFit: 'contain', flexShrink: 0 }}
             />
             <div>
-              <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#f8fafc', letterSpacing: '-0.01em' }}>
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)', letterSpacing: '-0.01em' }}>
                 {restaurantName ?? PLATFORM_TITLE}
               </p>
-              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(226,232,240,0.55)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', display: 'flex', alignItems: 'center', gap: 6 }}>
                 {username}
-                <span className="adm-badge" style={{ background: 'rgba(59,130,246,0.18)', color: '#60a5fa', border: '1px solid rgba(59,130,246,0.3)' }}>
+                <span className="adm-badge" style={{ background: 'rgba(59,130,246,0.18)', color: 'var(--lx-60a5fa, #60a5fa)', border: '1px solid rgba(59,130,246,0.3)' }}>
                   {role}
                 </span>
               </p>
@@ -134,13 +134,13 @@ export const AdminLayout = () => {
                   fontWeight: 600,
                   letterSpacing: '0.01em',
                   textDecoration: 'none',
-                  color: isActive(item.to) ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
+                  color: isActive(item.to) ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
                   background: isActive(item.to) ? 'rgba(var(--adm-accent-rgb),0.12)' : 'transparent',
                   border: isActive(item.to) ? '1px solid rgba(var(--adm-accent-rgb),0.35)' : '1px solid transparent',
                   transition: 'all 0.18s',
                 }}
                 onMouseEnter={(e) => { if (!isActive(item.to)) (e.currentTarget as HTMLElement).style.color = '#fff'; }}
-                onMouseLeave={(e) => { if (!isActive(item.to)) (e.currentTarget as HTMLElement).style.color = 'rgba(226,232,240,0.7)'; }}
+                onMouseLeave={(e) => { if (!isActive(item.to)) (e.currentTarget as HTMLElement).style.color = 'rgba(var(--lx-s, 226,232,240), 0.7)'; }}
               >
                 {item.label}
               </Link>
@@ -175,7 +175,7 @@ export const AdminLayout = () => {
                         position: 'absolute', top: '100%', left: 0, marginTop: 6, zIndex: 41,
                         minWidth: 200,
                         background: 'rgba(var(--adm-bg-rgb),0.98)',
-                        border: '1px solid rgba(255,255,255,0.1)',
+                        border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)',
                         borderRadius: 12,
                         boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
                         padding: 6,
@@ -235,9 +235,9 @@ export const AdminLayout = () => {
                 position: 'relative',
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 width: 36, height: 36, borderRadius: 10,
-                color: isActive('/admin/notifications') ? 'var(--adm-accent)' : 'rgba(226,232,240,0.75)',
-                background: isActive('/admin/notifications') ? 'rgba(var(--adm-accent-rgb),0.12)' : 'rgba(255,255,255,0.04)',
-                border: `1px solid ${isActive('/admin/notifications') ? 'rgba(var(--adm-accent-rgb),0.35)' : 'rgba(255,255,255,0.1)'}`,
+                color: isActive('/admin/notifications') ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.75)',
+                background: isActive('/admin/notifications') ? 'rgba(var(--adm-accent-rgb),0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+                border: `1px solid ${isActive('/admin/notifications') ? 'rgba(var(--adm-accent-rgb),0.35)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
                 textDecoration: 'none',
                 transition: 'all 0.18s',
               }}
@@ -267,10 +267,10 @@ export const AdminLayout = () => {
                   style={{
                     padding: '5px 10px',
                     border: '1px solid',
-                    borderColor: locale === loc ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(255,255,255,0.1)',
+                    borderColor: locale === loc ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(var(--lx-w, 255,255,255), 0.1)',
                     borderRadius: 6,
                     background: locale === loc ? 'rgba(var(--adm-accent-rgb),0.15)' : 'transparent',
-                    color: locale === loc ? 'var(--adm-accent)' : 'rgba(226,232,240,0.6)',
+                    color: locale === loc ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.6)',
                     fontWeight: locale === loc ? 700 : 500,
                     cursor: 'pointer',
                     fontSize: 11,
@@ -303,10 +303,10 @@ export const AdminLayout = () => {
               style={{
                 display: 'none',
                 background: 'transparent',
-                border: '1px solid rgba(255,255,255,0.12)',
+                border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)',
                 borderRadius: 8,
                 padding: 8,
-                color: '#e2e8f0',
+                color: 'var(--lx-e2e8f0, #e2e8f0)',
                 cursor: 'pointer',
               }}
               aria-label="Toggle menu"
@@ -323,7 +323,7 @@ export const AdminLayout = () => {
       {mobileNavOpen && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 29,
-          background: 'rgba(0,0,0,0.5)',
+          background: 'rgba(var(--lx-k, 0,0,0), 0.5)',
         }} onClick={() => setMobileNavOpen(false)}>
           <div
             style={{
@@ -332,7 +332,7 @@ export const AdminLayout = () => {
               background: 'rgba(var(--adm-bg-rgb),0.97)',
               backdropFilter: 'blur(20px)',
               WebkitBackdropFilter: 'blur(20px)',
-              borderLeft: '1px solid rgba(255,255,255,0.08)',
+              borderLeft: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)',
               padding: '72px 16px 24px',
               display: 'flex', flexDirection: 'column', gap: 4,
               boxShadow: '-8px 0 32px rgba(0,0,0,0.4)',
@@ -343,7 +343,7 @@ export const AdminLayout = () => {
             {[...primaryNav, ...overflowNav].map((item, idx) => (
               <div key={item.to}>
                 {idx === primaryNav.length && (
-                  <p style={{ margin: '10px 16px 4px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(226,232,240,0.35)' }}>
+                  <p style={{ margin: '10px 16px 4px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(var(--lx-s, 226,232,240), calc(0.35 + var(--lx-boost, 0)))' }}>
                     {t('more')}
                   </p>
                 )}
@@ -357,7 +357,7 @@ export const AdminLayout = () => {
                     fontSize: 14,
                     fontWeight: 600,
                     textDecoration: 'none',
-                    color: isActive(item.to) ? 'var(--adm-accent)' : 'rgba(226,232,240,0.85)',
+                    color: isActive(item.to) ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.85)',
                     background: isActive(item.to) ? 'rgba(var(--adm-accent-rgb),0.12)' : 'transparent',
                     border: isActive(item.to) ? '1px solid rgba(var(--adm-accent-rgb),0.35)' : '1px solid transparent',
                     transition: 'all 0.15s',
@@ -391,7 +391,7 @@ export const AdminLayout = () => {
               {t('tablet')}
             </Link>
 
-            <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 16, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
               <div style={{ display: 'flex', gap: 6 }}>
                 {locales.map((loc) => (
                   <button
@@ -402,10 +402,10 @@ export const AdminLayout = () => {
                       flex: 1,
                       padding: '7px 10px',
                       border: '1px solid',
-                      borderColor: locale === loc ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(255,255,255,0.1)',
+                      borderColor: locale === loc ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(var(--lx-w, 255,255,255), 0.1)',
                       borderRadius: 8,
                       background: locale === loc ? 'rgba(var(--adm-accent-rgb),0.15)' : 'transparent',
-                      color: locale === loc ? 'var(--adm-accent)' : 'rgba(226,232,240,0.6)',
+                      color: locale === loc ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.6)',
                       fontWeight: locale === loc ? 700 : 500,
                       cursor: 'pointer',
                       fontSize: 12,

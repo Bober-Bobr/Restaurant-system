@@ -23,7 +23,7 @@ export const DevicesPage = () => {
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 6,
             background: 'none', border: 'none', cursor: 'pointer',
-            color: 'rgba(226,232,240,0.6)', fontSize: 13, padding: '0 0 16px',
+            color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', fontSize: 13, padding: '0 0 16px',
           }}
         >
           ← {t('back')}

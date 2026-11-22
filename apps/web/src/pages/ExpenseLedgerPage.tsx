@@ -169,8 +169,8 @@ export const ExpenseLedgerPage = () => {
   const arrowBtn = (enabled: boolean): React.CSSProperties => ({
     width: 42, height: 42, borderRadius: 12, flexShrink: 0,
     border: '1px solid rgba(var(--adm-accent-rgb),0.35)',
-    background: enabled ? 'rgba(var(--adm-accent-rgb),0.12)' : 'rgba(255,255,255,0.03)',
-    color: enabled ? 'var(--adm-accent)' : 'rgba(226,232,240,0.25)',
+    background: enabled ? 'rgba(var(--adm-accent-rgb),0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.03)',
+    color: enabled ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.25)',
     cursor: enabled ? 'pointer' : 'default', fontSize: 20, lineHeight: 1,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   });
@@ -178,7 +178,7 @@ export const ExpenseLedgerPage = () => {
   return (
     <main className="tablet-fade-in" style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
       <h1 className="adm-title" style={{ marginBottom: 6 }}>{t('expense_ledger')}</h1>
-      <p style={{ color: 'rgba(226,232,240,0.55)', fontSize: 13, marginTop: 0, marginBottom: 20 }}>
+      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, marginTop: 0, marginBottom: 20 }}>
         {t('expense_ledger_help')}
       </p>
 
@@ -186,7 +186,7 @@ export const ExpenseLedgerPage = () => {
         <button type="button" className="adm-btn-primary" onClick={() => addDay.mutate(undefined)} disabled={addDay.isPending}>
           {addDay.isPending ? t('creating') : `+ ${t('add_day')}`}
         </button>
-        <span style={{ color: 'rgba(226,232,240,0.35)', fontSize: 12 }}>{t('or')}</span>
+        <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.35 + var(--lx-boost, 0)))', fontSize: 12 }}>{t('or')}</span>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ ...fieldLabelStyle, display: 'block' }}>{t('add_day_for_date')}</span>
           <input type="date" className="adm-input" value={newDate} onChange={(e) => setNewDate(e.target.value)} style={{ ...fieldSurface, width: 170 }} />
@@ -197,9 +197,9 @@ export const ExpenseLedgerPage = () => {
         </button>
       </section>
 
-      {isLoading && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('loading')}</p>}
-      {isError && <p style={{ color: '#fca5a5' }}>{t('something_went_wrong')}</p>}
-      {!isLoading && days.length === 0 && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('no_days_yet')}</p>}
+      {isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading')}</p>}
+      {isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('something_went_wrong')}</p>}
+      {!isLoading && days.length === 0 && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('no_days_yet')}</p>}
 
       {current && (
         <>
@@ -207,15 +207,15 @@ export const ExpenseLedgerPage = () => {
             <button type="button" aria-label={t('older_day')} style={arrowBtn(idx < days.length - 1)}
               onClick={() => { if (idx < days.length - 1) setIdx(idx + 1); }}>‹</button>
             <div style={{ flex: 1, textAlign: 'center' }}>
-              <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#f8fafc', textTransform: 'capitalize' }}>
+              <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--lx-f8fafc, #f8fafc)', textTransform: 'capitalize' }}>
                 {dateLabel}
                 {current.isClosed && (
-                  <span style={{ marginLeft: 10, fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 6, background: 'rgba(148,163,184,0.18)', color: '#94a3b8', verticalAlign: 'middle' }}>
+                  <span style={{ marginLeft: 10, fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 6, background: 'rgba(var(--lx-m, 148,163,184), 0.18)', color: 'var(--lx-94a3b8, #94a3b8)', verticalAlign: 'middle' }}>
                     {t('closed_label')}
                   </span>
                 )}
               </p>
-              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(226,232,240,0.4)' }}>{idx + 1} / {days.length}</p>
+              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>{idx + 1} / {days.length}</p>
             </div>
             <button type="button" aria-label={t('newer_day')} style={arrowBtn(idx > 0)}
               onClick={() => { if (idx > 0) setIdx(idx - 1); }}>›</button>
@@ -228,7 +228,7 @@ export const ExpenseLedgerPage = () => {
   );
 };
 
-const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'rgba(226,232,240,0.6)', textTransform: 'uppercase', letterSpacing: '0.05em' };
+const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', textTransform: 'uppercase', letterSpacing: '0.05em' };
 
 // ── Field and heading styling ────────────────────────────────────────────────
 // Deliberately the same visual language as the banquet event form
@@ -322,7 +322,7 @@ const UsdSwitch = ({ t, on, locked, onChange }: {
 }) => (
   <label style={{
     display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto',
-    cursor: locked ? 'default' : 'pointer', fontSize: 13, color: 'rgba(226,232,240,0.75)',
+    cursor: locked ? 'default' : 'pointer', fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))',
   }}
     title={locked ? t('usd_column_locked') : undefined}>
     <input type="checkbox" checked={on} disabled={locked}
@@ -359,7 +359,7 @@ const BlockHeading = ({ title, total, tone }: {
       // confuse on this page, and the section totals are where it shows.
       <span style={{
         flexShrink: 0, fontSize: 12.5, fontWeight: 800, padding: '3px 10px', borderRadius: 999,
-        color: tone === 'revenue' ? '#4ade80' : '#fbbf24',
+        color: tone === 'revenue' ? 'var(--lx-4ade80, #4ade80)' : 'var(--lx-fbbf24, #fbbf24)',
         background: tone === 'revenue' ? 'rgba(74,222,128,0.1)' : 'rgba(251,191,36,0.1)',
         border: `1px solid ${tone === 'revenue' ? 'rgba(74,222,128,0.32)' : 'rgba(251,191,36,0.32)'}`,
       }}>
@@ -425,13 +425,13 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
 
   return (
     <section className="adm-card tablet-fade-up" style={{ padding: 0, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 18px', borderBottom: '1px solid rgba(255,255,255,0.07)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 18px', borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)', flexWrap: 'wrap' }}>
         {/* The open department's total revenue: guest revenue (hand-entered or
             guests × price) PLUS the additional services sold. The two parts stay
             visible as the Booking and Additional services section totals below,
             so the breakdown is never hidden behind this one number. */}
         {activeEvent && isSomething(eventRevenue(activeEvent))
-          ? <Total label={t('total_revenue')} value={formatMoney(eventRevenue(activeEvent))} color="#4ade80" />
+          ? <Total label={t('total_revenue')} value={formatMoney(eventRevenue(activeEvent))} color="var(--lx-4ade80, #4ade80)" />
           : <span />}
         {/* The day-delete button is only available on the department overview. */}
         {!activeEvent
@@ -476,7 +476,7 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
                   <div key={ev.id} className="tablet-fade-up"
                     style={{
                       position: 'relative', borderRadius: 16,
-                      background: 'linear-gradient(160deg, rgba(var(--adm-accent-rgb),0.12), rgba(255,255,255,0.03))',
+                      background: 'linear-gradient(160deg, rgba(var(--adm-accent-rgb),0.12), rgba(var(--lx-w, 255,255,255), 0.03))',
                       border: checked ? '1px solid rgba(var(--adm-accent-rgb),0.7)' : '1px solid rgba(var(--adm-accent-rgb),0.3)',
                       transition: 'all 0.18s',
                     }}>
@@ -488,15 +488,15 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
                     <button type="button" onClick={() => setActiveEventId(ev.id)}
                       style={{ width: '100%', textAlign: 'left', cursor: 'pointer', background: 'none', border: 'none', padding: '18px 18px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingRight: 26 }}>
-                        <span style={{ fontSize: 16, fontWeight: 800, color: '#f8fafc' }}>{t(EVENT_LABEL_KEY[ev.type])}</span>
+                        <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--lx-f8fafc, #f8fafc)' }}>{t(EVENT_LABEL_KEY[ev.type])}</span>
                         <span style={{ color: 'var(--adm-accent)', fontSize: 18, marginLeft: 'auto' }}>›</span>
                       </div>
                       <p style={{ ...labelStyle, margin: '10px 0 2px' }}>{t('budget')}</p>
-                      <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: isSomething(evBudget) ? '#e2e8f0' : 'rgba(226,232,240,0.45)' }}>
+                      <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: isSomething(evBudget) ? 'var(--lx-e2e8f0, #e2e8f0)' : 'rgba(var(--lx-s, 226,232,240), 0.45)' }}>
                         {formatMoney(evBudget)}
                       </p>
                       <p style={{ ...labelStyle, margin: '8px 0 2px' }}>{t('amount_spent')}</p>
-                      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: isSomething(evSpent) ? '#fbbf24' : 'rgba(226,232,240,0.45)' }}>
+                      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: isSomething(evSpent) ? 'var(--lx-fbbf24, #fbbf24)' : 'rgba(var(--lx-s, 226,232,240), 0.45)' }}>
                         {formatMoney(evSpent)}
                       </p>
                     </button>
@@ -521,20 +521,20 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 28, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.07)', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 28, paddingTop: 14, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)', flexWrap: 'wrap' }}>
           {/* Only on the day overview: with a department open the same figure is
               already in the header above. */}
-          {!activeEvent && <Total label={t('total_revenue')} value={formatMoney(budget)} color="#4ade80" />}
-          <Total label={t('amount_spent')} value={formatMoney(spent)} color="#fbbf24" />
+          {!activeEvent && <Total label={t('total_revenue')} value={formatMoney(budget)} color="var(--lx-4ade80, #4ade80)" />}
+          <Total label={t('amount_spent')} value={formatMoney(spent)} color="var(--lx-fbbf24, #fbbf24)" />
           {/* A balance can be in profit in one currency and at a loss in the
               other, so the colour follows whichever side is negative — and the
               two figures are shown, never one summed number. */}
           <Total label={t('remaining')} value={formatMoney(remaining)}
-            color={remaining.sum < 0 || remaining.usdCents < 0 ? '#f87171' : '#4ade80'} />
+            color={remaining.sum < 0 || remaining.usdCents < 0 ? 'var(--lx-f87171, #f87171)' : 'var(--lx-4ade80, #4ade80)'} />
         </div>
 
         {/* End-of-day report */}
-        <div style={{ display: 'grid', gap: 8, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+        <div style={{ display: 'grid', gap: 8, paddingTop: 14, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)' }}>
           <span style={{ ...fieldLabelStyle, display: 'block' }}>{t('day_report')}</span>
           <textarea
             className="adm-input"
@@ -614,7 +614,7 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
               onBlur={() => { const n = Number(guests) || 0; if (n !== event.guestCount) updateEvent.mutate({ guestCount: n }); }}
               style={{ ...rowInput, textAlign: 'right' }} />
           </label>
-          <span style={{ color: 'rgba(226,232,240,0.4)', paddingBottom: 10 }}>×</span>
+          <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))', paddingBottom: 10 }}>×</span>
           <label style={{ ...fieldLabelStyle, width: 160 }}>
             {t('price_per_guest')}
             <input className="adm-input" inputMode="numeric" value={price} onChange={(e) => setPrice(groupDigits(e.target.value))}
@@ -686,7 +686,7 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
       </Block>
 
       {/* Per-event notes (separate from the day report). */}
-      <div style={{ display: 'grid', gap: 8, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+      <div style={{ display: 'grid', gap: 8, paddingTop: 14, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)' }}>
         <span style={{ ...fieldLabelStyle, display: 'block' }}>{t('event_notes')}</span>
         <textarea className="adm-input" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
           onBlur={() => { if ((event.report ?? '') !== note) updateEvent.mutate({ report: note || null }); }}
@@ -732,11 +732,11 @@ const ManualGuestsField = ({ event, t, onSave, onSaveUsd, showUsd }: {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 8, paddingTop: 12, marginTop: 4, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+    <div style={{ display: 'grid', gap: 8, paddingTop: 12, marginTop: 4, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)' }}>
       <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none' }}>
         <input type="checkbox" checked={enabled} onChange={(e) => toggle(e.target.checked)}
           style={{ width: 18, height: 18, accentColor: 'var(--adm-accent)', cursor: 'pointer' }} />
-        <span style={{ fontSize: 13, color: 'rgba(226,232,240,0.8)' }}>{t('edit_amount_manually')}</span>
+        <span style={{ fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.8 + var(--lx-boost, 0)))' }}>{t('edit_amount_manually')}</span>
       </label>
       {enabled && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -752,7 +752,7 @@ const ManualGuestsField = ({ event, t, onSave, onSaveUsd, showUsd }: {
             <UsdField t={t} value={event.manualGuestsUsdCents ?? 0} onCommit={(usd) => onSaveUsd(usd)} />
           )}
           {/* The multiplication stays visible so it is obvious what was replaced. */}
-          <span style={{ fontSize: 12, color: 'rgba(226,232,240,0.45)' }}>
+          <span style={{ fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>
             {t('guests_computed')}: {formatMoney(computed)}
           </span>
         </div>
@@ -761,7 +761,7 @@ const ManualGuestsField = ({ event, t, onSave, onSaveUsd, showUsd }: {
   );
 };
 
-const removeBtn: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: '#f87171', fontSize: 18, lineHeight: 1, padding: 4 };
+const removeBtn: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lx-f87171, #f87171)', fontSize: 18, lineHeight: 1, padding: 4 };
 
 const ProductRow = ({ product, t, onChanged, showUsd }: { product: ProductExpense; t: TFn; onChanged: () => void; showUsd: boolean }) => {
   const [name, setName] = useState(product.name);

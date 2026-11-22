@@ -106,10 +106,10 @@ export const LoginPage = () => {
               style={{
                 padding: '5px 12px',
                 border: '1px solid',
-                borderColor: locale === loc ? 'rgba(var(--adm-accent-rgb),0.6)' : 'rgba(255,255,255,0.12)',
+                borderColor: locale === loc ? 'rgba(var(--adm-accent-rgb),0.6)' : 'rgba(var(--lx-w, 255,255,255), 0.12)',
                 borderRadius: 6,
-                background: locale === loc ? 'rgba(var(--adm-accent-rgb),0.15)' : 'rgba(255,255,255,0.04)',
-                color: locale === loc ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
+                background: locale === loc ? 'rgba(var(--adm-accent-rgb),0.15)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+                color: locale === loc ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
                 fontWeight: locale === loc ? 700 : 500,
                 cursor: 'pointer',
                 fontSize: 12,
@@ -135,7 +135,7 @@ export const LoginPage = () => {
             <span style={{ width: 6, height: 6, transform: 'rotate(45deg)', background: 'var(--adm-accent)', boxShadow: '0 0 10px rgba(var(--adm-accent-rgb),0.75)' }} />
             <span style={{ height: 1, width: 48, background: 'linear-gradient(90deg, rgba(var(--adm-accent-rgb),0.7), transparent)' }} />
           </div>
-          <p style={{ margin: 0, color: 'rgba(var(--adm-text-rgb),0.55)', fontSize: 14 }}>{t('login_subtitle')}</p>
+          <p style={{ margin: 0, color: 'rgba(var(--adm-text-rgb), calc(0.55 + var(--lx-boost, 0)))', fontSize: 14 }}>{t('login_subtitle')}</p>
         </div>
 
         {/* Form card */}
@@ -173,11 +173,11 @@ export const LoginPage = () => {
                 style={{
                   position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
                   background: 'transparent', border: 'none', cursor: 'pointer',
-                  color: 'rgba(226,232,240,0.55)', padding: 6, borderRadius: 4,
+                  color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', padding: 6, borderRadius: 4,
                   transition: 'color 0.15s',
                 }}
                 onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--adm-accent)'; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(226,232,240,0.55)'; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = 'rgba(var(--lx-s, 226,232,240), 0.55)'; }}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? (
@@ -219,7 +219,7 @@ export const LoginPage = () => {
               background: 'rgba(220,38,38,0.12)',
               border: '1px solid rgba(220,38,38,0.4)',
               borderRadius: 8,
-              color: '#fca5a5',
+              color: 'var(--lx-fca5a5, #fca5a5)',
               fontSize: 13,
               display: 'flex', alignItems: 'center', gap: 8,
             }}>

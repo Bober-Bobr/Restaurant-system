@@ -10,6 +10,7 @@ import { httpClient } from '../services/http';
 import networkingLogoSrc from '../assets/networking-logo.png';
 import { Locale, locales, translate } from '../utils/translate';
 import { getPhotoUrl } from '../utils/photoUrl';
+import { KioskBookingSteps } from './BookingWizardPage';
 import { kioskTheme, tabletThemeVars } from '../utils/tabletTheme';
 import { useAuthStore } from '../store/auth.store';
 import { bookingMissing, kioskSessionsFor, kioskSurface, resolveKioskSession, type KioskSession } from '../utils/kioskSession';
@@ -30,7 +31,7 @@ const eventTypes: EventType[] = ['RESERVATION', 'BANQUET', 'WEDDING', 'BIRTHDAY'
 
 function PageBackground() {
   return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden">
+    <div className="rg-page-glow pointer-events-none fixed inset-0 overflow-hidden">
       <div style={{
         position: 'absolute', top: '-140px', right: '-140px',
         width: '560px', height: '560px', borderRadius: '50%',
@@ -72,7 +73,7 @@ function PageHeader({
   return (
     <header
       className="tablet-fade-in overflow-hidden rounded-2xl sm:rounded-[28px] px-4 sm:px-8 py-4 sm:py-5 shadow-2xl"
-      style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(16px)' }}
+      style={{ background: 'rgba(var(--lx-k, 0,0,0), 0.35)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)', backdropFilter: 'blur(16px)' }}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -141,12 +142,12 @@ function ExtraServiceCard({
     <div
       className="flex flex-col overflow-hidden rounded-2xl transition-all"
       style={{
-        background: selected ? 'rgba(var(--rg-accent-rgb),0.12)' : 'rgba(255,255,255,0.06)',
-        border: `1px solid ${selected ? 'rgba(var(--rg-accent-rgb),0.5)' : 'rgba(255,255,255,0.08)'}`,
+        background: selected ? 'rgba(var(--rg-accent-rgb),0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.06)',
+        border: `1px solid ${selected ? 'rgba(var(--rg-accent-rgb),0.5)' : 'rgba(var(--lx-w, 255,255,255), 0.08)'}`,
       }}
     >
       {current && (
-        <div style={{ position: 'relative', background: 'rgba(0,0,0,0.35)' }}>
+        <div style={{ position: 'relative', background: 'rgba(var(--lx-k, 0,0,0), 0.35)' }}>
           {isVideoUrl(current) ? (
             <video src={getPhotoUrl(current)} controls playsInline
               style={{ width: '100%', height: 170, objectFit: 'cover', display: 'block' }} />
@@ -164,7 +165,7 @@ function ExtraServiceCard({
                   onClick={() => setIndex(i)}
                   style={{
                     width: 8, height: 8, borderRadius: '50%', padding: 0, border: 'none', cursor: 'pointer',
-                    background: i === index ? 'var(--rg-accent)' : 'rgba(255,255,255,0.5)',
+                    background: i === index ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.5)',
                   }}
                 />
               ))}
@@ -176,7 +177,7 @@ function ExtraServiceCard({
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="text-sm font-semibold text-white">{service.name}</p>
         {service.description && (
-          <p className="text-xs whitespace-pre-wrap" style={{ color: 'rgba(255,255,255,0.55)' }}>
+          <p className="text-xs whitespace-pre-wrap" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))' }}>
             {service.description}
           </p>
         )}
@@ -189,7 +190,7 @@ function ExtraServiceCard({
           className="w-full rounded-xl py-2.5 text-sm font-bold transition-all duration-200"
           style={selected
             ? { background: 'var(--rg-accent)', color: 'var(--rg-bg)' }
-            : { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(255,255,255,0.18)' }}
+            : { background: 'rgba(var(--lx-w, 255,255,255), 0.08)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.8 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.18)' }}
         >
           {selected ? `✓ ${t('selected')}` : t('select')}
         </button>
@@ -718,11 +719,11 @@ export const TabletSummaryPage = () => {
             </div>
             <div className="space-y-2">
               <p className="rg-display text-2xl text-white">{t('event_confirmed')}</p>
-              <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>{t('thank_you')}</p>
+              <p className="text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))' }}>{t('thank_you')}</p>
               <p className="mt-3 font-mono text-sm" style={{ color: 'rgba(var(--rg-accent-rgb),0.7)' }}>Event #{confirmedEventId}</p>
             </div>
             {confirmedExportSnapshot && (
-              <div className="grid gap-2 w-full" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 16 }}>
+              <div className="grid gap-2 w-full" style={{ borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)', paddingTop: 16 }}>
                 {[
                   { label: t('download_pdf'), fn: () => downloadConfirmedBlob('/public/export/pdf', 'booking-summary.pdf'),
                     icon: 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
@@ -731,7 +732,7 @@ export const TabletSummaryPage = () => {
                 ].map(({ label, fn, icon }) => (
                   <button key={label} type="button" onClick={fn}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition-all"
-                    style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(255,255,255,0.15)' }}>
+                    style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.07)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.8 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.15)' }}>
                     <svg className="h-4 w-4" style={{ color: 'rgba(var(--rg-accent-rgb),0.7)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={icon} />
                     </svg>
@@ -744,7 +745,7 @@ export const TabletSummaryPage = () => {
                 module, and only for a banquet evening: a dining booking sells
                 no services, so the button that opens them goes with them. */}
             {moduleAddons && confirmedSurface.addonServices && (
-              <div className="w-full" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 16 }}>
+              <div className="w-full" style={{ borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)', paddingTop: 16 }}>
                 <button
                   type="button"
                   onClick={() => navigate({
@@ -763,7 +764,7 @@ export const TabletSummaryPage = () => {
               </div>
             )}
 
-            <div className="grid gap-2 w-full" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 16 }}>
+            <div className="grid gap-2 w-full" style={{ borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)', paddingTop: 16 }}>
               <button
                 type="button"
                 onClick={() => {
@@ -787,7 +788,7 @@ export const TabletSummaryPage = () => {
                 type="button"
                 onClick={() => navigate('/')}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition-all"
-                style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.15)' }}
+                style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.07)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.75 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.15)' }}
               >
                 ← {t('back')}
               </button>
@@ -814,6 +815,9 @@ export const TabletSummaryPage = () => {
             rather than resetting to the package chooser. A dining booking has
             no menu behind it, so "back" is back to the question: the session is
             cleared and the chooser is what /tablet then shows. */}
+        {role === 'SUPERVISOR' && surface.menu && (
+          <KioskBookingSteps stage={5} locale={locale} onClose={() => { reset(); navigate('/'); }} />
+        )}
         <PageHeader title={t('selection_summary')} locale={locale} setLocale={setLocale} isLoading={isLoading} t={t} restaurantLogoUrl={restaurantLogoUrl} restaurantName={restaurantName}
           onBack={() => {
             if (!surface.menu) setSessionKind(null);
@@ -836,7 +840,7 @@ export const TabletSummaryPage = () => {
             {/* Customer details */}
             <section className="rg-card p-4 sm:p-6 reveal">
               <p className="rg-heading">{t('customer_details')}</p>
-              <p className="mt-1 mb-5 text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>
+              <p className="mt-1 mb-5 text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
                 {t('enter_customer_information')}
               </p>
               <div className="grid gap-4">
@@ -861,7 +865,7 @@ export const TabletSummaryPage = () => {
                 {!showSecondCustomer ? (
                   <button type="button" onClick={() => setShowSecondCustomer(true)}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all"
-                    style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.75)', border: '1px dashed rgba(var(--rg-accent-rgb),0.45)' }}>
+                    style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.06)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.75 + var(--lx-boost, 0)))', border: '1px dashed rgba(var(--rg-accent-rgb),0.45)' }}>
                     <span aria-hidden="true" style={{ color: 'var(--rg-accent)', fontSize: 16, lineHeight: 1 }}>+</span>
                     {t('add_second_customer')}
                   </button>
@@ -882,7 +886,7 @@ export const TabletSummaryPage = () => {
                     <button type="button"
                       onClick={() => { setSecondCustomerName(''); setSecondCustomerPhone(''); setShowSecondCustomer(false); }}
                       className="justify-self-start text-xs font-medium underline underline-offset-4"
-                      style={{ color: 'rgba(255,255,255,0.5)' }}>
+                      style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
                       {t('remove_second_customer')}
                     </button>
                   </div>
@@ -905,7 +909,7 @@ export const TabletSummaryPage = () => {
                   <label className="rg-label">
                     {t('guest_count')}
                     {guestCount < 1 && (
-                      <span className="ml-2 normal-case font-normal text-xs" style={{ color: '#fca5a5' }}>
+                      <span className="ml-2 normal-case font-normal text-xs" style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>
                         — {t('required')}
                       </span>
                     )}
@@ -925,7 +929,7 @@ export const TabletSummaryPage = () => {
                     onChange={(e) => setGuestCount(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
                     placeholder="0" />
                   {guestsFromMap && (
-                    <p className="text-xs" style={{ margin: 0, color: over > 0 ? '#fca5a5' : 'rgba(255,255,255,0.5)' }}>
+                    <p className="text-xs" style={{ margin: 0, color: over > 0 ? 'var(--lx-fca5a5, #fca5a5)' : 'rgba(var(--lx-w, 255,255,255), 0.5)' }}>
                       {guestCount > 0
                         ? t('fm_seated_of', { seated: seated, of: guestCount })
                         : t('fm_total_guests', { count: seated })}
@@ -985,7 +989,7 @@ export const TabletSummaryPage = () => {
                 <div className="grid gap-1.5">
                   <label className="rg-label">
                     {t('notes')}
-                    <span className="ml-1 normal-case font-normal" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                    <span className="ml-1 normal-case font-normal" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.3 + var(--lx-boost, 0)))' }}>
                       ({t('description_optional').toLowerCase()})
                     </span>
                   </label>
@@ -1042,7 +1046,7 @@ export const TabletSummaryPage = () => {
                   ...(eventNotes ? [{ label: t('notes'), value: eventNotes }] : []),
                 ].map(({ label, value }) => (
                   <div key={label} className="rounded-2xl px-4 py-3"
-                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.06)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
                     <p className="rg-label">{label}</p>
                     <p className="mt-0.5 text-sm font-medium text-white">{value}</p>
                   </div>
@@ -1062,12 +1066,12 @@ export const TabletSummaryPage = () => {
                   ))}
                 </div>
               ) : selectedMenuItems.length === 0 ? (
-                <p className="text-sm" style={{ color: 'rgba(255,255,255,0.4)' }}>{t('no_items_selected')}</p>
+                <p className="text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.4 + var(--lx-boost, 0)))' }}>{t('no_items_selected')}</p>
               ) : (
                 <div className="space-y-2">
                   {selectedMenuItems.map((item) => (
                     <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl px-3 sm:px-4 py-3"
-                      style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                      style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.06)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-2 text-xs font-bold"
                           style={{ background: 'var(--rg-accent)', color: 'var(--rg-bg)' }}>
@@ -1090,7 +1094,7 @@ export const TabletSummaryPage = () => {
             {surface.extraServices && extraServices.length > 0 && (
               <section className="rg-card p-4 sm:p-6 reveal">
                 <p className="rg-heading">{t('extra_services')}</p>
-                <p className="mt-1 mb-5 text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                <p className="mt-1 mb-5 text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
                   {t('extra_services_pick_hint')}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -1130,8 +1134,8 @@ export const TabletSummaryPage = () => {
                 has no pricing block at all. */}
             {surface.pricing && (
             <section className="overflow-hidden rounded-2xl sm:rounded-3xl reveal" style={{
-              background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(12px)' }}>
-              <div className="px-4 sm:px-6 py-3 sm:py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+              background: 'rgba(var(--lx-k, 0,0,0), 0.3)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)', backdropFilter: 'blur(12px)' }}>
+              <div className="px-4 sm:px-6 py-3 sm:py-4" style={{ borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
                 <p className="rg-label">{t('pricing')}</p>
               </div>
 
@@ -1145,7 +1149,7 @@ export const TabletSummaryPage = () => {
                     style={{ accentColor: 'var(--rg-accent)', width: 18, height: 18 }}
                   />
                   {discountEnabled && (
-                    <span className="text-sm" style={{ color: 'rgba(255,255,255,0.8)' }}>{t('apply_discount')}</span>
+                    <span className="text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.8 + var(--lx-boost, 0)))' }}>{t('apply_discount')}</span>
                   )}
                 </label>
                 {discountEnabled && (
@@ -1173,7 +1177,7 @@ export const TabletSummaryPage = () => {
                     style={{ accentColor: 'var(--rg-accent)', width: 18, height: 18 }}
                   />
                   {manualTotalEnabled && (
-                    <span className="text-sm" style={{ color: 'rgba(255,255,255,0.8)' }}>{t('edit_amount_manually')}</span>
+                    <span className="text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.8 + var(--lx-boost, 0)))' }}>{t('edit_amount_manually')}</span>
                   )}
                 </label>
                 {manualTotalEnabled && (
@@ -1185,7 +1189,7 @@ export const TabletSummaryPage = () => {
                       className="rg-input"
                       style={{ width: 200 }}
                     />
-                    <span className="text-sm" style={{ color: 'rgba(255,255,255,0.6)' }}>so'm</span>
+                    <span className="text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.6 + var(--lx-boost, 0)))' }}>so'm</span>
                   </div>
                 )}
 
@@ -1200,7 +1204,7 @@ export const TabletSummaryPage = () => {
                       className="rg-input"
                       style={{ width: 160 }}
                     />
-                    <span className="text-sm" style={{ color: 'rgba(255,255,255,0.6)' }}>so'm</span>
+                    <span className="text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.6 + var(--lx-boost, 0)))' }}>so'm</span>
                   </div>
                 </div>
               </div>
@@ -1208,12 +1212,12 @@ export const TabletSummaryPage = () => {
               {/* Price per guest */}
               <div className="px-4 sm:px-6 pt-3 sm:pt-4">
                 <div className="flex items-baseline justify-between gap-2 py-3"
-                  style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-                  <span style={{ color: 'rgba(255,255,255,0.55)' }} className="text-sm">{t('price_per_guest')}</span>
+                  style={{ borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)' }}>
+                  <span style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))' }} className="text-sm">{t('price_per_guest')}</span>
                   <div className="flex flex-col items-end">
                     {showDiscount && (
                       <span className="flex items-center gap-2">
-                        <span className="text-xs whitespace-nowrap line-through" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                        <span className="text-xs whitespace-nowrap line-through" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))' }}>
                           {formatSum(originalPerGuestCents)}
                         </span>
                         <span className="rounded-full px-1.5 py-0.5 text-[10px] font-bold"
@@ -1233,10 +1237,10 @@ export const TabletSummaryPage = () => {
               {childrenActive && (
                 <div className="px-4 sm:px-6 pt-3">
                   <div className="flex items-baseline justify-between gap-2 py-3"
-                    style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-                    <span style={{ color: 'rgba(255,255,255,0.55)' }} className="text-sm">
+                    style={{ borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)' }}>
+                    <span style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))' }} className="text-sm">
                       {t('children_table')}
-                      <span style={{ color: 'rgba(255,255,255,0.4)' }}> · {childrenCount} × {formatSum(childrenTableCategory!.ratePerPerson)}</span>
+                      <span style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.4 + var(--lx-boost, 0)))' }}> · {childrenCount} × {formatSum(childrenTableCategory!.ratePerPerson)}</span>
                     </span>
                     <span className="font-semibold whitespace-nowrap text-white">
                       {formatSum(finalChildrenSubtotalCents)}
@@ -1249,10 +1253,10 @@ export const TabletSummaryPage = () => {
               {selectedServices.length > 0 && (
                 <div className="px-4 sm:px-6 pt-3">
                   <div className="flex items-baseline justify-between gap-2 py-3"
-                    style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-                    <span style={{ color: 'rgba(255,255,255,0.55)' }} className="text-sm">
+                    style={{ borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)' }}>
+                    <span style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))' }} className="text-sm">
                       {t('extra_services')}
-                      <span style={{ color: 'rgba(255,255,255,0.4)' }}> · {selectedServices.length}</span>
+                      <span style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.4 + var(--lx-boost, 0)))' }}> · {selectedServices.length}</span>
                     </span>
                     <span className="font-semibold whitespace-nowrap text-white">
                       {formatSum(Math.round(servicesSubtotalCents * factor))}
@@ -1270,7 +1274,7 @@ export const TabletSummaryPage = () => {
                     <div className="flex flex-col items-end">
                       {showDiscount && (
                         <span className="flex items-center gap-2">
-                          <span className="text-sm whitespace-nowrap line-through" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                          <span className="text-sm whitespace-nowrap line-through" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
                             {formatSum(originalTotalCents)}
                           </span>
                           <span className="rounded-full px-2 py-0.5 text-xs font-bold"
@@ -1290,13 +1294,13 @@ export const TabletSummaryPage = () => {
                 {depositCents > 0 && (
                   <div className="mt-3 space-y-2">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span style={{ color: 'rgba(255,255,255,0.55)' }} className="text-sm">{t('deposit')}</span>
-                      <span className="font-semibold whitespace-nowrap" style={{ color: '#f87171' }}>
+                      <span style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))' }} className="text-sm">{t('deposit')}</span>
+                      <span className="font-semibold whitespace-nowrap" style={{ color: 'var(--lx-f87171, #f87171)' }}>
                         −{formatSum(depositCents)}
                       </span>
                     </div>
                     <div className="rounded-2xl px-4 sm:px-5 py-3"
-                      style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)' }}>
+                      style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.06)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.14)' }}>
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="rg-label">{t('amount_due')}</span>
                         <span className="text-lg sm:text-2xl font-bold whitespace-nowrap text-white">
@@ -1326,22 +1330,22 @@ export const TabletSummaryPage = () => {
                   cannot be chosen from this page, so for those it says where
                   to go; a dining booking is never waiting on either. */}
               {missing ? (
-                <p className="text-center text-xs" style={{ color: '#fca5a5' }}>
+                <p className="text-center text-xs" style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>
                   {t(missing === 'select_table_category_required' ? 'choose_table_category' : missing)}
                 </p>
               ) : over > 0 ? (
                 // The tables seat more than the booking is for. The server
                 // refuses it, so the button says so rather than failing later.
-                <p className="text-center text-xs" style={{ color: '#fca5a5' }}>
+                <p className="text-center text-xs" style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>
                   {t('fm_seated_of', { seated: seated, of: guestCount })}
                 </p>
               ) : null}
 
               {submitError && (
-                <p className="text-center text-xs" style={{ color: '#fca5a5' }}>{submitError}</p>
+                <p className="text-center text-xs" style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{submitError}</p>
               )}
 
-              <div className="grid gap-2 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <div className="grid gap-2 pt-3" style={{ borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
                 {[
                   { label: t('download_pdf'), fn: () => downloadBlob('/public/export/pdf', 'selection-summary.pdf'),
                     icon: 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
@@ -1350,7 +1354,7 @@ export const TabletSummaryPage = () => {
                 ].map(({ label, fn, icon }) => (
                   <button key={label} type="button" onClick={fn}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition-all"
-                    style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.15)' }}>
+                    style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.07)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.75 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.15)' }}>
                     <svg className="h-4 w-4" style={{ color: 'rgba(var(--rg-accent-rgb),0.7)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={icon} />
                     </svg>

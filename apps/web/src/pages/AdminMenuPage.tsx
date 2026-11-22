@@ -14,7 +14,7 @@ import { DishTranslations } from '../components/menu/DishTranslations';
 import { Select } from '../components/ui/select';
 import { Button } from '../components/ui/button';
 import { PhotoSelector } from '../components/ui/photo-selector';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import { useOwnExcludedCategories, useHideSubcategories } from '../hooks/useExcludedCategories';
 import { StickyHScroll } from '../components/ui/StickyHScroll';
 import { draftOf, patchOf, mayAcceptServerValue, type DishDraft } from './adminMenuDraft';
@@ -94,7 +94,7 @@ function BestsellerStar({ on, size = 18 }: { on: boolean; size?: number }) {
       height={size}
       viewBox="0 0 24 24"
       fill={on ? '#f59e0b' : 'none'}
-      stroke={on ? '#f59e0b' : 'rgba(255,255,255,0.35)'}
+      stroke={on ? '#f59e0b' : 'rgba(var(--lx-w, 255,255,255), 0.35)'}
       strokeWidth={1.8}
       strokeLinejoin="round"
       style={{ filter: on ? 'drop-shadow(0 0 4px rgba(245,158,11,0.85))' : 'none', transition: 'all 0.15s', flexShrink: 0 }}
@@ -227,7 +227,7 @@ export const AdminMenuPage = () => {
         <div style={{ display: 'grid', gap: 4 }}>
           <h1 className="adm-title" style={{ margin: 0 }}>{translate('menu_management', locale)}</h1>
           {/* There is no Save button on the dish rows; say so once, up here. */}
-          <span style={{ fontSize: 12, color: 'rgba(226,232,240,0.45)' }}>
+          <span style={{ fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>
             {translate('changes_saved_automatically', locale)}
           </span>
         </div>
@@ -318,9 +318,9 @@ export const AdminMenuPage = () => {
                 onClick={() => setActiveCategory(null)}
                 style={{
                   padding: '6px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                  background: activeCategory === null ? 'rgba(var(--adm-accent-rgb),0.18)' : 'rgba(255,255,255,0.04)',
-                  color: activeCategory === null ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
-                  border: `1px solid ${activeCategory === null ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(255,255,255,0.08)'}`,
+                  background: activeCategory === null ? 'rgba(var(--adm-accent-rgb),0.18)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+                  color: activeCategory === null ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
+                  border: `1px solid ${activeCategory === null ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.08)'}`,
                   transition: 'all 0.15s',
                 }}
               >
@@ -332,9 +332,9 @@ export const AdminMenuPage = () => {
                   onClick={() => setActiveCategory(cat)}
                   style={{
                     padding: '6px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                    background: activeCategory === cat ? 'rgba(var(--adm-accent-rgb),0.18)' : 'rgba(255,255,255,0.04)',
-                    color: activeCategory === cat ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
-                    border: `1px solid ${activeCategory === cat ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(255,255,255,0.08)'}`,
+                    background: activeCategory === cat ? 'rgba(var(--adm-accent-rgb),0.18)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+                    color: activeCategory === cat ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
+                    border: `1px solid ${activeCategory === cat ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.08)'}`,
                     transition: 'all 0.15s',
                   }}
                 >
@@ -505,7 +505,7 @@ function SaveStatusNote({ status, locale }: { status: SaveStatus; locale: 'en' |
   return (
     <span style={{
       fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap',
-      color: saved ? '#4ade80' : 'rgba(226,232,240,0.55)',
+      color: saved ? 'var(--lx-4ade80, #4ade80)' : 'rgba(var(--lx-s, 226,232,240), 0.55)',
       transition: 'color 0.2s',
     }}>
       {saved ? `✓ ${translate('saved', locale)}` : translate('saving', locale)}
@@ -563,10 +563,10 @@ const MenuItemMobileCard = ({ item, locale, assignedTableCategories, subcategori
       <div className="flex items-center gap-3">
         <button type="button" onClick={() => setShowPhotoSelector((v) => !v)}
           className="shrink-0 h-14 w-14 overflow-hidden rounded-xl"
-          style={{ border: '1px solid rgba(255,255,255,0.1)' }}>
+          style={{ border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)' }}>
           {photoSrc
-            ? <img src={photoSrc} alt={item.name} className="h-full w-full object-cover" />
-            : <div className="flex h-full w-full items-center justify-center" style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.3)' }}>
+            ? <img {...thumbProps(photoSrc, 64)} alt={item.name} className="h-full w-full object-cover" />
+            : <div className="flex h-full w-full items-center justify-center" style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.06)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.3 + var(--lx-boost, 0)))' }}>
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
@@ -629,7 +629,7 @@ const MenuItemMobileCard = ({ item, locale, assignedTableCategories, subcategori
         <div className="flex flex-wrap gap-1">
           {assignedTableCategories.map((tc) => (
             <span key={tc.id} className="rounded-full px-2 py-0.5 text-xs font-medium"
-              style={{ background: 'rgba(139,92,246,0.15)', color: '#a78bfa', border: '1px solid rgba(139,92,246,0.3)' }}>
+              style={{ background: 'rgba(139,92,246,0.15)', color: 'var(--lx-a78bfa, #a78bfa)', border: '1px solid rgba(139,92,246,0.3)' }}>
               {tc.name}
             </span>
           ))}
@@ -645,9 +645,9 @@ const MenuItemMobileCard = ({ item, locale, assignedTableCategories, subcategori
           aria-pressed={!!item.isBestseller}
           className="flex items-center gap-2 self-start rounded-lg px-2.5 py-1.5 text-sm font-medium"
           style={{
-            background: item.isBestseller ? 'rgba(245,158,11,0.12)' : 'rgba(255,255,255,0.04)',
-            border: `1px solid ${item.isBestseller ? 'rgba(245,158,11,0.4)' : 'rgba(255,255,255,0.1)'}`,
-            color: item.isBestseller ? '#f59e0b' : 'rgba(226,232,240,0.7)',
+            background: item.isBestseller ? 'rgba(245,158,11,0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+            border: `1px solid ${item.isBestseller ? 'rgba(245,158,11,0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
+            color: item.isBestseller ? '#f59e0b' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
             cursor: 'pointer',
           }}
         >
@@ -660,9 +660,9 @@ const MenuItemMobileCard = ({ item, locale, assignedTableCategories, subcategori
           aria-pressed={!!item.isOutOfStock}
           className="flex items-center gap-2 self-start rounded-lg px-2.5 py-1.5 text-sm font-medium"
           style={{
-            background: item.isOutOfStock ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.04)',
-            border: `1px solid ${item.isOutOfStock ? 'rgba(239,68,68,0.4)' : 'rgba(255,255,255,0.1)'}`,
-            color: item.isOutOfStock ? '#f87171' : 'rgba(226,232,240,0.7)',
+            background: item.isOutOfStock ? 'rgba(239,68,68,0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+            border: `1px solid ${item.isOutOfStock ? 'rgba(239,68,68,0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
+            color: item.isOutOfStock ? 'var(--lx-f87171, #f87171)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
             cursor: 'pointer',
           }}
         >
@@ -698,20 +698,20 @@ const MenuItemRow = ({ item, locale, assignedTableCategories, subcategories, sho
             type="button"
             onClick={() => setShowPhotoSelector((v) => !v)}
             className="group relative block h-12 w-12 overflow-hidden rounded-xl transition-all"
-            style={{ border: '1px solid rgba(255,255,255,0.1)' }}
+            style={{ border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)' }}
             title={translate('select_menu_photo', locale)}
           >
             {photoSrc ? (
-              <img src={photoSrc} alt={item.name} className="h-full w-full object-cover" />
+              <img {...thumbProps(photoSrc, 64)} alt={item.name} className="h-full w-full object-cover" />
             ) : (
-              <div className="flex h-full w-full items-center justify-center" style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.3)' }}>
+              <div className="flex h-full w-full items-center justify-center" style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.06)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.3 + var(--lx-boost, 0)))' }}>
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
               </div>
             )}
             <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/20">
-              <svg className="h-3.5 w-3.5 text-white opacity-0 transition-opacity group-hover:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="h-3.5 w-3.5 text-[#fff] opacity-0 transition-opacity group-hover:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
               </svg>
             </div>
@@ -743,7 +743,7 @@ const MenuItemRow = ({ item, locale, assignedTableCategories, subcategories, sho
                 {catSubs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Select>
             ) : (
-              <span style={{ color: 'rgba(226,232,240,0.3)', fontSize: 12 }}>—</span>
+              <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.3 + var(--lx-boost, 0)))', fontSize: 12 }}>—</span>
             )}
           </td>
         )}
@@ -799,7 +799,7 @@ const MenuItemRow = ({ item, locale, assignedTableCategories, subcategories, sho
                   <span
                     key={tc.id}
                     className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
-                    style={{ background: 'rgba(139,92,246,0.15)', color: '#a78bfa', border: '1px solid rgba(139,92,246,0.3)' }}
+                    style={{ background: 'rgba(139,92,246,0.15)', color: 'var(--lx-a78bfa, #a78bfa)', border: '1px solid rgba(139,92,246,0.3)' }}
                   >
                     {tc.name}
                   </span>

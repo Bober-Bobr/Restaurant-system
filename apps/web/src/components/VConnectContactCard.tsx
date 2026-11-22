@@ -43,22 +43,22 @@ export const VConnectContactCard = () => {
   return (
     <section style={{ background: 'rgba(var(--adm-surface-rgb),0.4)', padding: 20, borderRadius: 8, marginBottom: 24 }}>
       <h2 style={{ fontSize: 16, marginBottom: 4 }}>{t('pc_title_vconnect')}</h2>
-      <p style={{ margin: '0 0 14px', fontSize: 12.5, color: 'rgba(226,232,240,0.55)' }}>
+      <p style={{ margin: '0 0 14px', fontSize: 12.5, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>
         {t('pc_hint_vconnect')}
       </p>
       <form
         onSubmit={(e) => { e.preventDefault(); if (!save.isPending) save.mutate(); }}
         style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', alignItems: 'end' }}
       >
-        <label style={{ display: 'grid', gap: 6, fontSize: 12.5, color: 'rgba(226,232,240,0.7)' }}>
+        <label style={{ display: 'grid', gap: 6, fontSize: 12.5, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>
           {t('pc_phone')}
           <input className="adm-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" />
         </label>
-        <label style={{ display: 'grid', gap: 6, fontSize: 12.5, color: 'rgba(226,232,240,0.7)' }}>
+        <label style={{ display: 'grid', gap: 6, fontSize: 12.5, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>
           {t('pc_telegram')}
           <input className="adm-input" value={telegram} onChange={(e) => setTelegram(e.target.value)} placeholder="@username" />
         </label>
-        <label style={{ display: 'grid', gap: 6, fontSize: 12.5, color: 'rgba(226,232,240,0.7)' }}>
+        <label style={{ display: 'grid', gap: 6, fontSize: 12.5, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>
           {t('pc_instagram')}
           <input className="adm-input" value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@username" />
         </label>
@@ -67,7 +67,7 @@ export const VConnectContactCard = () => {
             {save.isPending ? t('saving') : t('save')}
           </button>
           {saved && <span style={{ fontSize: 12.5, color: 'var(--adm-accent)' }}>{t('saved')}</span>}
-          {save.isError && <span style={{ fontSize: 12.5, color: '#fca5a5' }}>{t('pc_save_failed')}</span>}
+          {save.isError && <span style={{ fontSize: 12.5, color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('pc_save_failed')}</span>}
         </div>
       </form>
     </section>

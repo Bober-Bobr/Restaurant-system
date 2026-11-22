@@ -9,7 +9,7 @@ import { useAuthStore } from '../store/auth.store';
 import { useTabletStore } from '../store/tablet.store';
 import { useSessionDraft, writeSessionDraft } from '../hooks/useSessionDraft';
 import { dayKey } from '../utils/floorBooking';
-import { translate } from '../utils/translate';
+import { translate, type Locale } from '../utils/translate';
 import { FloorMapPage, type MenuKind } from './FloorMapPage';
 import { SmallBanquetOrderSheet, type OrderDraft } from './SmallBanquetOrderSheet';
 
@@ -56,7 +56,7 @@ import { SmallBanquetOrderSheet, type OrderDraft } from './SmallBanquetOrderShee
 
 /** 'skip' is "decide later"; null is "not chosen yet". */
 type WizardKind = 'banquet' | 'dining' | 'skip' | null;
-type Stage = 1 | 2 | 3 | 4;
+type Stage = 1 | 2 | 3 | 4 | 5;
 
 type Draft = {
   stage: Stage;
@@ -91,7 +91,8 @@ type Draft = {
 };
 
 const DRAFT_KEY = 'vmenu-booking-wizard';
-const STAGES: Stage[] = [1, 2, 3, 4];
+/** A banquet has a fifth stage: the kiosk's Summary, after its menu. */
+const stagesOf = (kind: WizardKind): Stage[] => (kind === 'banquet' ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]);
 
 const freshDraft = (): Draft => ({
   stage: 1, kind: null, name: '', phone: '', day: dayKey(new Date()), time: '19:00', guests: '', hallId: '', created: null,
@@ -128,6 +129,7 @@ const stageTitle = (stage: Stage, kind: WizardKind, t: TFn) =>
   stage === 1 ? t('bw_stage_type')
     : stage === 2 ? t('bw_stage_details')
     : stage === 3 ? t('bw_stage_tables')
+    : stage === 5 ? t('bw_stage_summary')
     : kind === 'banquet' ? t('bw_stage_menu_banquet')
     : kind === 'dining' ? t('bw_stage_menu_dining')
     : kind === 'skip' ? t('bw_stage_menu_skip')
@@ -137,6 +139,7 @@ const stageTip = (stage: Stage, kind: WizardKind, t: TFn) =>
   stage === 1 ? t('bw_tip_type')
     : stage === 2 ? t('bw_tip_details')
     : stage === 3 ? t('bw_tip_tables')
+    : stage === 5 ? t('bw_tip_summary')
     : kind === 'dining' ? t('bw_tip_menu_dining')
     : t('bw_tip_menu_banquet');
 
@@ -149,7 +152,7 @@ export const BookingStages = ({ stage, kind, t, onClose }: { stage: Stage; kind:
   <div className="bw-stages-wrap">
     <div className="bw-stages-top">
       <h1 className="adm-title bw-title">{t('bw_title')}</h1>
-      <span className="bw-step-of">{t('bw_step_of', { n: stage, total: STAGES.length })}</span>
+      <span className="bw-step-of">{t('bw_step_of', { n: stage, total: stagesOf(kind).length })}</span>
       {/* The page has no header, so this is the way out. */}
       {onClose && (
         <button type="button" className="adm-btn-ghost bw-close" onClick={onClose} aria-label={t('bw_close')}>
@@ -157,8 +160,9 @@ export const BookingStages = ({ stage, kind, t, onClose }: { stage: Stage; kind:
         </button>
       )}
     </div>
-    <ol className="bw-stages" aria-label={t('bw_stages')} lang={t('bw_lang')}>
-      {STAGES.map((n) => {
+    <ol className="bw-stages" aria-label={t('bw_stages')} lang={t('bw_lang')}
+      style={{ gridTemplateColumns: `repeat(${stagesOf(kind).length}, minmax(0, 1fr))` }}>
+      {stagesOf(kind).map((n) => {
         const state = n < stage ? 'is-done' : n === stage ? 'is-current' : 'is-next';
         return (
           <li key={n} className={`bw-stage ${state}`} aria-current={n === stage ? 'step' : undefined}>
@@ -181,6 +185,23 @@ export const BookingStages = ({ stage, kind, t, onClose }: { stage: Stage; kind:
     <style>{BW_CSS}</style>
   </div>
 );
+
+/**
+ * The same stage list on the kiosk's two pages, where a banquet booking's menu
+ * and summary are chosen. Wears the section's tokens itself, because the kiosk
+ * is themed through a different set. `compact` drops the title and the tip for
+ * the full-screen package chooser, whose slides need the height.
+ */
+export const KioskBookingSteps = ({ stage, locale, onClose, compact = false }: {
+  stage: 4 | 5; locale: Locale; onClose?: () => void; compact?: boolean;
+}) => {
+  const t: TFn = (key, params) => translate(key, locale, params);
+  return (
+    <div className={`svr-theme bw-kiosk${compact ? ' is-compact' : ''}`}>
+      <BookingStages stage={stage} kind="banquet" t={t} onClose={onClose} />
+    </div>
+  );
+};
 
 export const BookingWizardPage = () => {
   const { locale } = useAdminStore();
@@ -487,7 +508,7 @@ const BW_CSS = `
   .bw-stages-wrap { display: grid; gap: 12px; min-width: 0; }
   .bw-stages-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .bw-title { margin: 0; font-size: 26px; }
-  .bw-step-of { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(var(--adm-text-rgb), 0.55); }
+  .bw-step-of { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(var(--adm-text-rgb), calc(0.55 + var(--lx-boost, 0))); }
   .bw-stages {
     list-style: none; margin: 0; padding: 0;
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
@@ -501,15 +522,15 @@ const BW_CSS = `
     flex: 0 0 28px; height: 28px; border-radius: 999px;
     display: inline-flex; align-items: center; justify-content: center;
     font-size: 13px; font-weight: 800;
-    border: 1px solid var(--adm-line); color: rgba(var(--adm-text-rgb), 0.6);
+    border: 1px solid var(--adm-line); color: rgba(var(--adm-text-rgb), calc(0.6 + var(--lx-boost, 0)));
   }
   .bw-stage-text { display: grid; min-width: 0; }
   .bw-stage-name {
     margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.25;
-    color: rgba(var(--adm-text-rgb), 0.62);
+    color: rgba(var(--adm-text-rgb), calc(0.62 + var(--lx-boost, 0)));
     overflow-wrap: break-word; hyphens: auto;
   }
-  .bw-stage-state { font-size: 11px; color: rgba(var(--adm-text-rgb), 0.5); }
+  .bw-stage-state { font-size: 11px; color: rgba(var(--adm-text-rgb), calc(0.5 + var(--lx-boost, 0))); }
   .bw-stage.is-current {
     border-color: var(--adm-accent); background: rgba(var(--adm-accent-rgb), 0.12);
   }
@@ -532,13 +553,17 @@ const BW_CSS = `
   .bw-tip-body { display: grid; gap: 2px; min-width: 0; }
   .bw-tip strong { color: var(--adm-accent); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
   .bw-root { min-height: 100vh; }
+  .bw-kiosk { color: var(--adm-text); position: relative; z-index: 2; }
+  .bw-kiosk.is-compact { padding: 8px 16px; }
+  .bw-kiosk.is-compact .bw-stages-top, .bw-kiosk.is-compact .bw-tip { display: none; }
+  .bw-kiosk.is-compact .bw-stage { padding: 5px 8px; }
   .bw-editing { margin: 0; font-size: 14px; font-weight: 700; color: var(--adm-accent); }
   .bw-close { margin-left: auto; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
   .bw-stages-top .bw-step-of { margin-left: auto; }
   .bw-stages-top .bw-step-of + .bw-close { margin-left: 4px; }
   .bw-card { padding: 22px !important; display: grid; gap: 14px; min-width: 0; }
   .bw-heading { margin: 0; font-size: 20px; color: var(--adm-title); }
-  .bw-sub { font-size: 13px; color: rgba(var(--adm-text-rgb), 0.62); margin: 0; }
+  .bw-sub { font-size: 13px; color: rgba(var(--adm-text-rgb), calc(0.62 + var(--lx-boost, 0))); margin: 0; }
   .bw-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .bw-kind {
     display: grid; gap: 6px; align-content: start; text-align: left; cursor: pointer;
@@ -551,10 +576,10 @@ const BW_CSS = `
   .bw-kind strong { font-size: 17px; }
   .bw-kind-icon { font-size: 26px; }
   .bw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
-  .bw-field { display: grid; gap: 6px; min-width: 0; font-size: 13px; color: rgba(var(--adm-text-rgb), 0.75); }
+  .bw-field { display: grid; gap: 6px; min-width: 0; font-size: 13px; color: rgba(var(--adm-text-rgb), calc(0.75 + var(--lx-boost, 0))); }
   .bw-field .adm-input { width: 100%; min-height: 44px; box-sizing: border-box; }
   .bw-wide { grid-column: 1 / -1; }
-  .bw-error { color: #fca5a5; font-size: 12.5px; }
+  .bw-error { color: var(--lx-fca5a5, #fca5a5); font-size: 12.5px; }
   .bw-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
   .bw-actions button { min-height: 44px; }
   .bw-actions .adm-btn-primary { min-width: 160px; }

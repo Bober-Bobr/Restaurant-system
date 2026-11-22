@@ -115,7 +115,7 @@ export const KioskFloorSection = ({ date, large = false, guestCount = 0, t }: Pr
     return (
       <section className="rg-card p-4 sm:p-6 reveal">
         <p className="rg-heading">{t('fm_kiosk_title')}</p>
-        <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>{t('fm_date_first')}</p>
+        <p className="mt-1 text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>{t('fm_date_first')}</p>
       </section>
     );
   }
@@ -123,7 +123,7 @@ export const KioskFloorSection = ({ date, large = false, guestCount = 0, t }: Pr
   return (
     <section className="rg-card p-4 sm:p-6 reveal">
       <p className="rg-heading">{t('fm_kiosk_title')}</p>
-      <p className="mt-1 mb-4 text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>
+      <p className="mt-1 mb-4 text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
         {full ? t('fm_seating_full') : t('fm_kiosk_hint')}
       </p>
 
@@ -234,17 +234,17 @@ export const KioskFloorSection = ({ date, large = false, guestCount = 0, t }: Pr
           --fp-accent-ink: var(--rg-bg);
           --fp-ground: rgba(var(--rg-bg-rgb), 0.55);
           --fp-ground-outdoor: rgba(var(--rg-accent-rgb), 0.06);
-          --fp-grid: rgba(255,255,255,0.09);
+          --fp-grid: rgba(var(--lx-w, 255,255,255), 0.09);
           --fp-surface: rgba(var(--rg-bg-rgb), 0.92);
           --fp-table-line: rgba(var(--rg-accent-rgb), 0.75);
-          --fp-chair: rgba(255,255,255,0.22);
-          --fp-chair-line: rgba(255,255,255,0.4);
+          --fp-chair: rgba(var(--lx-w, 255,255,255), 0.22);
+          --fp-chair-line: rgba(var(--lx-w, 255,255,255), 0.4);
           --fp-text: #fff;
-          --fp-text-muted: rgba(255,255,255,0.55);
+          --fp-text-muted: rgba(var(--lx-w, 255,255,255), 0.55);
           --fp-text-halo: rgba(var(--rg-bg-rgb), 0.75);
-          --fp-taken: rgba(148,163,184,0.5);
-          --fp-taken-line: rgba(148,163,184,0.8);
-          --fp-taken-text: rgba(255,255,255,0.75);
+          --fp-taken: rgba(var(--lx-m, 148,163,184), 0.5);
+          --fp-taken-line: rgba(var(--lx-m, 148,163,184), 0.8);
+          --fp-taken-text: rgba(var(--lx-w, 255,255,255), 0.75);
           overflow: auto; max-height: 62vh; border-radius: 10px;
           background: rgba(var(--rg-bg-rgb), 0.45);
         }
@@ -269,14 +269,14 @@ export const KioskFloorSection = ({ date, large = false, guestCount = 0, t }: Pr
         .kf-filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
         .kf-chip {
           padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
-          background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7);
-          border: 1px solid rgba(255,255,255,0.14);
+          background: rgba(var(--lx-w, 255,255,255), 0.06); color: rgba(var(--lx-w, 255,255,255), calc(0.7 + var(--lx-boost, 0)));
+          border: 1px solid rgba(var(--lx-w, 255,255,255), 0.14);
         }
         .kf-chip.is-on { background: rgba(var(--rg-accent-rgb),0.18); color: var(--rg-accent); border-color: rgba(var(--rg-accent-rgb),0.5); }
         .kf-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
         .kf-tab {
           flex: 0 0 auto; display: grid; gap: 2px; text-align: left; cursor: pointer; padding: 8px 14px;
-          border-radius: 8px; background: transparent; color: rgba(255,255,255,0.7);
+          border-radius: 8px; background: transparent; color: rgba(var(--lx-w, 255,255,255), calc(0.7 + var(--lx-boost, 0)));
           border: 1px solid transparent;
         }
         .kf-tab.is-on { color: var(--rg-accent); background: rgba(var(--rg-accent-rgb),0.12); border-color: rgba(var(--rg-accent-rgb),0.45); }
@@ -290,18 +290,18 @@ export const KioskFloorSection = ({ date, large = false, guestCount = 0, t }: Pr
         }
         .kf-whole[aria-pressed="true"] { background: var(--rg-accent); color: var(--rg-bg); }
         .kf-whole:disabled { opacity: 0.4; cursor: not-allowed; }
-        .kf-note { font-size: 12px; color: rgba(255,255,255,0.5); }
+        .kf-note { font-size: 12px; color: rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0))); }
         .kf-chosen { margin-top: 16px; display: grid; gap: 10px; }
         .kf-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .kf-row-name { font-weight: 700; color: #fff; min-width: 90px; }
+        .kf-row-name { font-weight: 700; color: var(--lx-fff, #fff); min-width: 90px; }
         .kf-stepper { display: flex; align-items: center; gap: 8px; }
         .kf-stepper button {
           min-width: 34px; min-height: 34px; border-radius: 8px; cursor: pointer; font-size: 16px;
-          background: rgba(255,255,255,0.07); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+          background: rgba(var(--lx-w, 255,255,255), 0.07); color: #fff; border: 1px solid rgba(var(--lx-w, 255,255,255), 0.18);
         }
         .kf-stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
-        .kf-stepper output { min-width: 28px; text-align: center; font-weight: 800; color: #fff; }
-        .kf-drop { font-size: 12px; color: rgba(255,255,255,0.5); text-decoration: underline; cursor: pointer; background: none; border: 0; }
+        .kf-stepper output { min-width: 28px; text-align: center; font-weight: 800; color: var(--lx-fff, #fff); }
+        .kf-drop { font-size: 12px; color: rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0))); text-decoration: underline; cursor: pointer; background: none; border: 0; }
         .kf-total { font-size: 14px; font-weight: 700; color: var(--rg-accent); margin: 2px 0 0; }
       `}</style>
     </section>

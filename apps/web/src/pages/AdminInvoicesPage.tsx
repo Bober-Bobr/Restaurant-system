@@ -17,11 +17,11 @@ const roundDownToMillion = (tiyin: number) => Math.floor(tiyin / MILLION_TIYIN) 
 const eventTotalCents = invoiceTotalCents;
 
 const STATUS_BADGE: Record<Event['status'], { bg: string; fg: string; border: string; key: Parameters<typeof translate>[0] }> = {
-  DRAFT:     { bg: 'rgba(148,163,184,0.15)', fg: '#cbd5e1', border: 'rgba(148,163,184,0.3)', key: 'status_draft' },
-  CONFIRMED: { bg: 'rgba(34,197,94,0.15)',   fg: '#4ade80', border: 'rgba(34,197,94,0.3)',  key: 'status_confirmed' },
-  CANCELLED: { bg: 'rgba(220,38,38,0.15)',   fg: '#fca5a5', border: 'rgba(220,38,38,0.3)',  key: 'status_cancelled' },
-  COMPLETED: { bg: 'rgba(37,99,235,0.15)',   fg: '#60a5fa', border: 'rgba(37,99,235,0.3)',  key: 'status_completed' },
-  MENU_NOT_SELECTED: { bg: 'rgba(245,158,11,0.15)', fg: '#fbbf24', border: 'rgba(245,158,11,0.35)', key: 'status_menu_not_selected' },
+  DRAFT:     { bg: 'rgba(var(--lx-m, 148,163,184), 0.15)', fg: 'var(--lx-cbd5e1, #cbd5e1)', border: 'rgba(var(--lx-m, 148,163,184), 0.3)', key: 'status_draft' },
+  CONFIRMED: { bg: 'rgba(34,197,94,0.15)',   fg: 'var(--lx-4ade80, #4ade80)', border: 'rgba(34,197,94,0.3)',  key: 'status_confirmed' },
+  CANCELLED: { bg: 'rgba(220,38,38,0.15)',   fg: 'var(--lx-fca5a5, #fca5a5)', border: 'rgba(220,38,38,0.3)',  key: 'status_cancelled' },
+  COMPLETED: { bg: 'rgba(37,99,235,0.15)',   fg: 'var(--lx-60a5fa, #60a5fa)', border: 'rgba(37,99,235,0.3)',  key: 'status_completed' },
+  MENU_NOT_SELECTED: { bg: 'rgba(245,158,11,0.15)', fg: 'var(--lx-fbbf24, #fbbf24)', border: 'rgba(245,158,11,0.35)', key: 'status_menu_not_selected' },
 };
 
 const formatDate = (iso: string, locale: string) =>
@@ -203,7 +203,7 @@ export const AdminInvoicesPage = () => {
   return (
     <main className="tablet-fade-in" style={{ maxWidth: 1100, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
       <h1 className="adm-title" style={{ marginBottom: 6 }}>{t('invoices')}</h1>
-      <p style={{ color: 'rgba(226,232,240,0.55)', fontSize: 13, marginBottom: 20, marginTop: 0 }}>
+      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, marginBottom: 20, marginTop: 0 }}>
         {visibleEvents.length} {visibleEvents.length === 1 ? t('invoice_one') : t('invoice_many')}
       </p>
 
@@ -217,9 +217,9 @@ export const AdminInvoicesPage = () => {
             className="adm-badge"
             style={{
               cursor: 'pointer', padding: '6px 14px', fontSize: 13, fontWeight: 600,
-              background: filter === f.id ? 'rgba(var(--adm-accent-rgb),0.15)' : 'rgba(255,255,255,0.04)',
-              color: filter === f.id ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
-              border: `1px solid ${filter === f.id ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(255,255,255,0.1)'}`,
+              background: filter === f.id ? 'rgba(var(--adm-accent-rgb),0.15)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+              color: filter === f.id ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
+              border: `1px solid ${filter === f.id ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
             }}
           >
             {f.label}
@@ -232,9 +232,9 @@ export const AdminInvoicesPage = () => {
           style={{
             marginLeft: 'auto', padding: '6px 12px', fontSize: 13, fontWeight: 600,
             borderRadius: 999, cursor: 'pointer',
-            background: monthFilter ? 'rgba(var(--adm-accent-rgb),0.15)' : 'rgba(255,255,255,0.04)',
-            color: monthFilter ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
-            border: `1px solid ${monthFilter ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(255,255,255,0.1)'}`,
+            background: monthFilter ? 'rgba(var(--adm-accent-rgb),0.15)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+            color: monthFilter ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
+            border: `1px solid ${monthFilter ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
             colorScheme: 'dark',
           }}
         >
@@ -245,8 +245,8 @@ export const AdminInvoicesPage = () => {
         </select>
       </div>
 
-      {eventsQuery.isLoading && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('loading_events')}</p>}
-      {eventsQuery.isError && <p style={{ color: '#fca5a5' }}>{t('failed_load_events')}</p>}
+      {eventsQuery.isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading_events')}</p>}
+      {eventsQuery.isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('failed_load_events')}</p>}
 
       <div style={{ display: 'grid', gap: 14 }}>
         {visibleEvents.map((event, idx) => {
@@ -274,7 +274,7 @@ export const AdminInvoicesPage = () => {
           return (
             <div key={event.id} className="adm-card adm-card-hover tablet-fade-up" style={{ padding: 20, animationDelay: `${idx * 50}ms` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-                <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>
+                <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)' }}>
                   <span style={{ color: 'var(--adm-accent)' }}>#{event.id}</span> — {event.customerName}
                 </h2>
                 <span className="adm-badge" style={{ background: status.bg, color: status.fg, border: `1px solid ${status.border}` }}>
@@ -283,20 +283,20 @@ export const AdminInvoicesPage = () => {
                 {debt && (
                   <span className="adm-badge" style={{
                     background: overdue ? 'rgba(220,38,38,0.25)' : 'rgba(220,38,38,0.12)',
-                    color: '#fca5a5',
+                    color: 'var(--lx-fca5a5, #fca5a5)',
                     border: `1px solid ${overdue ? 'rgba(220,38,38,0.6)' : 'rgba(220,38,38,0.35)'}`,
                     fontWeight: 700,
                   }}>
                     {overdue ? `⚠ ${t('debt_overdue')}` : t('debt')}
                   </span>
                 )}
-                <span style={{ marginLeft: 'auto', fontSize: 12, color: 'rgba(226,232,240,0.5)' }}>
+                <span style={{ marginLeft: 'auto', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>
                   {formatDate(event.eventDate, locale)}
                 </span>
               </div>
 
               {/* Breakdown + total */}
-              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 12, display: 'grid', gap: 6 }}>
+              <div style={{ borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 12, display: 'grid', gap: 6 }}>
                 {menuKindOf(event) === 'dining' ? (
                   // A service order (à la carte) has no table package and no
                   // "additional" dishes — it IS its dishes. So the bill lists
@@ -309,17 +309,17 @@ export const AdminInvoicesPage = () => {
                   </>
                 )}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 8, marginTop: 2 }}>
-                  <span style={{ fontSize: 14, fontWeight: 700, color: '#e2e8f0' }}>{t('billable_total')}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 8, marginTop: 2 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{t('billable_total')}</span>
                   <span style={{ textAlign: 'right' }}>
                     {isRounded && (
-                      <span style={{ fontSize: 12, color: 'rgba(226,232,240,0.45)', textDecoration: 'line-through', marginRight: 8 }}>
+                      <span style={{ fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))', textDecoration: 'line-through', marginRight: 8 }}>
                         {formatSum(exactTotal)}
                       </span>
                     )}
                     <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--adm-accent)' }}>{formatSum(shownTotal)}</span>
                     {isRounded && (
-                      <span style={{ display: 'block', fontSize: 11, color: 'rgba(226,232,240,0.45)', marginTop: 2 }}>
+                      <span style={{ display: 'block', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))', marginTop: 2 }}>
                         {t('rounded_to_million')}
                       </span>
                     )}
@@ -330,11 +330,11 @@ export const AdminInvoicesPage = () => {
                 {deposit > 0 && <Row label={t('deposit')} value={`−${formatSum(deposit)}`} muted />}
                 {payments.map((p) => (
                   <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 13 }}>
-                    <span style={{ color: 'rgba(226,232,240,0.6)' }}>
+                    <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>
                       {t('payment')} · {formatDate(p.createdAt, locale)}
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
-                      <span style={{ color: 'rgba(226,232,240,0.75)', fontWeight: 600 }}>−{formatSum(p.amountCents)}</span>
+                      <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))', fontWeight: 600 }}>−{formatSum(p.amountCents)}</span>
                       {!isCancelled && (
                         <button
                           type="button"
@@ -343,7 +343,7 @@ export const AdminInvoicesPage = () => {
                           title={t('delete')}
                           style={{
                             width: 20, height: 20, borderRadius: 6, cursor: 'pointer', lineHeight: 1,
-                            background: 'rgba(220,38,38,0.12)', color: '#fca5a5',
+                            background: 'rgba(220,38,38,0.12)', color: 'var(--lx-fca5a5, #fca5a5)',
                             border: '1px solid rgba(220,38,38,0.3)', fontSize: 12, padding: 0,
                           }}
                         >×</button>
@@ -354,9 +354,9 @@ export const AdminInvoicesPage = () => {
 
                 {/* Amount still due after deposit + installments */}
                 {(deposit > 0 || payments.length > 0) && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 8, marginTop: 2 }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: '#e2e8f0' }}>{t('amount_due')}</span>
-                    <span style={{ fontSize: 17, fontWeight: 800, color: amountDue === 0 ? '#4ade80' : debt ? '#fca5a5' : '#e2e8f0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 8, marginTop: 2 }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{t('amount_due')}</span>
+                    <span style={{ fontSize: 17, fontWeight: 800, color: amountDue === 0 ? 'var(--lx-4ade80, #4ade80)' : debt ? 'var(--lx-fca5a5, #fca5a5)' : 'var(--lx-e2e8f0, #e2e8f0)' }}>
                       {formatSum(amountDue)}
                     </span>
                   </div>
@@ -373,11 +373,11 @@ export const AdminInvoicesPage = () => {
                       onKeyDown={(e) => { if (e.key === 'Enter') submitPayment(event); }}
                       style={{
                         width: 170, padding: '7px 10px', borderRadius: 8, fontSize: 13,
-                        background: 'rgba(255,255,255,0.05)', color: '#e2e8f0',
-                        border: '1px solid rgba(255,255,255,0.12)', outline: 'none',
+                        background: 'rgba(var(--lx-w, 255,255,255), 0.05)', color: 'var(--lx-e2e8f0, #e2e8f0)',
+                        border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)', outline: 'none',
                       }}
                     />
-                    <span style={{ fontSize: 12, color: 'rgba(226,232,240,0.5)' }}>so'm</span>
+                    <span style={{ fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>so'm</span>
                     <button
                       type="button"
                       className="adm-btn-ghost"
@@ -407,7 +407,7 @@ export const AdminInvoicesPage = () => {
                 {payError?.id === event.id && (
                   <p style={{
                     margin: '8px 0 0', padding: '9px 12px', borderRadius: 10,
-                    fontSize: 13, fontWeight: 600, color: '#fca5a5',
+                    fontSize: 13, fontWeight: 600, color: 'var(--lx-fca5a5, #fca5a5)',
                     background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.35)',
                   }}>
                     {payError.message}
@@ -417,7 +417,7 @@ export const AdminInvoicesPage = () => {
                 {payTooMuch === event.id && (
                   <p style={{
                     margin: '8px 0 0', padding: '9px 12px', borderRadius: 10,
-                    fontSize: 13, fontWeight: 600, color: '#fca5a5',
+                    fontSize: 13, fontWeight: 600, color: 'var(--lx-fca5a5, #fca5a5)',
                     background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.35)',
                   }}>
                     {t('payment_exceeds_balance', { amount: formatSum(amountDue) })}
@@ -432,7 +432,7 @@ export const AdminInvoicesPage = () => {
                     border: `1px solid ${overdue ? 'rgba(220,38,38,0.4)' : 'rgba(245,158,11,0.3)'}`,
                     display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap',
                   }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: overdue ? '#fca5a5' : '#fbbf24' }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: overdue ? 'var(--lx-fca5a5, #fca5a5)' : 'var(--lx-fbbf24, #fbbf24)' }}>
                       {overdue
                         ? t('debt_overdue_notice', { amount: formatSum(amountDue) })
                         : t('debt_deadline')}
@@ -443,8 +443,8 @@ export const AdminInvoicesPage = () => {
                       onChange={(e) => setDeadlineDrafts((prev) => ({ ...prev, [event.id]: e.target.value }))}
                       style={{
                         padding: '6px 10px', borderRadius: 8, fontSize: 13,
-                        background: 'rgba(255,255,255,0.05)', color: '#e2e8f0',
-                        border: '1px solid rgba(255,255,255,0.12)', outline: 'none', colorScheme: 'dark',
+                        background: 'rgba(var(--lx-w, 255,255,255), 0.05)', color: 'var(--lx-e2e8f0, #e2e8f0)',
+                        border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)', outline: 'none', colorScheme: 'dark',
                       }}
                     />
                     <button
@@ -461,15 +461,15 @@ export const AdminInvoicesPage = () => {
               </div>
 
               {/* Action */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', flexWrap: 'wrap', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 14, marginTop: 12 }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(226,232,240,0.85)', cursor: 'pointer', userSelect: 'none' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', flexWrap: 'wrap', borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 14, marginTop: 12 }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.85 + var(--lx-boost, 0)))', cursor: 'pointer', userSelect: 'none' }}>
                   <input type="checkbox" checked={rounded} onChange={() => toggleRounded(event.id)} style={{ accentColor: 'var(--adm-accent)', width: 16, height: 16 }} />
                   {t('round_up_to_million')}
                 </label>
                 {isCancelled ? (
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(226,232,240,0.4)' }}>—</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>—</span>
                 ) : isPaid ? (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: '#60a5fa' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--lx-60a5fa, #60a5fa)' }}>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M20 6L9 17l-5-5" />
                     </svg>
@@ -495,7 +495,7 @@ export const AdminInvoicesPage = () => {
               {closeBlocked === event.id && !isPaid && !isCancelled && (
                 <p style={{
                   margin: '10px 0 0', padding: '9px 12px', borderRadius: 10,
-                  fontSize: 13, fontWeight: 600, color: '#fca5a5',
+                  fontSize: 13, fontWeight: 600, color: 'var(--lx-fca5a5, #fca5a5)',
                   background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.35)',
                 }}>
                   {t('close_needs_full_payment', { amount: formatSum(amountDue) })}
@@ -535,20 +535,20 @@ const DiningLines = ({ event, t, locale }: {
     })),
   ];
   if (lines.length === 0) {
-    return <p style={{ margin: 0, fontSize: 13, color: 'rgba(226,232,240,0.55)' }}>{t('inv_no_dishes')}</p>;
+    return <p style={{ margin: 0, fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('inv_no_dishes')}</p>;
   }
   return (
     <div style={{ display: 'grid', gap: 4 }}>
       <p className="adm-label" style={{ margin: '0 0 2px' }}>{t('inv_ordered_dishes')}</p>
       {lines.map((line) => (
         <div key={line.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
-          <span style={{ color: '#e2e8f0', minWidth: 0, overflowWrap: 'anywhere' }}>
+          <span style={{ color: 'var(--lx-e2e8f0, #e2e8f0)', minWidth: 0, overflowWrap: 'anywhere' }}>
             {line.name}
-            <span style={{ color: 'rgba(226,232,240,0.55)', marginLeft: 6, whiteSpace: 'nowrap' }}>
+            <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', marginLeft: 6, whiteSpace: 'nowrap' }}>
               {line.quantity} × {formatSum(line.unit)}
             </span>
           </span>
-          <span style={{ color: 'rgba(226,232,240,0.85)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+          <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.85 + var(--lx-boost, 0)))', fontWeight: 600, whiteSpace: 'nowrap' }}>
             {formatSum(line.quantity * line.unit)}
           </span>
         </div>
@@ -559,7 +559,7 @@ const DiningLines = ({ event, t, locale }: {
 
 const Row = ({ label, value, muted }: { label: string; value: string; muted?: boolean }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
-    <span style={{ color: muted ? 'rgba(226,232,240,0.6)' : '#e2e8f0' }}>{label}</span>
-    <span style={{ color: muted ? 'rgba(226,232,240,0.75)' : '#e2e8f0', fontWeight: 600, whiteSpace: 'nowrap' }}>{value}</span>
+    <span style={{ color: muted ? 'rgba(var(--lx-s, 226,232,240), 0.6)' : 'var(--lx-e2e8f0, #e2e8f0)' }}>{label}</span>
+    <span style={{ color: muted ? 'rgba(var(--lx-s, 226,232,240), 0.75)' : 'var(--lx-e2e8f0, #e2e8f0)', fontWeight: 600, whiteSpace: 'nowrap' }}>{value}</span>
   </div>
 );

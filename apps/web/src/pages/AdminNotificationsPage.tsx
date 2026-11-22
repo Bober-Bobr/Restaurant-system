@@ -35,12 +35,12 @@ export const AdminNotificationsPage = () => {
   return (
     <main className="tablet-fade-in" style={{ maxWidth: 900, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
       <h1 className="adm-title" style={{ marginBottom: 6 }}>{t('notifications')}</h1>
-      <p style={{ color: 'rgba(226,232,240,0.55)', fontSize: 13, marginBottom: 20, marginTop: 0 }}>
+      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, marginBottom: 20, marginTop: 0 }}>
         {t('overdue_debts_subtitle')}
       </p>
 
-      {eventsQuery.isLoading && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('loading_events')}</p>}
-      {eventsQuery.isError && <p style={{ color: '#fca5a5' }}>{t('failed_load_events')}</p>}
+      {eventsQuery.isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading_events')}</p>}
+      {eventsQuery.isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('failed_load_events')}</p>}
 
       <div style={{ display: 'grid', gap: 14 }}>
         {overdue.map((event, idx) => {
@@ -59,16 +59,16 @@ export const AdminNotificationsPage = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 20 }}>⚠</span>
                 <div style={{ flex: 1, minWidth: 200 }}>
-                  <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f8fafc' }}>
+                  <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)' }}>
                     <span style={{ color: 'var(--adm-accent)' }}>#{event.id}</span> — {event.customerName}
                     {event.customerPhone && (
-                      <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: 'rgba(226,232,240,0.55)' }}>{event.customerPhone}</span>
+                      <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{event.customerPhone}</span>
                     )}
                   </p>
-                  <p style={{ margin: '4px 0 0', fontSize: 13, color: '#fca5a5' }}>
+                  <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--lx-fca5a5, #fca5a5)' }}>
                     {t('debt_overdue_notice', { amount: formatSum(outstanding) })}
                   </p>
-                  <p style={{ margin: '3px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.5)' }}>
+                  <p style={{ margin: '3px 0 0', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>
                     {t('debt_deadline')}: {event.debtDeadline ? formatDate(event.debtDeadline, locale) : '—'}
                     {' · '}
                     {t('event_date')}: {formatDate(event.eventDate, locale)}
@@ -105,16 +105,16 @@ export const AdminNotificationsPage = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 20 }}>⏳</span>
                   <div style={{ flex: 1, minWidth: 200 }}>
-                    <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f8fafc' }}>
+                    <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)' }}>
                       <span style={{ color: 'var(--adm-accent)' }}>#{event.id}</span> — {event.customerName}
                       {event.customerPhone && (
-                        <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: 'rgba(226,232,240,0.55)' }}>{event.customerPhone}</span>
+                        <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{event.customerPhone}</span>
                       )}
                     </p>
-                    <p style={{ margin: '4px 0 0', fontSize: 13, color: '#fbbf24' }}>
+                    <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--lx-fbbf24, #fbbf24)' }}>
                       {t('debt_pending_notice', { amount: formatSum(invoiceOutstandingCents(event)) })}
                     </p>
-                    <p style={{ margin: '3px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.5)' }}>
+                    <p style={{ margin: '3px 0 0', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>
                       {/* An absent date is stated, not left as a dash: it is the
                           reason this debt was invisible until now. */}
                       {event.debtDeadline
@@ -137,7 +137,7 @@ export const AdminNotificationsPage = () => {
         {!eventsQuery.isLoading && overdue.length === 0 && pending.length === 0 && (
           <div className="adm-card" style={{ padding: 40, textAlign: 'center' }}>
             <p style={{ margin: 0, fontSize: 28 }}>🔔</p>
-            <p style={{ margin: '10px 0 0', fontSize: 14, color: 'rgba(226,232,240,0.55)' }}>{t('no_notifications')}</p>
+            <p style={{ margin: '10px 0 0', fontSize: 14, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('no_notifications')}</p>
           </div>
         )}
       </div>

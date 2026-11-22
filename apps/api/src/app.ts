@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { AdminRole } from '@prisma/client';
 import { adminAuthMiddleware, requireRestaurant, requireRole } from './middleware/auth.middleware.js';
 import { heicUploads } from './middleware/heicUploads.js';
+import { imageThumbs } from './middleware/imageThumbs.js';
 import { errorMiddleware } from './middleware/error.middleware.js';
 import { notFoundMiddleware } from './middleware/notFound.middleware.js';
 import { authRouter } from './modules/auth/auth.routes.js';
@@ -61,6 +62,8 @@ app.use('/uploads', (_req, res, next) => {
 // still referenced from a dozen tables and several JSON blobs; this hands them
 // back as JPEG so they draw. Ahead of express.static, or the static server would
 // answer first with `image/heic` and the browser would show nothing.
+// `?w=` asks for a resized WebP; anything else passes straight through.
+imageThumbs(uploadsDir),
 heicUploads(uploadsDir),
 express.static(uploadsDir, {
   maxAge: '1y',

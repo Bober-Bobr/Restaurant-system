@@ -5,7 +5,7 @@
 :root {
   color-scheme: light;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background-color: #f8fafc;
+  background-color: var(--lx-f8fafc, #f8fafc);
   color: #0f172a;
 }
 
@@ -51,7 +51,7 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background: #f8fafc;
+    background: var(--lx-f8fafc, #f8fafc);
     color: #0f172a;
   }
 
@@ -223,22 +223,22 @@
 .cadm-theme.adm-bg::before,
 .cadm-theme.adm-bg::after { display: none; }
 
-.cadm-theme .adm-card { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.12); }
-.cadm-theme .adm-card-hover:hover { border-color: rgba(255,255,255,0.4); }
-.cadm-theme .adm-heading { color: rgba(255,255,255,0.75); }
-.cadm-theme .adm-title { color: #ffffff; }
-.cadm-theme .adm-label { color: rgba(255,255,255,0.55); }
+.cadm-theme .adm-card { background: rgba(var(--lx-w, 255,255,255), 0.05); border-color: rgba(var(--lx-w, 255,255,255), 0.12); }
+.cadm-theme .adm-card-hover:hover { border-color: rgba(var(--lx-w, 255,255,255), 0.4); }
+.cadm-theme .adm-heading { color: rgba(var(--lx-w, 255,255,255), calc(0.75 + var(--lx-boost, 0))); }
+.cadm-theme .adm-title { color: var(--lx-fff, #fff); }
+.cadm-theme .adm-label { color: rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0))); }
 
-.cadm-theme .adm-input { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.14); color: #fff; }
-.cadm-theme .adm-input::placeholder { color: rgba(255,255,255,0.3); }
-.cadm-theme .adm-input:focus { border-color: rgba(255,255,255,0.6); background: rgba(255,255,255,0.1); box-shadow: 0 0 0 3px rgba(255,255,255,0.12); }
+.cadm-theme .adm-input { background: rgba(var(--lx-w, 255,255,255), 0.06); border-color: rgba(var(--lx-w, 255,255,255), 0.14); color: #fff; }
+.cadm-theme .adm-input::placeholder { color: rgba(var(--lx-w, 255,255,255), calc(0.3 + var(--lx-boost, 0))); }
+.cadm-theme .adm-input:focus { border-color: rgba(var(--lx-w, 255,255,255), 0.6); background: rgba(var(--lx-w, 255,255,255), 0.1); box-shadow: 0 0 0 3px rgba(255,255,255,0.12); }
 .cadm-theme .adm-input option { background: #1a1a1a; color: #fff; }
 
 .cadm-theme .adm-btn-primary { background: #ffffff; color: #0a0a0a; }
 .cadm-theme .adm-btn-primary:hover:not(:disabled) { box-shadow: 0 6px 16px rgba(255,255,255,0.2); }
-.cadm-theme .adm-btn-ghost:hover { border-color: rgba(255,255,255,0.4); }
-.cadm-theme .adm-link { color: #fff; }
-.cadm-theme .adm-link:hover { color: rgba(255,255,255,0.75); }
+.cadm-theme .adm-btn-ghost:hover { border-color: rgba(var(--lx-w, 255,255,255), 0.4); }
+.cadm-theme .adm-link { color: var(--lx-fff, #fff); }
+.cadm-theme .adm-link:hover { color: rgba(var(--lx-w, 255,255,255), calc(0.75 + var(--lx-boost, 0))); }
 
 /* Admin pages occasionally hardcode the gold accent inline; nudge a few
    common ones toward white inside the catering theme. */
@@ -255,12 +255,12 @@
 }
 .cadm-theme .adm-heading::before { display: none; }
 .cadm-theme .adm-card {
-  background: rgba(255,255,255,0.05);
+  background: rgba(var(--lx-w, 255,255,255), 0.05);
   box-shadow: 0 4px 24px rgba(0,0,0,0.25);
 }
 .cadm-theme .adm-table thead th {
-  background: rgba(255,255,255,0.04);
-  border-bottom-color: rgba(255,255,255,0.14);
+  background: rgba(var(--lx-w, 255,255,255), 0.04);
+  border-bottom-color: rgba(var(--lx-w, 255,255,255), 0.14);
 }
 
 /* ── Admin dark theme ──────────────────────────────────────────────────────────
@@ -282,9 +282,9 @@
 .adm-bg {
   background:
     repeating-linear-gradient(45deg,
-      rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 7px),
+      rgba(var(--lx-w, 255, 255, 255), 0.018) 0 1px, transparent 1px 7px),
     repeating-linear-gradient(-45deg,
-      rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 11px),
+      rgba(var(--lx-w, 255, 255, 255), 0.014) 0 1px, transparent 1px 11px),
     radial-gradient(120% 60% at 50% -12%,
       rgba(var(--adm-accent-rgb), 0.09) 0%, transparent 62%),
     radial-gradient(100% 55% at 50% 112%,
@@ -354,8 +354,8 @@
 .adm-card {
   background:
     linear-gradient(168deg,
-      rgba(255, 255, 255, 0.055) 0%,
-      rgba(255, 255, 255, 0.012) 42%,
+      rgba(var(--lx-w, 255, 255, 255), 0.055) 0%,
+      rgba(var(--lx-w, 255, 255, 255), 0.012) 42%,
       rgba(0, 0, 0, 0.05) 100%),
     var(--adm-surface);
   border: 1px solid var(--adm-line);
@@ -363,7 +363,7 @@
   backdrop-filter: blur(16px) saturate(1.15);
   -webkit-backdrop-filter: blur(16px) saturate(1.15);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),   /* the lit top edge */
+    inset 0 1px 0 rgba(var(--lx-w, 255, 255, 255), 0.07),   /* the lit top edge */
     inset 0 -1px 0 rgba(0, 0, 0, 0.22),        /* and the shaded bottom one */
     0 10px 34px rgba(0, 0, 0, 0.30),
     0 2px 8px rgba(0, 0, 0, 0.18);
@@ -452,7 +452,7 @@
 }
 
 .adm-label {
-  color: rgba(var(--adm-text-rgb), 0.52);
+  color: rgba(var(--adm-text-rgb), calc(0.52 + var(--lx-boost, 0)));
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -466,7 +466,7 @@
   background:
     linear-gradient(180deg, rgba(0, 0, 0, 0.20) 0%, transparent 38%),
     rgba(var(--adm-bg-rgb), 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.10);
   border-radius: 0.6rem;
   color: var(--adm-text);
   padding: 0.6rem 0.9rem;
@@ -475,7 +475,7 @@
   outline: none;
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.32),
-    0 1px 0 rgba(255, 255, 255, 0.03);
+    0 1px 0 rgba(var(--lx-w, 255, 255, 255), 0.03);
   transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
 }
 /* Fixed single-line height so <input> and <select> always match. Placed in the
@@ -485,7 +485,7 @@
   .adm-input { height: 42px; }
   textarea.adm-input { height: auto; }
 }
-.adm-input::placeholder { color: rgba(var(--adm-text-rgb), 0.3); }
+.adm-input::placeholder { color: rgba(var(--adm-text-rgb), calc(0.3 + var(--lx-boost, 0))); }
 .adm-input:focus {
   border-color: var(--adm-accent);
   background: rgba(var(--adm-bg-rgb), 0.88);
@@ -523,7 +523,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, rgba(var(--lx-w, 255, 255, 255), 0.55) 50%, transparent 70%);
   transform: translateX(-120%);
   transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -536,9 +536,9 @@
 .adm-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .adm-btn-ghost {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--lx-w, 255, 255, 255), 0.04);
   color: var(--adm-text);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.1);
   padding: 0.55rem 1rem;
   border-radius: 0.65rem;
   font-size: 0.85rem;
@@ -547,7 +547,7 @@
   transition: background 0.18s, border-color 0.18s, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .adm-btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(var(--lx-w, 255, 255, 255), 0.08);
   border-color: rgba(var(--adm-accent-rgb), 0.35);
   transform: translateY(-1px);
 }
@@ -556,7 +556,7 @@
 .adm-btn-danger {
   background: linear-gradient(135deg, rgba(185, 28, 28, 0.92) 0%, rgba(220, 38, 38, 0.92) 100%);
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.10);
   padding: 0.5rem 1rem;
   border-radius: 0.55rem;
   font-size: 0.8rem;
@@ -603,7 +603,7 @@
   transition: background 0.18s, border-color 0.18s, box-shadow 0.18s;
 }
 .adm-inline-edit:hover:not(:focus) {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--lx-w, 255, 255, 255), 0.04);
   border-color: rgba(var(--adm-accent-rgb), 0.28);
 }
 .adm-inline-edit:focus {
@@ -628,7 +628,7 @@
   transition: background 0.18s, border-color 0.18s, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .adm-filepick {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--lx-w, 255, 255, 255), 0.04);
   color: var(--adm-text);
   border: 1px dashed rgba(var(--adm-accent-rgb), 0.34);
 }
@@ -644,8 +644,8 @@
 }
 
 .rg-filepick {
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.85);
+  background: rgba(var(--lx-w, 255, 255, 255), 0.06);
+  color: rgba(var(--lx-w, 255, 255, 255), calc(0.85 + var(--lx-boost, 0)));
   border: 1px dashed rgba(var(--rg-accent-rgb), 0.4);
 }
 .rg-filepick:hover:not([data-disabled]) {
@@ -721,7 +721,7 @@
   background-clip: content-box;
 }
 /* The monochrome food-service surfaces redeclare the accent, so this follows. */
-.cadm-theme .adm-hscroll { border-top-color: rgba(255, 255, 255, 0.14); }
+.cadm-theme .adm-hscroll { border-top-color: rgba(var(--lx-w, 255, 255, 255), 0.14); }
 .adm-btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .adm-btn-sm { padding: 0.35rem 0.75rem !important; font-size: 0.75rem !important; }
@@ -739,9 +739,9 @@
   border: 0;
   background: linear-gradient(90deg,
     transparent,
-    rgba(255, 255, 255, 0.08) 22%,
+    rgba(var(--lx-w, 255, 255, 255), 0.08) 22%,
     rgba(var(--adm-accent-rgb), 0.30) 50%,
-    rgba(255, 255, 255, 0.08) 78%,
+    rgba(var(--lx-w, 255, 255, 255), 0.08) 78%,
     transparent);
   margin: 1.15rem 0;
 }
@@ -752,9 +752,9 @@
 .adm-empty {
   padding: 3.25rem 1.5rem;
   text-align: center;
-  color: rgba(var(--adm-text-rgb), 0.45);
+  color: rgba(var(--adm-text-rgb), calc(0.45 + var(--lx-boost, 0)));
   font-size: 0.9rem;
-  border: 1px dashed rgba(255, 255, 255, 0.09);
+  border: 1px dashed rgba(var(--lx-w, 255, 255, 255), 0.09);
   border-radius: 1rem;
   background:
     radial-gradient(80% 60% at 50% 0%,
@@ -771,7 +771,7 @@
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.045em;
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.10);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
@@ -912,9 +912,9 @@
 .adm-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 25%,
+    rgba(var(--lx-w, 255, 255, 255), 0.04) 25%,
     rgba(var(--adm-accent-rgb), 0.13) 50%,
-    rgba(255, 255, 255, 0.04) 75%
+    rgba(var(--lx-w, 255, 255, 255), 0.04) 75%
   );
   background-size: 200% 100%;
   animation: shimmerMove 1.6s ease-in-out infinite;
@@ -998,14 +998,14 @@
   border-bottom: 1px solid rgba(var(--adm-accent-rgb), 0.28);
 }
 .adm-table tbody tr {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.05);
   /* box-shadow, not border-left: a border would shift every cell by 2px on
      hover and make the whole row jitter as the pointer travels down the table. */
   transition: background 0.18s ease, box-shadow 0.18s ease;
 }
 /* Zebra striping at 1.5% — below the threshold where it reads as a colour, but
    enough that the eye tracks a row across a wide table without a ruler. */
-.adm-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.015); }
+.adm-table tbody tr:nth-child(even) { background: rgba(var(--lx-w, 255, 255, 255), 0.015); }
 .adm-table tbody tr:hover {
   background: rgba(var(--adm-accent-rgb), 0.06);
   box-shadow: inset 3px 0 0 0 var(--adm-accent);
@@ -1040,7 +1040,7 @@
 .rg-bg {
   background:
     repeating-linear-gradient(45deg,
-      rgba(255, 255, 255, 0.016) 0 1px, transparent 1px 9px),
+      rgba(var(--lx-w, 255, 255, 255), 0.016) 0 1px, transparent 1px 9px),
     radial-gradient(130% 62% at 50% -14%,
       rgba(var(--rg-accent-rgb), 0.14) 0%, transparent 62%),
     radial-gradient(115% 60% at 50% 114%,
@@ -1053,15 +1053,15 @@
 .rg-card {
   background:
     linear-gradient(168deg,
-      rgba(255, 255, 255, 0.085) 0%,
-      rgba(255, 255, 255, 0.025) 45%,
+      rgba(var(--lx-w, 255, 255, 255), 0.085) 0%,
+      rgba(var(--lx-w, 255, 255, 255), 0.025) 45%,
       rgba(0, 0, 0, 0.06) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.13);
   border-radius: 1.35rem;
   backdrop-filter: blur(12px) saturate(1.1);
   -webkit-backdrop-filter: blur(12px) saturate(1.1);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 1px 0 rgba(var(--lx-w, 255, 255, 255), 0.11),
     inset 0 -1px 0 rgba(0, 0, 0, 0.20),
     0 16px 44px rgba(0, 0, 0, 0.34);
 }
@@ -1079,7 +1079,7 @@
 }
 
 .rg-label {
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(var(--lx-w, 255, 255, 255), calc(0.5 + var(--lx-boost, 0)));
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -1123,8 +1123,8 @@
 .rg-input {
   background:
     linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, transparent 40%),
-    rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+    rgba(var(--lx-w, 255, 255, 255), 0.08);
+  border: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.18);
   border-radius: 0.75rem;
   color: white;
   padding: 0.6rem 1rem;
@@ -1139,7 +1139,7 @@
   .rg-input { height: 42px; }
   textarea.rg-input { height: auto; }
 }
-.rg-input::placeholder { color: rgba(255,255,255,0.3); }
+.rg-input::placeholder { color: rgba(var(--lx-w, 255,255,255), calc(0.3 + var(--lx-boost, 0))); }
 .rg-input:focus {
   border-color: var(--rg-accent);
   box-shadow:
@@ -1189,15 +1189,15 @@
    yet. The dashed frame reads as an outline waiting to be filled, and the slow
    halo is what draws the eye to the NEXT thing to answer. */
 .rg-pick.is-empty {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(var(--lx-w, 255, 255, 255), 0.03);
+  border-color: rgba(var(--lx-w, 255, 255, 255), 0.1);
 }
 .rg-pick.is-empty .rg-input {
   border-style: dashed;
   border-color: rgba(var(--rg-accent-rgb), 0.45);
   /* Stated rather than inherited: a prompt should be dimmer than an answer, and
      leaving it to the control means the browser gets a say in a select. */
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(var(--lx-w, 255, 255, 255), calc(0.72 + var(--lx-boost, 0)));
   animation: rgPickWaiting 2.8s ease-in-out infinite;
 }
 .rg-pick.is-empty .rg-pick-mark {
@@ -1236,7 +1236,7 @@
   border-color: var(--rg-accent);
   background:
     linear-gradient(180deg, rgba(var(--rg-accent-rgb), 0.2) 0%, rgba(var(--rg-accent-rgb), 0.07) 100%),
-    rgba(255, 255, 255, 0.06);
+    rgba(var(--lx-w, 255, 255, 255), 0.06);
   color: var(--rg-accent-soft);
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -1279,7 +1279,7 @@
 }
 
 .rg-shimmer {
-  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
+  background: linear-gradient(90deg, rgba(var(--lx-w, 255,255,255), 0.04) 25%, rgba(var(--lx-w, 255,255,255), 0.09) 50%, rgba(var(--lx-w, 255,255,255), 0.04) 75%);
   background-size: 200% 100%;
   animation: shimmerMove 1.6s ease-in-out infinite;
 }
@@ -1325,13 +1325,12 @@
    and then restating the shared primitives, rather than by forking pages that
    would immediately drift out of step with the originals.
 
-   It stays a DARK theme deliberately. The admin pages carry a few hundred
-   inline light-on-dark literals (`#f8fafc`, `rgba(226,232,240,…)`) that no token
-   reaches, so a light ground would have been illegible in dozens of places and
-   the fix would have churned the banquet product too. The identity therefore
-   comes from hue, geometry and surface language instead of from value:
+   White and emerald. The shared pages' light-on-dark literals are written
+   `var(--lx-*, <the literal>)`: the banquet product never declares those, so it
+   renders its literal, and the block at the foot of this file repoints them
+   for the three Small Banquets scopes. The identity:
 
-     · jade on a deep forest ground, against the banquet's gold on navy
+     · emerald on white, against the banquet's gold on navy
      · square corners and a left accent rail on cards, against lifted glass
        panels with a lit top edge
      · a tight uppercase grotesque for titles, against the display serif
@@ -1340,24 +1339,24 @@
    Nothing here is a literal any page has to know about; a supervisor page is
    byte-identical to its banquet counterpart. */
 .svr-theme {
-  --adm-accent: #4fd1a5;           /* jade */
-  --adm-accent-rgb: 79, 209, 165;
-  --adm-accent-soft: #7ee8c4;      /* hover / highlight */
-  --adm-accent-deep: #1f8f6d;      /* gradient foot */
-  --adm-accent-ink: #04120d;       /* text ON the accent */
+  --adm-accent: #047857;           /* emerald */
+  --adm-accent-rgb: 4, 120, 87;
+  --adm-accent-soft: #067f5d;      /* hover / highlight */
+  --adm-accent-deep: #065f46;      /* gradient foot */
+  --adm-accent-ink: #ffffff;       /* text ON the accent */
 
-  --adm-bg: #0a1512;               /* deep forest ink */
-  --adm-bg-rgb: 10, 21, 18;
-  --adm-surface: rgba(19, 38, 32, 0.62);
-  --adm-surface-rgb: 19, 38, 32;
-  --adm-surface-solid: #132620;
-  --adm-line: rgba(180, 235, 214, 0.11);
+  --adm-bg: #ffffff;
+  --adm-bg-rgb: 255, 255, 255;
+  --adm-surface: #ffffff;
+  --adm-surface-rgb: 255, 255, 255;
+  --adm-surface-solid: #ffffff;
+  --adm-line: rgba(4, 120, 87, 0.2);
 
-  --adm-text: #dcece5;
-  --adm-text-rgb: 220, 236, 229;
-  --adm-title: #f2fbf7;
+  --adm-text: #0b2f26;
+  --adm-text-rgb: 11, 47, 38;
+  --adm-title: #064e3b;
 
-  --adm-cool: 44, 122, 168;        /* the secondary blob, unused here */
+  --adm-cool: 4, 120, 87;          /* the secondary blob, unused here */
 }
 
 /* The ground: a fine 45° weave over the ink, and no drifting blobs. Still no
@@ -1365,10 +1364,7 @@
    inherited from `.adm-bg` and must stay clip, never hidden — see
    stickyAncestors.test.ts. */
 .svr-theme.adm-bg {
-  background:
-    repeating-linear-gradient(45deg, rgba(var(--adm-accent-rgb), 0.022) 0 1px, transparent 1px 9px),
-    radial-gradient(1200px 520px at 50% -10%, rgba(var(--adm-accent-rgb), 0.07), transparent 70%),
-    var(--adm-bg);
+  background: var(--adm-bg);
 }
 .svr-theme.adm-bg::before,
 .svr-theme.adm-bg::after { display: none; }
@@ -1463,14 +1459,14 @@
    by a rail down the leading edge — the same geometry `.svr-theme` gives the
    section's admin cards, so the two halves of the product match. */
 .svr-kiosk {
-  --rg-accent: #4fd1a5;
-  --rg-accent-rgb: 79, 209, 165;
-  --rg-accent-soft: #7ee8c4;
-  --rg-accent-deep: #1f8f6d;
-  --rg-bg: #0a1512;
-  --rg-bg-rgb: 10, 21, 18;
-  --rg-bg-dark: #061009;
-  --rg-bg-dark-rgb: 6, 16, 9;
+  --rg-accent: #047857;
+  --rg-accent-rgb: 4, 120, 87;
+  --rg-accent-soft: #047857;
+  --rg-accent-deep: #065f46;
+  --rg-bg: #ffffff;
+  --rg-bg-rgb: 255, 255, 255;
+  --rg-bg-dark: #ecfdf5;
+  --rg-bg-dark-rgb: 236, 253, 245;
 }
 
 /* Squared, flat, rail on the leading edge. The rail is a border rather than a
@@ -1527,37 +1523,31 @@
    desk screen, and because the two are seen by different people on different
    devices. Both are held to AA on their own ground by palette.test.ts. */
 .sb-floor {
-  --adm-accent: #5ee6a0;           /* spring green */
-  --adm-accent-rgb: 94, 230, 160;
-  --adm-accent-soft: #8af0bd;      /* hover / highlight */
-  /* Measured, not chosen: the ink above has to survive BOTH ends of the
-     primary button's gradient, and a darker foot than this fails it (3.5:1).
-     palette.test.ts is what holds it. */
-  --adm-accent-deep: #1a9460;      /* gradient foot */
-  --adm-accent-ink: #04140c;       /* text ON the accent */
+  --adm-accent: #047857;           /* emerald */
+  --adm-accent-rgb: 4, 120, 87;
+  --adm-accent-soft: #067f5d;      /* hover / highlight */
+  --adm-accent-deep: #065f46;      /* gradient foot */
+  --adm-accent-ink: #ffffff;       /* text ON the accent */
 
-  --adm-bg: #04130c;               /* bottle green, near black */
-  --adm-bg-rgb: 4, 19, 12;
-  --adm-surface: rgba(12, 35, 23, 0.66);
-  --adm-surface-rgb: 12, 35, 23;
-  --adm-surface-solid: #0c2317;
-  --adm-line: rgba(168, 240, 200, 0.12);
+  --adm-bg: #f8fdfa;
+  --adm-bg-rgb: 248, 253, 250;
+  --adm-surface: #ffffff;
+  --adm-surface-rgb: 255, 255, 255;
+  --adm-surface-solid: #ffffff;
+  --adm-line: rgba(4, 120, 87, 0.2);
 
-  --adm-text: #d9efe4;
-  --adm-text-rgb: 217, 239, 228;
-  --adm-title: #effdf5;
+  --adm-text: #0b2f26;
+  --adm-text-rgb: 11, 47, 38;
+  --adm-title: #064e3b;
 
-  --adm-cool: 20, 110, 80;         /* the secondary blob, unused here */
+  --adm-cool: 4, 120, 87;          /* the secondary blob, unused here */
 }
 
 /* The ground: the same flat weave the section's admin pages use, no drifting
    blobs. `overflow-x: clip` is inherited from `.adm-bg` and must stay clip —
    see stickyAncestors.test.ts. */
 .sb-floor.adm-bg {
-  background:
-    repeating-linear-gradient(45deg, rgba(var(--adm-accent-rgb), 0.02) 0 1px, transparent 1px 10px),
-    radial-gradient(1100px 480px at 50% -10%, rgba(var(--adm-accent-rgb), 0.08), transparent 70%),
-    var(--adm-bg);
+  background: var(--adm-bg);
 }
 .sb-floor.adm-bg::before,
 .sb-floor.adm-bg::after { display: none; }
@@ -1566,7 +1556,52 @@
    than literals: the dining mode keeps the monochrome values as the fallback,
    so one set of markup serves both and neither can drift from the other. */
 .sb-floor {
-  --sbf-header: rgba(4, 19, 12, 0.94);
+  --sbf-header: rgba(255, 255, 255, 0.96);
   --sbf-tab-on: var(--adm-accent);
   --sbf-tab-ink: var(--adm-accent-ink);
 }
+
+/* ── White and emerald: what the shared pages' literals become ──────────────
+   Every `--lx-*` is read as `var(--lx-x, <original literal>)`, so outside these
+   three scopes nothing changes. `--lx-boost` is added to the alpha of TEXT only:
+   a caption at 50% white reads on navy, while 50% ink on white is under AA. */
+.svr-theme, .svr-kiosk, .sb-floor {
+  color-scheme: light;
+  --lx-boost: 0.3;
+  --lx-g: 4, 120, 87;
+  --lx-22c55e: #047857;
+  --lx-w: 6, 62, 47;
+  --lx-s: 11, 47, 38;
+  --lx-m: 45, 85, 73;
+  --lx-k: 209, 250, 229;
+  --lx-b: 255, 255, 255;
+  --lx-fff: #0b2f26;
+  --lx-chip: #047857;
+  --lx-chip-ink: #ffffff;
+  --lx-f8fafc: #064e3b; --lx-e2e8f0: #0b2f26; --lx-cbd5e1: #1f4f42; --lx-94a3b8: #3f6459;
+  --lx-fca5a5: #b91c1c; --lx-f87171: #b91c1c; --lx-fecaca: #991b1b;
+  --lx-4ade80: #047857; --lx-86efac: #047857;
+  --lx-fbbf24: #b45309; --lx-fcd34d: #b45309; --lx-fde68a: #92400e; --lx-fb923c: #c2410c;
+  --lx-60a5fa: #1d4ed8; --lx-93c5fd: #1d4ed8; --lx-38bdf8: #0369a1;
+  --lx-f9a8d4: #be185d; --lx-a78bfa: #6d28d9; --lx-c4b5fd: #6d28d9; --lx-a5b4fc: #4338ca;
+}
+.svr-theme .text-white, .svr-kiosk .text-white, .sb-floor .text-white { color: var(--lx-fff) !important; }
+.svr-theme .text-slate-400, .sb-floor .text-slate-400 { color: #3f6459; }
+.svr-theme .adm-card, .sb-floor .adm-card { box-shadow: 0 1px 3px rgba(6, 78, 59, 0.08); }
+.svr-kiosk .rg-card { background: #ffffff; box-shadow: 0 1px 3px rgba(6, 78, 59, 0.08); }
+.svr-kiosk .rg-input { background: #ffffff; color: #0b2f26; border-color: rgba(4, 120, 87, 0.35); }
+.svr-kiosk .rg-input option { background: #ffffff; color: #0b2f26; }
+/* The kiosk's ground is plain white: its glows and gradients are made for a dark page. */
+.svr-kiosk .rg-bg, .svr-kiosk.rg-bg { background: #ffffff; }
+.svr-kiosk .rg-page-glow { display: none; }
+.svr-kiosk header.shadow-2xl { box-shadow: 0 1px 3px rgba(6, 78, 59, 0.1); background: #ecfdf5 !important; backdrop-filter: none !important; }
+.svr-kiosk .rg-label { color: var(--rg-accent); }
+.svr-kiosk .rg-pick { background: #ffffff; box-shadow: none; }
+.svr-kiosk .rg-pick.is-set { background: #ecfdf5; box-shadow: none; }
+.svr-kiosk .rg-pick .rg-input, .svr-kiosk .rg-pick.is-set .rg-input, .svr-kiosk .rg-pick.is-empty .rg-input {
+  background: #ffffff; color: #0b2f26; box-shadow: none;
+}
+.sb-floor .adm-card, .sb-floor.sbo-root .adm-card { background: #ffffff; }
+.sb-floor .adm-input { background: #ffffff; border: 1px solid var(--adm-line); box-shadow: none; color: var(--adm-text); }
+.sb-floor .adm-input:focus { border-color: var(--adm-accent); box-shadow: 0 0 0 3px rgba(var(--adm-accent-rgb), 0.14); }
+.svr-theme .bw-tip { box-shadow: none; }

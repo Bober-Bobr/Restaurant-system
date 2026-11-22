@@ -16,9 +16,9 @@ const formatError = (error: unknown): string => {
 
 const inputStyle: React.CSSProperties = {
   background: 'rgba(var(--adm-bg-rgb),0.6)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)',
   borderRadius: 8,
-  color: '#e2e8f0',
+  color: 'var(--lx-e2e8f0, #e2e8f0)',
   padding: '7px 10px',
   fontSize: 13,
   fontFamily: 'inherit',
@@ -84,7 +84,7 @@ export const EditCredentialsForm = ({
     >
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
         <label style={{ display: 'grid', gap: 4 }}>
-          <span style={{ fontSize: 11, color: 'rgba(226,232,240,0.6)', fontWeight: 600, letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', fontWeight: 600, letterSpacing: '0.04em' }}>
             {t('new_username')}
           </span>
           <input
@@ -96,7 +96,7 @@ export const EditCredentialsForm = ({
           />
         </label>
         <label style={{ display: 'grid', gap: 4 }}>
-          <span style={{ fontSize: 11, color: 'rgba(226,232,240,0.6)', fontWeight: 600, letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', fontWeight: 600, letterSpacing: '0.04em' }}>
             {t('new_password')}
           </span>
           <input
@@ -111,10 +111,10 @@ export const EditCredentialsForm = ({
       </div>
 
       {error && (
-        <p style={{ margin: 0, fontSize: 12, color: '#fca5a5' }}>{error}</p>
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--lx-fca5a5, #fca5a5)' }}>{error}</p>
       )}
       {savedFlash && (
-        <p style={{ margin: 0, fontSize: 12, color: '#4ade80', fontWeight: 600 }}>✓ {t('credentials_saved')}</p>
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--lx-4ade80, #4ade80)', fontWeight: 600 }}>✓ {t('credentials_saved')}</p>
       )}
 
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
@@ -126,8 +126,8 @@ export const EditCredentialsForm = ({
             padding: '6px 14px', fontSize: 12, fontWeight: 600,
             borderRadius: 8,
             background: 'transparent',
-            border: '1px solid rgba(255,255,255,0.12)',
-            color: 'rgba(226,232,240,0.7)',
+            border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)',
+            color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))',
             cursor: 'pointer',
           }}
         >

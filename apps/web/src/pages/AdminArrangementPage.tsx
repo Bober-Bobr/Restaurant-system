@@ -4,7 +4,7 @@ import { menuService } from '../services/menu.service';
 import { restaurantService } from '../services/restaurant.service';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import type { MenuItem } from '../types/domain';
 
 type MenuCategory = MenuItem['category'];
@@ -120,7 +120,7 @@ export const AdminArrangementPage = () => {
   };
 
   if (menuQuery.isLoading) {
-    return <main style={{ maxWidth: 880, margin: '0 auto', padding: '28px 20px', color: 'rgba(255,255,255,0.6)' }}>...</main>;
+    return <main style={{ maxWidth: 880, margin: '0 auto', padding: '28px 20px', color: 'rgba(var(--lx-w, 255,255,255), calc(0.6 + var(--lx-boost, 0)))' }}>...</main>;
   }
 
   return (
@@ -128,7 +128,7 @@ export const AdminArrangementPage = () => {
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 6 }}>
         <div>
           <h1 className="adm-title" style={{ margin: 0 }}>{t('arrangement')}</h1>
-          <p style={{ margin: '8px 0 0', color: 'rgba(255,255,255,0.6)', fontSize: 13, maxWidth: 560, lineHeight: 1.5 }}>
+          <p style={{ margin: '8px 0 0', color: 'rgba(var(--lx-w, 255,255,255), calc(0.6 + var(--lx-boost, 0)))', fontSize: 13, maxWidth: 560, lineHeight: 1.5 }}>
             {t('arrangement_help')}
           </p>
         </div>
@@ -144,7 +144,7 @@ export const AdminArrangementPage = () => {
       </div>
 
       {groups.length === 0 && (
-        <p style={{ color: 'rgba(255,255,255,0.45)', marginTop: 24 }}>{t('no_dishes')}</p>
+        <p style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))', marginTop: 24 }}>{t('no_dishes')}</p>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 22 }}>
@@ -152,7 +152,7 @@ export const AdminArrangementPage = () => {
           <div
             key={grp.cat}
             className="adm-card"
-            style={{ padding: 0, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.12)' }}
+            style={{ padding: 0, overflow: 'hidden', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)' }}
             onDragOver={(e) => { if (dragCat.current !== null) e.preventDefault(); }}
             onDrop={() => {
               if (dragCat.current !== null) { reorderCats(dragCat.current, ci); dragCat.current = null; }
@@ -165,15 +165,15 @@ export const AdminArrangementPage = () => {
               onDragEnd={() => { dragCat.current = null; }}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
-                background: 'rgba(255,255,255,0.06)', borderBottom: '1px solid rgba(255,255,255,0.1)',
+                background: 'rgba(var(--lx-w, 255,255,255), 0.06)', borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)',
                 cursor: 'grab',
               }}
             >
               <DragHandle />
-              <span style={{ fontSize: 15, fontWeight: 800, color: '#fff', flex: 1 }}>
+              <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--lx-fff, #fff)', flex: 1 }}>
                 {t(CATEGORY_LABEL_KEY[grp.cat])}
               </span>
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>
+              <span style={{ fontSize: 12, color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
                 {grp.dishes.length}
               </span>
               <div style={{ display: 'flex', gap: 4 }}>
@@ -206,19 +206,19 @@ export const AdminArrangementPage = () => {
                     }}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px',
-                      borderRadius: 10, background: 'rgba(255,255,255,0.04)',
-                      border: '1px solid rgba(255,255,255,0.07)', cursor: 'grab',
+                      borderRadius: 10, background: 'rgba(var(--lx-w, 255,255,255), 0.04)',
+                      border: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)', cursor: 'grab',
                     }}
                   >
                     <DragHandle />
                     {src
-                      ? <img src={src ?? undefined} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
-                      : <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(255,255,255,0.08)', flexShrink: 0 }} />}
-                    <span style={{ flex: 1, fontSize: 14, color: '#fff', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      ? <img {...thumbProps(src ?? undefined, 40)} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
+                      : <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(var(--lx-w, 255,255,255), 0.08)', flexShrink: 0 }} />}
+                    <span style={{ flex: 1, fontSize: 14, color: 'var(--lx-fff, #fff)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {dish.name}
                     </span>
                     {dish.isBestseller && (
-                      <span style={{ fontSize: 10, fontWeight: 700, color: '#000', background: '#fff', borderRadius: 999, padding: '2px 8px', flexShrink: 0 }}>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--lx-chip-ink, #000)', background: 'var(--lx-chip, #fff)', borderRadius: 999, padding: '2px 8px', flexShrink: 0 }}>
                         ★ {t('bestseller')}
                       </span>
                     )}
@@ -252,7 +252,7 @@ export const AdminArrangementPage = () => {
 
 const iconBtn = (disabled: boolean): React.CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  width: 28, height: 28, borderRadius: 7, color: '#fff',
-  background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)',
+  width: 28, height: 28, borderRadius: 7, color: 'var(--lx-fff, #fff)',
+  background: 'rgba(var(--lx-w, 255,255,255), 0.08)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)',
   cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.3 : 1,
 });

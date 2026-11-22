@@ -190,7 +190,7 @@ export const FoodEmployeeLayout = () => {
           position: sticky; top: 0; z-index: 30;
           background: var(--sbf-header, rgba(10, 10, 10, 0.92));
           backdrop-filter: blur(14px);
-          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+          border-bottom: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.12);
         }
         .fef-bar, .fef-nav { max-width: 760px; margin: 0 auto; padding: 0 14px; }
         .fef-bar {
@@ -200,7 +200,7 @@ export const FoodEmployeeLayout = () => {
         .fef-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
         .fef-logo {
           height: 34px; width: 34px; flex-shrink: 0; object-fit: contain;
-          border-radius: 7px; background: rgba(255, 255, 255, 0.06);
+          border-radius: 7px; background: rgba(var(--lx-w, 255, 255, 255), 0.06);
         }
         /* min-width: 0 so a long venue name ellipsises instead of pushing the
            controls off the row — .adm-bg CLIPS horizontally, so an overflow
@@ -210,7 +210,7 @@ export const FoodEmployeeLayout = () => {
           font-size: 14px; line-height: 1.2; letter-spacing: -0.01em;
           overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
-        .fef-who span { font-size: 11px; line-height: 1.3; color: rgba(255, 255, 255, 0.5); }
+        .fef-who span { font-size: 11px; line-height: 1.3; color: rgba(var(--lx-w, 255, 255, 255), calc(0.5 + var(--lx-boost, 0))); }
 
         .fef-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 
@@ -220,8 +220,8 @@ export const FoodEmployeeLayout = () => {
         .fef-area-btn, .fef-lang, .fef-out, .fef-area-badge {
           min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
           border-radius: 10px; white-space: nowrap;
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          background: rgba(255, 255, 255, 0.04); color: rgba(255, 255, 255, 0.72);
+          border: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.16);
+          background: rgba(var(--lx-w, 255, 255, 255), 0.04); color: rgba(var(--lx-w, 255, 255, 255), calc(0.72 + var(--lx-boost, 0)));
         }
         .fef-area-btn { padding: 0 13px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
         .fef-area-btn.is-on {
@@ -249,8 +249,8 @@ export const FoodEmployeeLayout = () => {
           position: relative; min-height: 46px;
           display: inline-flex; align-items: center; justify-content: center;
           border-radius: 11px; font-size: 14.5px; font-weight: 700; text-decoration: none;
-          background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.72);
-          border: 1px solid rgba(255, 255, 255, 0.1);
+          background: rgba(var(--lx-w, 255, 255, 255), 0.05); color: rgba(var(--lx-w, 255, 255, 255), calc(0.72 + var(--lx-boost, 0)));
+          border: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.1);
         }
         .fef-tab.is-on {
           background: var(--sbf-tab-on, #fff); color: var(--sbf-tab-ink, #000); border-color: transparent;

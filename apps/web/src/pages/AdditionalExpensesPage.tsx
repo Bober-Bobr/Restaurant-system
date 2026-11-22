@@ -18,7 +18,7 @@ const USD_W = 118;
 
 type TFn = (key: Parameters<typeof translate>[0], params?: Record<string, string | number>) => string;
 const rowInput: React.CSSProperties = { height: 38 };
-const removeBtn: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: '#f87171', fontSize: 18, lineHeight: 1, padding: 4 };
+const removeBtn: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lx-f87171, #f87171)', fontSize: 18, lineHeight: 1, padding: 4 };
 
 export const AdditionalExpensesPage = () => {
   const { locale } = useAdminStore();
@@ -45,8 +45,8 @@ export const AdditionalExpensesPage = () => {
   const arrowBtn = (enabled: boolean): React.CSSProperties => ({
     width: 42, height: 42, borderRadius: 12, flexShrink: 0,
     border: '1px solid rgba(var(--adm-accent-rgb),0.35)',
-    background: enabled ? 'rgba(var(--adm-accent-rgb),0.12)' : 'rgba(255,255,255,0.03)',
-    color: enabled ? 'var(--adm-accent)' : 'rgba(226,232,240,0.25)',
+    background: enabled ? 'rgba(var(--adm-accent-rgb),0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.03)',
+    color: enabled ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.25)',
     cursor: enabled ? 'pointer' : 'default', fontSize: 20, lineHeight: 1,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   });
@@ -54,13 +54,13 @@ export const AdditionalExpensesPage = () => {
   return (
     <main className="tablet-fade-in" style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
       <h1 className="adm-title" style={{ marginBottom: 6 }}>{t('additional_expenses')}</h1>
-      <p style={{ color: 'rgba(226,232,240,0.55)', fontSize: 13, marginTop: 0, marginBottom: 20 }}>
+      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, marginTop: 0, marginBottom: 20 }}>
         {t('additional_expenses_help')}
       </p>
 
-      {isLoading && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('loading')}</p>}
-      {isError && <p style={{ color: '#fca5a5' }}>{t('something_went_wrong')}</p>}
-      {!isLoading && days.length === 0 && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('no_days_yet')}</p>}
+      {isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading')}</p>}
+      {isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('something_went_wrong')}</p>}
+      {!isLoading && days.length === 0 && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('no_days_yet')}</p>}
 
       {current && (
         <>
@@ -68,8 +68,8 @@ export const AdditionalExpensesPage = () => {
             <button type="button" aria-label={t('older_day')} style={arrowBtn(idx < days.length - 1)}
               onClick={() => { if (idx < days.length - 1) setIdx(idx + 1); }}>‹</button>
             <div style={{ flex: 1, textAlign: 'center' }}>
-              <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#f8fafc', textTransform: 'capitalize' }}>{dateLabel}</p>
-              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(226,232,240,0.4)' }}>{idx + 1} / {days.length}</p>
+              <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--lx-f8fafc, #f8fafc)', textTransform: 'capitalize' }}>{dateLabel}</p>
+              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>{idx + 1} / {days.length}</p>
             </div>
             <button type="button" aria-label={t('newer_day')} style={arrowBtn(idx > 0)}
               onClick={() => { if (idx > 0) setIdx(idx - 1); }}>›</button>
@@ -95,15 +95,15 @@ const ExtrasCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
   return (
     <section className="adm-card tablet-fade-up" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#e2e8f0' }}>{t('additional_expenses')}</h3>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', cursor: hasUsd(total) ? 'default' : 'pointer', fontSize: 13, color: 'rgba(226,232,240,0.75)' }}
+        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{t('additional_expenses')}</h3>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', cursor: hasUsd(total) ? 'default' : 'pointer', fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))' }}
           title={hasUsd(total) ? t('usd_column_locked') : undefined}>
           <input type="checkbox" checked={showUsd} disabled={hasUsd(total)}
             onChange={(e) => { setUsdPref(e.target.checked); writeUsdPref(e.target.checked); }}
             style={{ width: 18, height: 18, accentColor: 'var(--adm-accent)', cursor: hasUsd(total) ? 'default' : 'pointer' }} />
           {t('usd_column')}
         </label>
-        <span style={{ fontSize: 14, fontWeight: 700, color: total.sum > 0 || hasUsd(total) ? '#fbbf24' : 'rgba(226,232,240,0.5)' }}>{formatMoney(total)}</span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: total.sum > 0 || hasUsd(total) ? 'var(--lx-fbbf24, #fbbf24)' : 'rgba(var(--lx-s, 226,232,240), 0.5)' }}>{formatMoney(total)}</span>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

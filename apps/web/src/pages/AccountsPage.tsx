@@ -101,7 +101,7 @@ export const AccountsPage = () => {
   return (
     <main className="tablet-fade-in" style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
       <h1 className="adm-title" style={{ marginBottom: 6 }}>{t('accounts')}</h1>
-      <p style={{ color: 'rgba(226,232,240,0.55)', fontSize: 13, marginTop: 0, marginBottom: 20 }}>
+      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, marginTop: 0, marginBottom: 20 }}>
         {t('accounts_help')}
       </p>
 
@@ -122,9 +122,9 @@ export const AccountsPage = () => {
         )}
       </div>
 
-      {isLoading && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('loading')}</p>}
-      {isError && <p style={{ color: '#fca5a5' }}>{t('something_went_wrong')}</p>}
-      {!isLoading && days.length === 0 && <p style={{ color: 'rgba(226,232,240,0.55)' }}>{t('no_days_yet')}</p>}
+      {isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading')}</p>}
+      {isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('something_went_wrong')}</p>}
+      {!isLoading && days.length === 0 && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('no_days_yet')}</p>}
 
       {days.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -149,16 +149,16 @@ export const AccountsPage = () => {
                 </div>
 
                 <div style={{ minWidth: 150 }}>
-                  <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#f8fafc', textTransform: 'capitalize' }}>{fmtDate(day.date)}</p>
+                  <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)', textTransform: 'capitalize' }}>{fmtDate(day.date)}</p>
                   {day.isClosed && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('closed_label')}</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--lx-94a3b8, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('closed_label')}</span>
                   )}
                 </div>
 
                 <Stat label={t('budget')} value={formatMoney(budget)} />
-                <Stat label={t('amount_spent')} value={formatMoney(spent)} color="#fbbf24" />
+                <Stat label={t('amount_spent')} value={formatMoney(spent)} color="var(--lx-fbbf24, #fbbf24)" />
                 <Stat label={t('remaining')} value={formatMoney(balance)}
-                  color={balance.sum < 0 || balance.usdCents < 0 ? '#f87171' : '#4ade80'} />
+                  color={balance.sum < 0 || balance.usdCents < 0 ? 'var(--lx-f87171, #f87171)' : 'var(--lx-4ade80, #4ade80)'} />
 
                 <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
                   <button type="button" className="adm-btn-ghost"
@@ -193,7 +193,7 @@ export const AccountsPage = () => {
 
 const Stat = ({ label, value, color }: { label: string; value: string; color?: string }) => (
   <div style={{ minWidth: 110 }}>
-    <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: 'rgba(226,232,240,0.5)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</p>
-    <p style={{ margin: '2px 0 0', fontSize: 14, fontWeight: 700, color: color ?? '#e2e8f0' }}>{value}</p>
+    <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</p>
+    <p style={{ margin: '2px 0 0', fontSize: 14, fontWeight: 700, color: color ?? 'var(--lx-e2e8f0, #e2e8f0)' }}>{value}</p>
   </div>
 );

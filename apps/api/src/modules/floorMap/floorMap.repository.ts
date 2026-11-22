@@ -56,6 +56,7 @@ const AREA_SELECT = {
   id: true, name: true, kind: true, capacity: true, isActive: true,
   restaurantId: true, section: true,
   mapWidth: true, mapHeight: true, mapFeatures: true,
+  photoUrl: true, photos: true,
 } as const;
 
 /** A booking as the map needs it: enough to draw it and to name who holds it. */

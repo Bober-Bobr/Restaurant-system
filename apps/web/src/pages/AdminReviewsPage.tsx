@@ -7,7 +7,7 @@ import { translate } from '../utils/translate';
 function Stars({ rating }: { rating: number }) {
   return (
     <span style={{ color: 'var(--adm-accent)', letterSpacing: 1 }}>
-      {'★'.repeat(rating)}<span style={{ color: 'rgba(255,255,255,0.2)' }}>{'★'.repeat(5 - rating)}</span>
+      {'★'.repeat(rating)}<span style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.2 + var(--lx-boost, 0)))' }}>{'★'.repeat(5 - rating)}</span>
     </span>
   );
 }
@@ -42,9 +42,9 @@ export const AdminReviewsPage = () => {
         {reviews.length} {t('reviews').toLowerCase()}
       </p>
 
-      {isLoading && <p style={{ color: 'rgba(226,232,240,0.5)' }}>...</p>}
+      {isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>...</p>}
       {!isLoading && reviews.length === 0 && (
-        <p style={{ color: 'rgba(226,232,240,0.4)' }}>{t('no_reviews_to_moderate')}</p>
+        <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>{t('no_reviews_to_moderate')}</p>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -52,14 +52,14 @@ export const AdminReviewsPage = () => {
           <div key={rev.id} className="adm-card" style={{
             padding: '14px 16px',
             background: rev.isApproved ? 'rgba(34,197,94,0.07)' : 'rgba(var(--adm-bg-rgb),0.5)',
-            border: `1px solid ${rev.isApproved ? 'rgba(34,197,94,0.28)' : 'rgba(255,255,255,0.08)'}`,
+            border: `1px solid ${rev.isApproved ? 'rgba(34,197,94,0.28)' : 'rgba(var(--lx-w, 255,255,255), 0.08)'}`,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontWeight: 700, color: '#f8fafc', fontSize: 15 }}>{rev.authorName}</span>
+              <span style={{ fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)', fontSize: 15 }}>{rev.authorName}</span>
               <Stars rating={rev.rating} />
               <span className="adm-badge" style={{
                 background: rev.isApproved ? 'rgba(34,197,94,0.15)' : 'rgba(var(--adm-accent-rgb),0.15)',
-                color: rev.isApproved ? '#4ade80' : 'var(--adm-accent)',
+                color: rev.isApproved ? 'var(--lx-4ade80, #4ade80)' : 'var(--adm-accent)',
                 border: `1px solid ${rev.isApproved ? 'rgba(34,197,94,0.3)' : 'rgba(var(--adm-accent-rgb),0.3)'}`,
               }}>
                 {rev.isApproved ? t('approved') : t('pending_moderation')}
@@ -89,7 +89,7 @@ export const AdminReviewsPage = () => {
               </span>
             </div>
             {rev.text && (
-              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'rgba(226,232,240,0.75)', lineHeight: 1.55 }}>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))', lineHeight: 1.55 }}>
                 {rev.text}
               </p>
             )}

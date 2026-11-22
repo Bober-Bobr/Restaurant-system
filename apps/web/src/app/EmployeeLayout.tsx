@@ -53,10 +53,10 @@ export const EmployeeLayout = () => {
   // the three pages beneath it without a single per-page style.
   const smallBanquet = role === 'SMALL_KITCHEN';
   const roleColor = smallBanquet
-    ? { bg: 'rgba(31,143,109,0.18)', fg: '#4ade80', border: 'rgba(31,143,109,0.4)' }
+    ? { bg: 'rgba(31,143,109,0.18)', fg: 'var(--lx-4ade80, #4ade80)', border: 'rgba(31,143,109,0.4)' }
     : role === 'KITCHEN'
-      ? { bg: 'rgba(234,88,12,0.18)', fg: '#fb923c', border: 'rgba(234,88,12,0.35)' }
-      : { bg: 'rgba(22,163,74,0.18)', fg: '#4ade80', border: 'rgba(22,163,74,0.35)' };
+      ? { bg: 'rgba(234,88,12,0.18)', fg: 'var(--lx-fb923c, #fb923c)', border: 'rgba(234,88,12,0.35)' }
+      : { bg: 'rgba(22,163,74,0.18)', fg: 'var(--lx-4ade80, #4ade80)', border: 'rgba(22,163,74,0.35)' };
 
   return (
     <div className={smallBanquet ? 'adm-bg svr-theme' : 'adm-bg'}>
@@ -72,10 +72,10 @@ export const EmployeeLayout = () => {
               style={{ height: 40, width: 'auto', objectFit: 'contain', flexShrink: 0 }}
             />
             <div style={{ minWidth: 0 }}>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {restaurantName ?? PLATFORM_TITLE}
               </p>
-              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(226,232,240,0.55)', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', overflow: 'hidden' }}>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{username}</span>
                 <span className="adm-badge" style={{ background: roleColor.bg, color: roleColor.fg, border: `1px solid ${roleColor.border}`, flexShrink: 0 }}>
                   {t(smallBanquet ? 'small_kitchen_role' : role === 'KITCHEN' ? 'kitchen_role' : 'employee_role')}
@@ -92,7 +92,7 @@ export const EmployeeLayout = () => {
               style={{
                 padding: '7px 13px', borderRadius: 8, fontSize: 13, fontWeight: 600,
                 textDecoration: 'none', whiteSpace: 'nowrap',
-                color: isActive('/') ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
+                color: isActive('/') ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
                 background: isActive('/') ? 'rgba(var(--adm-accent-rgb),0.12)' : 'transparent',
                 border: isActive('/') ? '1px solid rgba(var(--adm-accent-rgb),0.35)' : '1px solid transparent',
                 transition: 'all 0.18s',
@@ -106,7 +106,7 @@ export const EmployeeLayout = () => {
               style={{
                 padding: '7px 13px', borderRadius: 8, fontSize: 13, fontWeight: 600,
                 textDecoration: 'none', whiteSpace: 'nowrap',
-                color: isActive('/calendar') ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
+                color: isActive('/calendar') ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
                 background: isActive('/calendar') ? 'rgba(var(--adm-accent-rgb),0.12)' : 'transparent',
                 border: isActive('/calendar') ? '1px solid rgba(var(--adm-accent-rgb),0.35)' : '1px solid transparent',
                 transition: 'all 0.18s',
@@ -120,7 +120,7 @@ export const EmployeeLayout = () => {
               style={{
                 padding: '7px 13px', borderRadius: 8, fontSize: 13, fontWeight: 600,
                 textDecoration: 'none', whiteSpace: 'nowrap',
-                color: isActive('/devices') ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
+                color: isActive('/devices') ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
                 background: isActive('/devices') ? 'rgba(var(--adm-accent-rgb),0.12)' : 'transparent',
                 border: isActive('/devices') ? '1px solid rgba(var(--adm-accent-rgb),0.35)' : '1px solid transparent',
                 transition: 'all 0.18s',
@@ -163,10 +163,10 @@ export const EmployeeLayout = () => {
                   style={{
                     padding: '5px 10px',
                     border: '1px solid',
-                    borderColor: locale === loc ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(255,255,255,0.1)',
+                    borderColor: locale === loc ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(var(--lx-w, 255,255,255), 0.1)',
                     borderRadius: 6,
                     background: locale === loc ? 'rgba(var(--adm-accent-rgb),0.15)' : 'transparent',
-                    color: locale === loc ? 'var(--adm-accent)' : 'rgba(226,232,240,0.6)',
+                    color: locale === loc ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.6)',
                     fontWeight: locale === loc ? 700 : 500,
                     cursor: 'pointer',
                     fontSize: 11,

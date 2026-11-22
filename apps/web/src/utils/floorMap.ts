@@ -41,6 +41,9 @@ export type MapArea = {
   mapWidth: number | null;
   mapHeight: number | null;
   mapFeatures?: MapFeature[] | null;
+  /** The room's gallery, shown beside the plan while a booking is taken. */
+  photoUrl?: string | null;
+  photos?: unknown;
 };
 
 export type MapTable = {

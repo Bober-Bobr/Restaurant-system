@@ -29,8 +29,8 @@ export function AutosaveStatus({ state, onRetry, t }: {
     : state === 'error' ? t('autosave_failed')
     : t('autosave_pending');
 
-  const color = state === 'error' ? '#f87171'
-    : state === 'saved' ? '#4ade80'
+  const color = state === 'error' ? 'var(--lx-f87171, #f87171)'
+    : state === 'saved' ? 'var(--lx-4ade80, #4ade80)'
     : 'rgba(var(--adm-text-rgb), 0.6)';
 
   return (

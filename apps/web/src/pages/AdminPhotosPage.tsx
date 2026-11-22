@@ -3,7 +3,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { photoService, type PhotoCategory } from '../services/photo.service';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import { IMAGE_ACCEPT } from '../utils/uploadFormats';
 import { Button } from '../components/ui/button';
 import { Select } from '../components/ui/select';
@@ -102,7 +102,7 @@ const PhotoTile = memo(({ photoUrl, showDishCategory, deleting, busy, deleteLabe
   return (
     <div className="ph-tile">
       <button type="button" className="ph-thumb" onClick={() => onOpen(photoUrl)}>
-        <img src={getPhotoUrl(photoUrl)} alt={filename} loading="lazy" decoding="async" width={180} height={180} />
+        <img {...thumbProps(getPhotoUrl(photoUrl), 180)} alt={filename} loading="lazy" decoding="async" width={180} height={180} />
       </button>
       <div style={{ padding: 10 }}>
         {photoDishCat && showDishCategory && (
@@ -110,7 +110,7 @@ const PhotoTile = memo(({ photoUrl, showDishCategory, deleting, busy, deleteLabe
             {photoDishCat.replace(/_/g, ' ')}
           </p>
         )}
-        <p style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 12, color: 'rgba(226,232,240,0.6)', margin: 0 }} title={filename}>
+        <p style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', margin: 0 }} title={filename}>
           {filename}
         </p>
         <button type="button" onClick={() => onDelete(photoUrl)} disabled={deleting || busy}
@@ -276,7 +276,7 @@ export const AdminPhotosPage = () => {
               className="hidden"
             />
           </div>
-          <p style={{ marginTop: 12, fontSize: 13, color: 'rgba(226,232,240,0.55)' }}>{t('upload_photos_help')}</p>
+          <p style={{ marginTop: 12, fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('upload_photos_help')}</p>
         </section>
 
         {/* Photo grid */}
@@ -284,11 +284,11 @@ export const AdminPhotosPage = () => {
           <p className="adm-heading" style={{ marginBottom: 14 }}>
             {getCategoryLabel(category)}
             {category === 'menu' && dishCategory && (
-              <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 500, color: 'rgba(226,232,240,0.55)', textTransform: 'none', letterSpacing: 0 }}>
+              <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 500, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', textTransform: 'none', letterSpacing: 0 }}>
                 — {t(DISH_CATEGORY_LABEL_KEY[dishCategory])}
               </span>
             )}
-            <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 500, color: 'rgba(226,232,240,0.55)', textTransform: 'none', letterSpacing: 0 }}>({photos.length})</span>
+            <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 500, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', textTransform: 'none', letterSpacing: 0 }}>({photos.length})</span>
           </p>
 
           {isLoading ? (
@@ -298,12 +298,12 @@ export const AdminPhotosPage = () => {
               ))}
             </div>
           ) : isError ? (
-            <p style={{ fontSize: 14, color: '#fca5a5' }}>{t('failed_load_photos')}</p>
+            <p style={{ fontSize: 14, color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('failed_load_photos')}</p>
           ) : photos.length === 0 ? (
             <div style={{
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              padding: '60px 16px', color: 'rgba(226,232,240,0.45)',
-              border: '2px dashed rgba(255,255,255,0.08)', borderRadius: 16,
+              padding: '60px 16px', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))',
+              border: '2px dashed rgba(var(--lx-w, 255,255,255), 0.08)', borderRadius: 16,
             }}>
               <svg width="40" height="40" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ marginBottom: 12 }}>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />

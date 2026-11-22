@@ -32,7 +32,7 @@ export const AudioUploadField = ({ value, onChange, restaurantId, label }: Props
 
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      {label && <span style={{ fontSize: 11, color: 'rgba(226,232,240,0.6)', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{label}</span>}
+      {label && <span style={{ fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{label}</span>}
       <input
         ref={inputRef}
         type="file"
@@ -41,7 +41,7 @@ export const AudioUploadField = ({ value, onChange, restaurantId, label }: Props
         style={{ display: 'none' }}
       />
       {src ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, background: 'rgba(var(--adm-bg-rgb),0.5)', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, background: 'rgba(var(--adm-bg-rgb),0.5)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
           <audio src={src} controls style={{ flex: 1, height: 36, minWidth: 0 }} />
           <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading}
             style={iconBtnStyle('rgba(var(--adm-accent-rgb),0.9)', '#1a1a1a')} title="Replace">
@@ -74,7 +74,7 @@ export const AudioUploadField = ({ value, onChange, restaurantId, label }: Props
           {uploading ? 'Uploading…' : 'Upload music from device'}
         </button>
       )}
-      {error && <p style={{ margin: 0, fontSize: 11, color: '#fca5a5' }}>{error}</p>}
+      {error && <p style={{ margin: 0, fontSize: 11, color: 'var(--lx-fca5a5, #fca5a5)' }}>{error}</p>}
     </div>
   );
 };

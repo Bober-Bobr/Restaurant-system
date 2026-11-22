@@ -23,7 +23,7 @@ describe('there is always a way back', () => {
     // Back undoes the LAST step. On a kiosk that asks which kind of evening
     // this is (Small Banquets), that step is the question — so Back returns
     // to it instead of dropping the guest out of the kiosk.
-    expect(menu).toContain('if (asksSession) { setSessionKind(null); return; }');
+    expect(menu).toContain('if (asksSession && !floorLocked) { setSessionKind(null); return; }');
     // Everywhere else there is no earlier step, so it leaves — and leaving
     // clears the draft, see store/tabletDraft.ts.
     const back = menu.slice(menu.indexOf('onBack={() => {'));

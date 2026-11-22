@@ -4,7 +4,7 @@ import { extraServiceService } from '../services/extraService.service';
 import { photoService } from '../services/photo.service';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import { formatSum, parseSumToTiyin } from '../utils/currency';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
@@ -59,7 +59,7 @@ function MediaField({
         <Button type="button" variant="secondary" disabled={uploading} onClick={() => videoInputRef.current?.click()}>
           {uploading ? t('uploading') : t('add_video')}
         </Button>
-        {error && <span style={{ color: '#fca5a5', fontSize: 12 }}>{error}</span>}
+        {error && <span style={{ color: 'var(--lx-fca5a5, #fca5a5)', fontSize: 12 }}>{error}</span>}
         <input ref={photoInputRef} type="file" accept={IMAGE_ACCEPT} multiple hidden
           onChange={(e) => upload(e.target.files, 'photo')} />
         <input ref={videoInputRef} type="file" accept="video/*" multiple hidden
@@ -72,10 +72,10 @@ function MediaField({
             <div key={url} style={{ position: 'relative' }}>
               {isVideo(url) ? (
                 <video src={getPhotoUrl(url)} muted
-                  style={{ width: 110, height: 78, objectFit: 'cover', borderRadius: 8, border: '1px solid rgba(255,255,255,0.12)' }} />
+                  style={{ width: 110, height: 78, objectFit: 'cover', borderRadius: 8, border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)' }} />
               ) : (
-                <img src={getPhotoUrl(url)} alt=""
-                  style={{ width: 110, height: 78, objectFit: 'cover', borderRadius: 8, border: '1px solid rgba(255,255,255,0.12)' }} />
+                <img {...thumbProps(getPhotoUrl(url), 110)} alt=""
+                  style={{ width: 110, height: 78, objectFit: 'cover', borderRadius: 8, border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)' }} />
               )}
               <button
                 type="button"
@@ -192,7 +192,7 @@ export const AdminExtraServicesPage = () => {
   return (
     <main className="tablet-fade-in" style={{ maxWidth: 1280, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
       <h1 className="adm-title" style={{ marginBottom: 6 }}>{t('extra_services')}</h1>
-      <p style={{ margin: '0 0 20px', fontSize: 13, color: 'rgba(226,232,240,0.55)' }}>
+      <p style={{ margin: '0 0 20px', fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>
         {t('extra_services_hint')}
       </p>
 
@@ -223,13 +223,13 @@ export const AdminExtraServicesPage = () => {
               placeholder={t('service_description_placeholder')}
               style={{
                 width: '100%', padding: '9px 12px', borderRadius: 8, resize: 'vertical',
-                background: 'rgba(255,255,255,0.05)', color: '#f8fafc',
-                border: '1px solid rgba(255,255,255,0.12)', fontSize: 14, fontFamily: 'inherit',
+                background: 'rgba(var(--lx-w, 255,255,255), 0.05)', color: 'var(--lx-f8fafc, #f8fafc)',
+                border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)', fontSize: 14, fontFamily: 'inherit',
               }}
             />
           </label>
           <div style={{ gridColumn: '1 / -1' }}>
-            <p style={{ margin: '0 0 8px', fontSize: 13, color: 'rgba(226,232,240,0.7)' }}>{t('service_media')}</p>
+            <p style={{ margin: '0 0 8px', fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{t('service_media')}</p>
             <MediaField media={media} onChange={setMedia} t={t} />
           </div>
           <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -278,8 +278,8 @@ export const AdminExtraServicesPage = () => {
                             onChange={(e) => setEditDescription(e.target.value)}
                             style={{
                               width: '100%', padding: '9px 12px', borderRadius: 8, resize: 'vertical',
-                              background: 'rgba(255,255,255,0.05)', color: '#f8fafc',
-                              border: '1px solid rgba(255,255,255,0.12)', fontSize: 14, fontFamily: 'inherit',
+                              background: 'rgba(var(--lx-w, 255,255,255), 0.05)', color: 'var(--lx-f8fafc, #f8fafc)',
+                              border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)', fontSize: 14, fontFamily: 'inherit',
                             }}
                           />
                         </label>
@@ -303,23 +303,23 @@ export const AdminExtraServicesPage = () => {
                         {(service.media ?? []).slice(0, 1).map((url) => (
                           isVideo(url) ? (
                             <video key={url} src={getPhotoUrl(url)} muted
-                              style={{ width: 88, height: 66, objectFit: 'cover', borderRadius: 6, border: '1px solid rgba(255,255,255,0.08)' }} />
+                              style={{ width: 88, height: 66, objectFit: 'cover', borderRadius: 6, border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }} />
                           ) : (
-                            <img key={url} src={getPhotoUrl(url)} alt={service.name}
-                              style={{ width: 88, height: 66, objectFit: 'cover', borderRadius: 6, border: '1px solid rgba(255,255,255,0.08)' }} />
+                            <img key={url} {...thumbProps(getPhotoUrl(url), 88)} alt={service.name}
+                              style={{ width: 88, height: 66, objectFit: 'cover', borderRadius: 6, border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }} />
                           )
                         ))}
                         <div style={{ minWidth: 0 }}>
-                          <strong style={{ color: '#f8fafc', fontSize: 15 }}>{service.name}</strong>
-                          <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.6)' }}>
+                          <strong style={{ color: 'var(--lx-f8fafc, #f8fafc)', fontSize: 15 }}>{service.name}</strong>
+                          <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>
                             <span style={{ color: 'var(--adm-accent)', fontWeight: 600 }}>{formatSum(service.priceCents)}</span>
                             {(service.media?.length ?? 0) > 0 && (
-                              <span style={{ color: 'rgba(226,232,240,0.45)' }}> · {t('service_media')}: {service.media!.length}</span>
+                              <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}> · {t('service_media')}: {service.media!.length}</span>
                             )}
-                            {!service.isActive && <span style={{ color: '#fca5a5' }}> ({t('inactive')})</span>}
+                            {!service.isActive && <span style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}> ({t('inactive')})</span>}
                           </p>
                           {service.description && (
-                            <p style={{ margin: '6px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.5)', whiteSpace: 'pre-wrap' }}>
+                            <p style={{ margin: '6px 0 0', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))', whiteSpace: 'pre-wrap' }}>
                               {service.description}
                             </p>
                           )}

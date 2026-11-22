@@ -155,7 +155,7 @@ export const SupervisorLayout = () => {
           <p style={{
             margin: '0 0 5px 12px', fontSize: 10, fontWeight: 700,
             letterSpacing: '0.14em', textTransform: 'uppercase',
-            color: 'rgba(var(--adm-text-rgb),0.34)',
+            color: 'rgba(var(--adm-text-rgb), calc(0.34 + var(--lx-boost, 0)))',
           }}>
             {group.label}
           </p>
@@ -214,7 +214,7 @@ export const SupervisorLayout = () => {
             }}>
               {restaurantName ?? PLATFORM_TITLE}
             </p>
-            <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--adm-text-rgb),0.5)', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+            <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--adm-text-rgb), calc(0.5 + var(--lx-boost, 0)))', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
               {username}
               <span className="adm-badge" style={{
                 background: 'rgba(var(--adm-accent-rgb),0.14)',
@@ -360,7 +360,7 @@ export const SupervisorLayout = () => {
       {/* Mobile: the same rail in a drawer. */}
       {mobileNavOpen && (
         <div
-          style={{ position: 'fixed', inset: 0, zIndex: 29, background: 'rgba(0,0,0,0.55)' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 29, background: 'rgba(var(--lx-k, 0,0,0), 0.55)' }}
           onClick={() => setMobileNavOpen(false)}
         >
           <div

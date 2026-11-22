@@ -50,11 +50,11 @@ export function ShellSettingsSection({ system, t }: { system: ShellSystem; t: T 
       <p style={{ margin: '8px 0 0', fontSize: 15, fontWeight: 700 }}>
         {t(system === 'tablet' ? 'shell_for_tablet' : 'shell_for_catering')}
       </p>
-      <p style={{ margin: '4px 0 18px', fontSize: 12, color: 'rgba(var(--adm-text-rgb),0.55)', maxWidth: 620 }}>
+      <p style={{ margin: '4px 0 18px', fontSize: 12, color: 'rgba(var(--adm-text-rgb), calc(0.55 + var(--lx-boost, 0)))', maxWidth: 620 }}>
         {t(system === 'tablet' ? 'shell_for_tablet_help' : 'shell_for_catering_help')}
       </p>
 
-      {query.isError && <p style={{ color: '#fca5a5', fontSize: 13 }}>{t('settings_save_failed')}</p>}
+      {query.isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)', fontSize: 13 }}>{t('settings_save_failed')}</p>}
 
       {draft && (
         <div style={{ display: 'grid', gap: 4 }}>
@@ -62,7 +62,7 @@ export function ShellSettingsSection({ system, t }: { system: ShellSystem; t: T 
             <label key={s.key} className="shell-row">
               <span style={{ display: 'grid', gap: 2 }}>
                 <span style={{ fontSize: 14, fontWeight: 600 }}>{t(s.label)}</span>
-                <span style={{ fontSize: 12, color: 'rgba(var(--adm-text-rgb),0.5)' }}>{t(s.help)}</span>
+                <span style={{ fontSize: 12, color: 'rgba(var(--adm-text-rgb), calc(0.5 + var(--lx-boost, 0)))' }}>{t(s.help)}</span>
               </span>
               <input
                 type="checkbox"
@@ -77,7 +77,7 @@ export function ShellSettingsSection({ system, t }: { system: ShellSystem; t: T 
           <label className="shell-row">
             <span style={{ display: 'grid', gap: 2 }}>
               <span style={{ fontSize: 14, fontWeight: 600 }}>{t('particles')}</span>
-              <span style={{ fontSize: 12, color: 'rgba(var(--adm-text-rgb),0.5)' }}>{t('shell_particles_help')}</span>
+              <span style={{ fontSize: 12, color: 'rgba(var(--adm-text-rgb), calc(0.5 + var(--lx-boost, 0)))' }}>{t('shell_particles_help')}</span>
             </span>
             <select
               className="adm-input"
@@ -105,8 +105,8 @@ export function ShellSettingsSection({ system, t }: { system: ShellSystem; t: T 
         >
           {mutation.isPending ? t('saving') : t('save')}
         </button>
-        {mutation.isSuccess && !dirty && <span style={{ color: '#4ade80', fontSize: 13 }}>{t('settings_saved')}</span>}
-        {mutation.isError && <span style={{ color: '#fca5a5', fontSize: 13 }}>{t('settings_save_failed')}</span>}
+        {mutation.isSuccess && !dirty && <span style={{ color: 'var(--lx-4ade80, #4ade80)', fontSize: 13 }}>{t('settings_saved')}</span>}
+        {mutation.isError && <span style={{ color: 'var(--lx-fca5a5, #fca5a5)', fontSize: 13 }}>{t('settings_save_failed')}</span>}
       </div>
 
       <style>{`

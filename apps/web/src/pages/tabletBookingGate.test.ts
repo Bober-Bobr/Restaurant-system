@@ -130,7 +130,7 @@ describe('taking a dish off the table', () => {
 
   it('greys the placeholder too, not only a real photo', () => {
     // A dish with no photo still has to read as removed.
-    expect(menu).toContain("style={{ background: 'rgba(0,0,0,0.2)', ...removedPhoto }}");
+    expect(menu).toContain("style={{ background: 'rgba(var(--lx-k, 0,0,0), 0.2)', ...removedPhoto }}");
   });
 
   it('hides the free-swap button on a removed dish', () => {

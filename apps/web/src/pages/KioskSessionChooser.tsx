@@ -96,7 +96,7 @@ export const KioskSessionChooser = ({ sessions, onPick, onBack, t, locale, setLo
         <h1 className="rg-display" style={{ color: 'white', fontSize: 'clamp(26px, 4.4vw, 40px)', lineHeight: 1.15 }}>
           {t('kiosk_session_title')}
         </h1>
-        <p style={{ marginTop: 12, color: 'rgba(255,255,255,0.55)', fontSize: 'clamp(13px, 1.6vw, 15px)' }}>
+        <p style={{ marginTop: 12, color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))', fontSize: 'clamp(13px, 1.6vw, 15px)' }}>
           {t('kiosk_session_subtitle')}
         </p>
       </div>
@@ -133,7 +133,7 @@ export const KioskSessionChooser = ({ sessions, onPick, onBack, t, locale, setLo
               <span className="rg-display" style={{ color: 'white', fontSize: 'clamp(19px, 2.6vw, 26px)' }}>
                 {t(card.title)}
               </span>
-              <span style={{ color: 'rgba(255,255,255,0.58)', fontSize: 'clamp(12px, 1.5vw, 14px)', lineHeight: 1.5 }}>
+              <span style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.58 + var(--lx-boost, 0)))', fontSize: 'clamp(12px, 1.5vw, 14px)', lineHeight: 1.5 }}>
                 {t(card.body)}
               </span>
               <span style={{ color: 'var(--rg-accent)', fontWeight: 700, fontSize: 14, letterSpacing: '0.04em' }}>
@@ -169,8 +169,8 @@ export const KioskSessionChooser = ({ sessions, onPick, onBack, t, locale, setLo
         min-width: 48px; min-height: 44px; padding: 9px 14px;
         border-radius: 8px; cursor: pointer;
         font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        background: rgba(255, 255, 255, 0.04); color: rgba(255, 255, 255, 0.7);
+        border: 1px solid rgba(var(--lx-w, 255, 255, 255), 0.15);
+        background: rgba(var(--lx-w, 255, 255, 255), 0.04); color: rgba(var(--lx-w, 255, 255, 255), calc(0.7 + var(--lx-boost, 0)));
       }
       .kiosk-session-lang.is-on {
         border-color: rgba(var(--rg-accent-rgb), 0.6);

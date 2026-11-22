@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MenuItemCard } from '../components/menu/MenuItemCard';
+import { KioskBookingSteps } from './BookingWizardPage';
 import { usePublicDataStore } from '../store/publicData.store';
 import { useTabletStore } from '../store/tablet.store';
 import { Locale, locales, translate } from '../utils/translate';
 import type { MenuItem, TableCategory, TableCategoryPackageItem, TableEventType } from '../types/domain';
 import { isFreeChoice, isPaidExtra, tabletStatusOf } from '../utils/tabletStatus';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import { kioskTheme, tabletThemeVars } from '../utils/tabletTheme';
 import { dishName } from '../utils/menuI18n';
 import { Lightbox } from '../components/ui/lightbox';
@@ -135,7 +136,7 @@ function PickField({ label, answered, children }: {
 
 function PageBackground() {
   return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden">
+    <div className="rg-page-glow pointer-events-none fixed inset-0 overflow-hidden">
       <div style={{
         position: 'absolute', top: '-140px', right: '-140px',
         width: '560px', height: '560px', borderRadius: '50%',
@@ -161,7 +162,7 @@ function PageBackground() {
 // ── TableCategoryFullscreen ───────────────────────────────────────────────
 
 function TableCategoryFullscreen({
-  tableCategories, onSelect, onBack, onLightbox, locale, setLocale, t,
+  tableCategories, onSelect, onBack, onLightbox, locale, setLocale, t, steps,
 }: {
   tableCategories: TableCategory[];
   onSelect: (id: string) => void;
@@ -173,6 +174,8 @@ function TableCategoryFullscreen({
   locale: Locale;
   setLocale: (l: Locale) => void;
   t: TFn;
+  /** The booking's numbered stages, when this is a Small Banquets booking. */
+  steps?: React.ReactNode;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -238,12 +241,13 @@ function TableCategoryFullscreen({
       background: 'linear-gradient(135deg, var(--rg-bg) 0%, var(--rg-bg-dark) 100%)',
       display: 'flex', flexDirection: 'column',
     }}>
+      {steps}
       {/* Top bar */}
       <div style={{
         padding: '14px 20px',
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
-        background: 'rgba(0,0,0,0.25)',
+        borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)',
+        background: 'rgba(var(--lx-k, 0,0,0), 0.25)',
         backdropFilter: 'blur(12px)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
@@ -264,7 +268,7 @@ function TableCategoryFullscreen({
             ‹ {gated && eventType ? t(EVENT_TYPE_LABEL[eventType]) : t('back')}
           </button>
           <p style={{
-            margin: 0, color: 'rgba(255,255,255,0.55)',
+            margin: 0, color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))',
             fontSize: 11, fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase',
           }}>
             {gated && !eventType ? t('choose_event_type') : t('choose_table_category')}
@@ -280,9 +284,9 @@ function TableCategoryFullscreen({
                 padding: '5px 12px',
                 borderRadius: 8,
                 border: '1px solid',
-                borderColor: locale === loc ? 'rgba(var(--rg-accent-rgb),0.6)' : 'rgba(255,255,255,0.15)',
-                background: locale === loc ? 'rgba(var(--rg-accent-rgb),0.18)' : 'rgba(255,255,255,0.04)',
-                color: locale === loc ? 'var(--rg-accent)' : 'rgba(255,255,255,0.7)',
+                borderColor: locale === loc ? 'rgba(var(--rg-accent-rgb),0.6)' : 'rgba(var(--lx-w, 255,255,255), 0.15)',
+                background: locale === loc ? 'rgba(var(--rg-accent-rgb),0.18)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+                color: locale === loc ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.7)',
                 fontWeight: locale === loc ? 700 : 500,
                 fontSize: 11,
                 letterSpacing: '0.06em',
@@ -308,14 +312,14 @@ function TableCategoryFullscreen({
                   style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8,
                     padding: '26px 24px', borderRadius: 20, cursor: 'pointer', textAlign: 'left',
-                    background: 'linear-gradient(160deg, rgba(var(--rg-accent-rgb),0.14), rgba(255,255,255,0.03))',
+                    background: 'linear-gradient(160deg, rgba(var(--rg-accent-rgb),0.14), rgba(var(--lx-w, 255,255,255), 0.03))',
                     border: '1px solid rgba(var(--rg-accent-rgb),0.4)',
-                    color: '#fff', boxShadow: '0 10px 30px rgba(0,0,0,0.35)',
+                    color: 'var(--lx-fff, #fff)', boxShadow: '0 10px 30px rgba(0,0,0,0.35)',
                   }}>
                   <span style={{ fontSize: 24, fontWeight: 800, color: 'var(--rg-accent)', letterSpacing: '-0.01em' }}>
                     {t(EVENT_TYPE_LABEL[et])}
                   </span>
-                  <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{t('tables_available', { count })}</span>
+                  <span style={{ fontSize: 13, color: 'rgba(var(--lx-w, 255,255,255), calc(0.6 + var(--lx-boost, 0)))' }}>{t('tables_available', { count })}</span>
                 </button>
               );
             })}
@@ -357,8 +361,8 @@ function TableCategoryFullscreen({
         padding: '14px 20px',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         gap: 12,
-        borderTop: '1px solid rgba(255,255,255,0.06)',
-        background: 'rgba(0,0,0,0.25)',
+        borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)',
+        background: 'rgba(var(--lx-k, 0,0,0), 0.25)',
         backdropFilter: 'blur(12px)',
       }}>
         <button
@@ -387,7 +391,7 @@ function TableCategoryFullscreen({
                 width: i === currentIdx ? 24 : 8,
                 height: 8,
                 borderRadius: 4,
-                background: i === currentIdx ? 'var(--rg-accent)' : 'rgba(255,255,255,0.25)',
+                background: i === currentIdx ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.25)',
                 border: 'none',
                 cursor: 'pointer',
                 transition: 'width 0.25s, background 0.25s',
@@ -500,7 +504,7 @@ function CategorySlide({
         {/* Slide index */}
         <p style={{
           margin: 0, fontSize: 11, fontWeight: 700,
-          color: 'rgba(255,255,255,0.4)', letterSpacing: '0.2em',
+          color: 'rgba(var(--lx-w, 255,255,255), calc(0.4 + var(--lx-boost, 0)))', letterSpacing: '0.2em',
         }}>
           {index} / {total}
         </p>
@@ -510,8 +514,8 @@ function CategorySlide({
           position: 'relative', width: '100%',
           aspectRatio: '16 / 10', maxHeight: '42vh',
           borderRadius: 24, overflow: 'hidden',
-          background: 'rgba(0,0,0,0.35)',
-          border: '1px solid rgba(255,255,255,0.08)',
+          background: 'rgba(var(--lx-k, 0,0,0), 0.35)',
+          border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)',
           boxShadow: '0 14px 40px rgba(0,0,0,0.45)',
         }}>
           {photos.length > 0 ? (
@@ -533,7 +537,7 @@ function CategorySlide({
                   <button key={i} type="button"
                     onClick={() => onLightbox(getPhotoUrl(p) ?? '')}
                     style={{ flex: '0 0 100%', scrollSnapAlign: 'center', display: 'block', height: '100%', border: 'none', padding: 0, background: 'transparent', cursor: 'zoom-in' }}>
-                    <img src={getPhotoUrl(p)} alt={tc.name}
+                    <img {...thumbProps(getPhotoUrl(p), 720)} alt={tc.name}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </button>
                 ))}
@@ -544,15 +548,15 @@ function CategorySlide({
                     style={{
                       position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
                       width: 36, height: 36, borderRadius: '50%',
-                      background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)',
-                      border: 'none', color: '#fff', fontSize: 20, lineHeight: 1, cursor: 'pointer',
+                      background: 'rgba(var(--lx-k, 0,0,0), 0.55)', backdropFilter: 'blur(6px)',
+                      border: 'none', color: 'var(--lx-fff, #fff)', fontSize: 20, lineHeight: 1, cursor: 'pointer',
                     }}>‹</button>
                   <button type="button" onClick={photoNext}
                     style={{
                       position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
                       width: 36, height: 36, borderRadius: '50%',
-                      background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)',
-                      border: 'none', color: '#fff', fontSize: 20, lineHeight: 1, cursor: 'pointer',
+                      background: 'rgba(var(--lx-k, 0,0,0), 0.55)', backdropFilter: 'blur(6px)',
+                      border: 'none', color: 'var(--lx-fff, #fff)', fontSize: 20, lineHeight: 1, cursor: 'pointer',
                     }}>›</button>
                   <div style={{
                     position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)',
@@ -561,7 +565,7 @@ function CategorySlide({
                     {photos.map((_, i) => (
                       <span key={i} style={{
                         width: i === photoIdx ? 18 : 6, height: 6, borderRadius: 3,
-                        background: 'rgba(255,255,255,0.85)',
+                        background: 'rgba(var(--lx-w, 255,255,255), 0.85)',
                         opacity: i === photoIdx ? 1 : 0.5,
                         transition: 'width 0.2s, opacity 0.2s',
                       }} />
@@ -572,7 +576,7 @@ function CategorySlide({
             </>
           ) : (
             <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="rgba(var(--lx-w, 255,255,255), 0.15)" strokeWidth="1">
                 <path strokeLinecap="round" strokeLinejoin="round"
                   d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
@@ -583,13 +587,13 @@ function CategorySlide({
         {/* Name + Price */}
         <div style={{ textAlign: 'center' }}>
           <h2 className="rg-display" style={{
-            margin: 0, fontSize: 28, color: '#fff', letterSpacing: '-0.01em',
+            margin: 0, fontSize: 28, color: 'var(--lx-fff, #fff)', letterSpacing: '-0.01em',
           }}>{tc.name}</h2>
           <p style={{
             margin: '8px 0 0', fontSize: 18, fontWeight: 700, color: 'var(--rg-accent)',
           }}>
             {formatSum(tc.ratePerPerson)}
-            <span style={{ fontWeight: 400, color: 'rgba(255,255,255,0.55)', marginLeft: 6 }}>
+            <span style={{ fontWeight: 400, color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))', marginLeft: 6 }}>
               / {t('person')}
             </span>
           </p>
@@ -610,7 +614,7 @@ function CategorySlide({
         {tc.description && (
           <p style={{
             margin: 0, textAlign: 'center', maxWidth: 520,
-            fontSize: 14, lineHeight: 1.6, color: 'rgba(255,255,255,0.7)',
+            fontSize: 14, lineHeight: 1.6, color: 'rgba(var(--lx-w, 255,255,255), calc(0.7 + var(--lx-boost, 0)))',
           }}>{tc.description}</p>
         )}
 
@@ -624,8 +628,8 @@ function CategorySlide({
                 display: 'inline-flex', alignItems: 'center', gap: 8,
                 padding: '9px 18px', borderRadius: 999, cursor: 'pointer',
                 fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase',
-                color: 'rgba(255,255,255,0.8)', background: 'rgba(255,255,255,0.06)',
-                border: '1px solid rgba(255,255,255,0.16)',
+                color: 'rgba(var(--lx-w, 255,255,255), calc(0.8 + var(--lx-boost, 0)))', background: 'rgba(var(--lx-w, 255,255,255), 0.06)',
+                border: '1px solid rgba(var(--lx-w, 255,255,255), 0.16)',
               }}>
               {t('included_dishes')}
               {sharedPrice && hasDistinctive && (
@@ -662,9 +666,9 @@ function CategorySlide({
                     const chipStyle: React.CSSProperties = {
                       display: 'inline-flex', alignItems: 'center', gap: 5,
                       padding: '5px 12px', borderRadius: 999, fontSize: 13, fontWeight: highlight ? 700 : 500,
-                      background: highlight ? 'rgba(var(--rg-accent-rgb),0.22)' : 'rgba(255,255,255,0.06)',
-                      color: highlight ? 'var(--rg-accent)' : 'rgba(255,255,255,0.8)',
-                      border: `1px solid ${highlight ? 'var(--rg-accent)' : 'rgba(255,255,255,0.12)'}`,
+                      background: highlight ? 'rgba(var(--rg-accent-rgb),0.22)' : 'rgba(var(--lx-w, 255,255,255), 0.06)',
+                      color: highlight ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.8)',
+                      border: `1px solid ${highlight ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.12)'}`,
                       boxShadow: highlight ? '0 2px 12px rgba(var(--rg-accent-rgb),0.25)' : 'none',
                     };
                     const label = (
@@ -835,10 +839,10 @@ function CourseChoiceSection({
               backgroundImage: 'linear-gradient(135deg, var(--rg-accent-soft) 0%, var(--rg-accent) 100%)',
               color: 'var(--rg-bg)', fontWeight: 800, fontSize: 20,
               boxShadow: '0 6px 18px rgba(var(--rg-accent-rgb),0.45)',
-              border: '2px solid rgba(255,255,255,0.3)',
+              border: '2px solid rgba(var(--lx-w, 255,255,255), 0.3)',
             }}>{gi + 1}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h3 style={{ margin: 0, fontSize: 21, fontWeight: 800, color: '#fff', letterSpacing: '-0.01em', lineHeight: 1.15 }}>
+              <h3 style={{ margin: 0, fontSize: 21, fontWeight: 800, color: 'var(--lx-fff, #fff)', letterSpacing: '-0.01em', lineHeight: 1.15 }}>
                 {t(group.labelKey)}
               </h3>
               {group.multi && (
@@ -870,9 +874,9 @@ function CourseChoiceSection({
                     animationDelay: `${i * 50}ms`,
                     position: 'relative', borderRadius: 14, overflow: 'hidden',
                     height: '100%', display: 'flex', flexDirection: 'column',
-                    outline: selected ? '2px solid var(--rg-accent)' : '1px solid rgba(255,255,255,0.12)',
+                    outline: selected ? '2px solid var(--rg-accent)' : '1px solid rgba(var(--lx-w, 255,255,255), 0.12)',
                     outlineOffset: selected ? 2 : 0,
-                    background: selected ? 'rgba(var(--rg-accent-rgb),0.12)' : 'rgba(255,255,255,0.06)',
+                    background: selected ? 'rgba(var(--rg-accent-rgb),0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.06)',
                     transition: 'outline 0.18s, background 0.18s',
                   }}>
                   {item.isBestseller && <BestsellerBadge t={t} />}
@@ -880,12 +884,12 @@ function CourseChoiceSection({
                     <button type="button"
                       onClick={() => onLightbox(photoSrc)}
                       style={{ display: 'block', width: '100%', border: 'none', padding: 0, cursor: 'zoom-in', background: 'transparent', position: 'relative' }}>
-                      <img src={photoSrc} alt={item.name}
+                      <img {...thumbProps(photoSrc, 320)} alt={item.name}
                         style={{ width: '100%', height: 120, objectFit: 'cover', display: 'block' }} />
                     </button>
                   ) : (
-                    <div style={{ height: 120, background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <svg width="30" height="30" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1" viewBox="0 0 24 24">
+                    <div style={{ height: 120, background: 'rgba(var(--lx-k, 0,0,0), 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <svg width="30" height="30" fill="none" stroke="rgba(var(--lx-w, 255,255,255), 0.15)" strokeWidth="1" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
                     </div>
@@ -904,7 +908,7 @@ function CourseChoiceSection({
                     <div style={{
                       flexShrink: 0,
                       width: 20, height: 20, borderRadius: checkbox ? 6 : '50%',
-                      border: `2px solid ${selected ? 'var(--rg-accent)' : 'rgba(255,255,255,0.3)'}`,
+                      border: `2px solid ${selected ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.3)'}`,
                       background: selected ? 'var(--rg-accent)' : 'transparent',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       transition: 'all 0.15s',
@@ -916,7 +920,7 @@ function CourseChoiceSection({
                       )}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: selected ? 'var(--rg-accent)' : '#fff', lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{dishName(item, locale)}</p>
+                      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: selected ? 'var(--rg-accent)' : 'var(--lx-fff, #fff)', lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{dishName(item, locale)}</p>
                       {/* The price is the whole difference between the two kinds
                           of option, so it is stated rather than implied — an
                           included dish carries no price line at all. */}
@@ -989,11 +993,11 @@ function DishSwapModal({
   // clip this position:fixed overlay to the card instead of the full viewport.
   // The portal escapes the themed <main>, so re-apply the restaurant theme vars.
   return createPortal(
-    <div onClick={onClose}
+    <div onClick={onClose} className={useAuthStore.getState().role === 'SUPERVISOR' ? 'svr-kiosk' : undefined}
       style={{
-        ...tabletThemeVars({ accent: themeAccent, bg: themeBg }),
+        ...tabletThemeVars(kioskTheme(useAuthStore.getState().role, { accent: themeAccent, bg: themeBg })),
         position: 'fixed', inset: 0, zIndex: 9999,
-        background: 'rgba(6,14,9,0.8)', backdropFilter: 'blur(8px)',
+        background: 'rgba(var(--lx-b, 6,14,9), 0.8)', backdropFilter: 'blur(8px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
       } as React.CSSProperties}>
       <div onClick={(e) => e.stopPropagation()} className="tablet-fade-up"
@@ -1008,17 +1012,17 @@ function DishSwapModal({
         {/* Header */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-          padding: '18px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)',
+          padding: '18px 20px', borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)',
         }}>
           <div style={{ minWidth: 0 }}>
             <p className="rg-label" style={{ margin: 0 }}>{dishName(pi.menuItem, locale)}</p>
-            <h3 style={{ margin: '2px 0 0', fontSize: 20, fontWeight: 800, color: '#fff' }}>{t('choose_replacement')}</h3>
+            <h3 style={{ margin: '2px 0 0', fontSize: 20, fontWeight: 800, color: 'var(--lx-fff, #fff)' }}>{t('choose_replacement')}</h3>
           </div>
           <button type="button" onClick={onClose} aria-label={t('cancel')}
             style={{
               flexShrink: 0, width: 40, height: 40, borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)',
-              color: '#fff', fontSize: 22, lineHeight: 1, cursor: 'pointer',
+              border: '1px solid rgba(var(--lx-w, 255,255,255), 0.18)', background: 'rgba(var(--lx-w, 255,255,255), 0.06)',
+              color: 'var(--lx-fff, #fff)', fontSize: 22, lineHeight: 1, cursor: 'pointer',
             }}>×</button>
         </div>
 
@@ -1034,23 +1038,23 @@ function DishSwapModal({
                 style={{
                   textAlign: 'left', padding: 0, cursor: 'pointer',
                   borderRadius: 16, overflow: 'hidden',
-                  background: selected ? 'rgba(var(--rg-accent-rgb),0.14)' : 'rgba(255,255,255,0.05)',
-                  border: `2px solid ${selected ? 'var(--rg-accent)' : 'rgba(255,255,255,0.1)'}`,
+                  background: selected ? 'rgba(var(--rg-accent-rgb),0.14)' : 'rgba(var(--lx-w, 255,255,255), 0.05)',
+                  border: `2px solid ${selected ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
                   transition: 'border 0.18s, background 0.18s',
                 }}>
                 {photoSrc ? (
-                  <img src={photoSrc} alt={dishName(item, locale)}
+                  <img {...thumbProps(photoSrc, 320)} alt={dishName(item, locale)}
                     style={{ width: '100%', height: 150, objectFit: 'cover', display: 'block' }} />
                 ) : (
-                  <div style={{ height: 150, background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <svg width="34" height="34" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1" viewBox="0 0 24 24">
+                  <div style={{ height: 150, background: 'rgba(var(--lx-k, 0,0,0), 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <svg width="34" height="34" fill="none" stroke="rgba(var(--lx-w, 255,255,255), 0.15)" strokeWidth="1" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                   </div>
                 )}
                 <div style={{ padding: '10px 12px 12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <p style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: selected ? 'var(--rg-accent)' : '#fff', lineHeight: 1.25 }}>
+                    <p style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: selected ? 'var(--rg-accent)' : 'var(--lx-fff, #fff)', lineHeight: 1.25 }}>
                       {dishName(item, locale)}
                     </p>
                     {selected && (
@@ -1069,7 +1073,7 @@ function DishSwapModal({
 
         {/* Revert — only when this position is currently swapped. */}
         {currentValue != null && (
-          <div style={{ padding: '14px 20px', borderTop: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
+          <div style={{ padding: '14px 20px', borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)', flexShrink: 0 }}>
             <button type="button" onClick={() => onChoose(null)}
               style={{
                 width: '100%', padding: '10px', borderRadius: 10, cursor: 'pointer',
@@ -1107,11 +1111,11 @@ function ExtraReplaceModal({
   const themeBg = usePublicDataStore((s) => s.tabletBgColor);
 
   return createPortal(
-    <div onClick={onClose}
+    <div onClick={onClose} className={useAuthStore.getState().role === 'SUPERVISOR' ? 'svr-kiosk' : undefined}
       style={{
-        ...tabletThemeVars({ accent: themeAccent, bg: themeBg }),
+        ...tabletThemeVars(kioskTheme(useAuthStore.getState().role, { accent: themeAccent, bg: themeBg })),
         position: 'fixed', inset: 0, zIndex: 9999,
-        background: 'rgba(6,14,9,0.8)', backdropFilter: 'blur(8px)',
+        background: 'rgba(var(--lx-b, 6,14,9), 0.8)', backdropFilter: 'blur(8px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
       } as React.CSSProperties}>
       <div onClick={(e) => e.stopPropagation()} className="tablet-fade-up"
@@ -1121,13 +1125,13 @@ function ExtraReplaceModal({
           background: 'linear-gradient(135deg, rgba(var(--rg-bg-rgb),0.98) 0%, rgba(var(--rg-bg-dark-rgb),0.98) 100%)',
           border: '1px solid rgba(var(--rg-accent-rgb),0.35)', boxShadow: '0 24px 70px rgba(0,0,0,0.55)',
         }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 20px', borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
           <div style={{ minWidth: 0 }}>
             <p className="rg-label" style={{ margin: 0 }}>{dishName(extra, locale)}</p>
-            <h3 style={{ margin: '2px 0 0', fontSize: 20, fontWeight: 800, color: '#fff' }}>{t('choose_dish_to_replace')}</h3>
+            <h3 style={{ margin: '2px 0 0', fontSize: 20, fontWeight: 800, color: 'var(--lx-fff, #fff)' }}>{t('choose_dish_to_replace')}</h3>
           </div>
           <button type="button" onClick={onClose} aria-label={t('cancel')}
-            style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 22, lineHeight: 1, cursor: 'pointer' }}>×</button>
+            style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.18)', background: 'rgba(var(--lx-w, 255,255,255), 0.06)', color: '#fff', fontSize: 22, lineHeight: 1, cursor: 'pointer' }}>×</button>
         </div>
 
         <div className="scrollbar-none"
@@ -1142,21 +1146,21 @@ function ExtraReplaceModal({
               <button key={pi.id} type="button" onClick={() => onChoose(pi.id)}
                 style={{
                   textAlign: 'left', padding: 0, cursor: 'pointer', borderRadius: 16, overflow: 'hidden',
-                  background: selected ? 'rgba(var(--rg-accent-rgb),0.14)' : 'rgba(255,255,255,0.05)',
-                  border: `2px solid ${selected ? 'var(--rg-accent)' : 'rgba(255,255,255,0.1)'}`,
+                  background: selected ? 'rgba(var(--rg-accent-rgb),0.14)' : 'rgba(var(--lx-w, 255,255,255), 0.05)',
+                  border: `2px solid ${selected ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
                   transition: 'border 0.18s, background 0.18s',
                 }}>
                 {photoSrc ? (
-                  <img src={photoSrc} alt={dishName(current, locale)} style={{ width: '100%', height: 150, objectFit: 'cover', display: 'block' }} />
+                  <img {...thumbProps(photoSrc, 320)} alt={dishName(current, locale)} style={{ width: '100%', height: 150, objectFit: 'cover', display: 'block' }} />
                 ) : (
-                  <div style={{ height: 150, background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <svg width="34" height="34" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1" viewBox="0 0 24 24">
+                  <div style={{ height: 150, background: 'rgba(var(--lx-k, 0,0,0), 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <svg width="34" height="34" fill="none" stroke="rgba(var(--lx-w, 255,255,255), 0.15)" strokeWidth="1" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                   </div>
                 )}
                 <div style={{ padding: '10px 12px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <p style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: selected ? 'var(--rg-accent)' : '#fff', lineHeight: 1.25 }}>
+                  <p style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: selected ? 'var(--rg-accent)' : 'var(--lx-fff, #fff)', lineHeight: 1.25 }}>
                     {dishName(current, locale)}
                   </p>
                   {selected && (
@@ -1259,7 +1263,7 @@ function IncludedDishesSection({
   const minorHeader = (cat: string) => (
     <p style={{
       margin: '0 0 8px', fontSize: 10.5, fontWeight: 700,
-      letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)',
+      letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))',
     }}>
       {t(cat.toLowerCase() as Parameters<typeof translate>[0])}
     </p>
@@ -1283,8 +1287,8 @@ function IncludedDishesSection({
           <div key={pi.id}
             className="group flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:shadow-lg tablet-fade-up"
             style={{ position: 'relative', height: '100%', animationDelay: `${i * 50}ms`,
-              background: 'rgba(255,255,255,0.06)',
-              border: `1px solid ${removed ? 'rgba(255,255,255,0.10)' : isSwapped ? 'rgba(59,130,246,0.45)' : 'rgba(255,255,255,0.12)'}`,
+              background: 'rgba(var(--lx-w, 255,255,255), 0.06)',
+              border: `1px solid ${removed ? 'rgba(var(--lx-w, 255,255,255), 0.10)' : isSwapped ? 'rgba(59,130,246,0.45)' : 'rgba(var(--lx-w, 255,255,255), 0.12)'}`,
               // The card stays fully legible — the guest has to read what they
               // took off in order to put it back. It is the PHOTO that greys out
               // and darkens (see `removedPhoto`), which reads as "off the table"
@@ -1295,14 +1299,14 @@ function IncludedDishesSection({
               <button type="button"
                 onClick={() => onLightbox(getPhotoUrl(displayItem.photoUrl) ?? null)}
                 className="block w-full overflow-hidden">
-                <img src={getPhotoUrl(displayItem.photoUrl)} alt={displayItem.name}
+                <img {...thumbProps(getPhotoUrl(displayItem.photoUrl), 320)} alt={displayItem.name}
                   className="h-32 w-full object-cover transition-transform duration-300 group-hover:scale-[1.05]"
                   style={removedPhoto} />
               </button>
             ) : (
               <div className="flex h-32 items-center justify-center"
-                style={{ background: 'rgba(0,0,0,0.2)', ...removedPhoto }}>
-                <svg className="h-8 w-8" style={{ color: 'rgba(255,255,255,0.15)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                style={{ background: 'rgba(var(--lx-k, 0,0,0), 0.2)', ...removedPhoto }}>
+                <svg className="h-8 w-8" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.15 + var(--lx-boost, 0)))' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
                     d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
@@ -1310,7 +1314,7 @@ function IncludedDishesSection({
             )}
             <div className="flex flex-1 flex-col p-2.5">
               <p className="text-sm font-semibold leading-snug text-white"
-                style={removed ? { textDecoration: 'line-through', color: 'rgba(255,255,255,0.6)' } : undefined}>
+                style={removed ? { textDecoration: 'line-through', color: 'rgba(var(--lx-w, 255,255,255), calc(0.6 + var(--lx-boost, 0)))' } : undefined}>
                 {dishName(displayItem, locale)}
               </p>
               {freeAlts.length > 0 && !removed && (
@@ -1320,7 +1324,7 @@ function IncludedDishesSection({
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                     width: '100%', padding: '8px 10px', borderRadius: 9, cursor: 'pointer',
                     fontSize: 12, fontWeight: 700, letterSpacing: '0.02em',
-                    color: isSwapped ? '#93c5fd' : 'var(--rg-accent-soft)',
+                    color: isSwapped ? 'var(--lx-93c5fd, #93c5fd)' : 'var(--rg-accent-soft)',
                     background: isSwapped ? 'rgba(59,130,246,0.12)' : 'rgba(var(--rg-accent-rgb),0.1)',
                     border: `1px solid ${isSwapped ? 'rgba(59,130,246,0.45)' : 'rgba(var(--rg-accent-rgb),0.3)'}`,
                   }}>
@@ -1339,9 +1343,9 @@ function IncludedDishesSection({
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6,
                     width: '100%', padding: '7px 10px', borderRadius: 9, cursor: 'pointer',
                     fontSize: 12, fontWeight: 700, letterSpacing: '0.02em',
-                    color: removed ? 'var(--rg-accent)' : 'rgba(255,255,255,0.7)',
-                    background: removed ? 'rgba(var(--rg-accent-rgb),0.12)' : 'rgba(255,255,255,0.06)',
-                    border: `1px solid ${removed ? 'rgba(var(--rg-accent-rgb),0.4)' : 'rgba(255,255,255,0.18)'}`,
+                    color: removed ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.7)',
+                    background: removed ? 'rgba(var(--rg-accent-rgb),0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.06)',
+                    border: `1px solid ${removed ? 'rgba(var(--rg-accent-rgb),0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.18)'}`,
                   }}>
                   {/* The price must survive on a 150px card even where the
                       label is long ("Olib tashlash"), so the label yields. */}
@@ -1381,7 +1385,7 @@ function IncludedDishesSection({
         <div key={cat} style={{
           paddingTop: i > 0 ? 20 : 0,
           marginTop: i > 0 ? 20 : 0,
-          borderTop: i > 0 ? '1px solid rgba(255,255,255,0.08)' : 'none',
+          borderTop: i > 0 ? '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' : 'none',
         }}>
           {categoryHeader(cat)}
           {dishGrid(items!)}
@@ -1396,7 +1400,7 @@ function IncludedDishesSection({
         <div style={{
           paddingTop: bigGroups.length > 0 ? 20 : 0,
           marginTop: bigGroups.length > 0 ? 20 : 0,
-          borderTop: bigGroups.length > 0 ? '1px solid rgba(255,255,255,0.08)' : 'none',
+          borderTop: bigGroups.length > 0 ? '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' : 'none',
         }}>
           {categoryHeader('assorted')}
           {/* CSS Grid (not flex) so the dish-card row shares ONE track height across
@@ -1464,10 +1468,10 @@ function ChildrenTableSection({
           <span style={{
             display: 'inline-block', marginBottom: 6, padding: '3px 12px', borderRadius: 999,
             fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase',
-            color: '#f9a8d4', background: 'rgba(236,72,153,0.14)', border: '1px solid rgba(236,72,153,0.4)',
+            color: 'var(--lx-f9a8d4, #f9a8d4)', background: 'rgba(236,72,153,0.14)', border: '1px solid rgba(236,72,153,0.4)',
           }}>{t('children_table')}</span>
           <p className="rg-heading">{tableCategory.name}</p>
-          <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>
+          <p className="mt-1 text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
             {formatSum(tableCategory.ratePerPerson)} / {t('person')}
           </p>
         </div>
@@ -1476,7 +1480,7 @@ function ChildrenTableSection({
             className="rounded-xl px-5 py-2.5 text-sm font-bold transition-all"
             style={childrenTableSelected
               ? { background: '#22c55e', color: 'var(--adm-bg)', boxShadow: '0 4px 14px rgba(34,197,94,0.35)' }
-              : { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.85)', border: '1px solid rgba(255,255,255,0.2)' }}>
+              : { background: 'rgba(var(--lx-w, 255,255,255), 0.08)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.85 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.2)' }}>
             {childrenTableSelected ? `✓ ${t('children_table_included')}` : t('add_children_table')}
           </button>
       </div>
@@ -1618,17 +1622,17 @@ function SelectedDishesBar({
                 <button type="button" onClick={() => onLightbox(photoSrc)}
                   style={{
                     flexShrink: 0, width: 56, height: 56, borderRadius: 10, overflow: 'hidden',
-                    border: '1px solid rgba(255,255,255,0.14)', padding: 0, cursor: 'zoom-in', background: 'transparent',
+                    border: '1px solid rgba(var(--lx-w, 255,255,255), 0.14)', padding: 0, cursor: 'zoom-in', background: 'transparent',
                   }}>
-                  <img src={photoSrc} alt={dishName(it, locale)}
+                  <img {...thumbProps(photoSrc, 200)} alt={dishName(it, locale)}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 </button>
               ) : (
                 <div style={{
                   flexShrink: 0, width: 56, height: 56, borderRadius: 10,
-                  background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: 'rgba(var(--lx-k, 0,0,0), 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
-                  <svg width="22" height="22" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1" viewBox="0 0 24 24">
+                  <svg width="22" height="22" fill="none" stroke="rgba(var(--lx-w, 255,255,255), 0.18)" strokeWidth="1" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                 </div>
@@ -1642,7 +1646,7 @@ function SelectedDishesBar({
                 }}>
                   {servingLabel(i, locale, t)}
                 </p>
-                <p style={{ margin: '2px 0 0', fontSize: 15, fontWeight: 700, color: '#fff', lineHeight: 1.25 }}>
+                <p style={{ margin: '2px 0 0', fontSize: 15, fontWeight: 700, color: 'var(--lx-fff, #fff)', lineHeight: 1.25 }}>
                   {dishName(it, locale)}
                 </p>
                 {paid && (
@@ -1650,7 +1654,7 @@ function SelectedDishesBar({
                     <span style={{
                       display: 'inline-flex', alignItems: 'center', gap: 4,
                       padding: '2px 8px', borderRadius: 999, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.03em',
-                      color: '#93c5fd', background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.45)',
+                      color: 'var(--lx-93c5fd, #93c5fd)', background: 'rgba(59,130,246,0.16)', border: '1px solid rgba(59,130,246,0.45)',
                     }}>★ {t('status_paid')}</span>
                     {canSwap && (
                       <button type="button" onClick={() => setSwapFor(it)}
@@ -1676,9 +1680,9 @@ function SelectedDishesBar({
       {swapFor && createPortal(
         <div onClick={() => setSwapFor(null)}
           style={{
-            ...tabletThemeVars({ accent: themeAccent, bg: themeBg }),
+            ...tabletThemeVars(kioskTheme(useAuthStore.getState().role, { accent: themeAccent, bg: themeBg })),
             position: 'fixed', inset: 0, zIndex: 9999,
-            background: 'rgba(6,14,9,0.8)', backdropFilter: 'blur(8px)',
+            background: 'rgba(var(--lx-b, 6,14,9), 0.8)', backdropFilter: 'blur(8px)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
           } as React.CSSProperties}>
           <div onClick={(e) => e.stopPropagation()} className="tablet-fade-up"
@@ -1687,13 +1691,13 @@ function SelectedDishesBar({
               background: 'linear-gradient(135deg, rgba(var(--rg-bg-rgb),0.98) 0%, rgba(var(--rg-bg-dark-rgb),0.98) 100%)',
               border: '1px solid rgba(var(--rg-accent-rgb),0.35)', boxShadow: '0 24px 70px rgba(0,0,0,0.55)',
             }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 20px', borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
               <div style={{ minWidth: 0 }}>
                 <p className="rg-label" style={{ margin: 0 }}>{dishName(swapFor, locale)}</p>
-                <h3 style={{ margin: '2px 0 0', fontSize: 20, fontWeight: 800, color: '#fff' }}>{t('choose_replacement')}</h3>
+                <h3 style={{ margin: '2px 0 0', fontSize: 20, fontWeight: 800, color: 'var(--lx-fff, #fff)' }}>{t('choose_replacement')}</h3>
               </div>
               <button type="button" onClick={() => setSwapFor(null)} aria-label={t('cancel')}
-                style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 22, lineHeight: 1, cursor: 'pointer' }}>×</button>
+                style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.18)', background: 'rgba(var(--lx-w, 255,255,255), 0.06)', color: '#fff', fontSize: 22, lineHeight: 1, cursor: 'pointer' }}>×</button>
             </div>
             <div className="scrollbar-none" style={{ overflowY: 'auto', padding: 18, display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(min(180px, 100%), 1fr))' }}>
               {freeOptionsFor(swapFor.category).map((opt) => {
@@ -1701,18 +1705,18 @@ function SelectedDishesBar({
                 return (
                   <button key={opt.id} type="button"
                     onClick={() => { onPickFreeCourse(swapFor.category, opt.id); onRemovePaid(swapFor.id); setSwapFor(null); }}
-                    style={{ textAlign: 'left', padding: 0, cursor: 'pointer', borderRadius: 16, overflow: 'hidden', background: 'rgba(255,255,255,0.05)', border: '2px solid rgba(255,255,255,0.1)' }}>
+                    style={{ textAlign: 'left', padding: 0, cursor: 'pointer', borderRadius: 16, overflow: 'hidden', background: 'rgba(var(--lx-w, 255,255,255), 0.05)', border: '2px solid rgba(var(--lx-w, 255,255,255), 0.1)' }}>
                     {optPhoto ? (
-                      <img src={optPhoto} alt={dishName(opt, locale)} style={{ width: '100%', height: 150, objectFit: 'cover', display: 'block' }} />
+                      <img {...thumbProps(optPhoto, 320)} alt={dishName(opt, locale)} style={{ width: '100%', height: 150, objectFit: 'cover', display: 'block' }} />
                     ) : (
-                      <div style={{ height: 150, background: 'rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <svg width="34" height="34" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1" viewBox="0 0 24 24">
+                      <div style={{ height: 150, background: 'rgba(var(--lx-k, 0,0,0), 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <svg width="34" height="34" fill="none" stroke="rgba(var(--lx-w, 255,255,255), 0.15)" strokeWidth="1" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
                       </div>
                     )}
                     <div style={{ padding: '10px 12px 12px' }}>
-                      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#fff', lineHeight: 1.25 }}>{dishName(opt, locale)}</p>
+                      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--lx-fff, #fff)', lineHeight: 1.25 }}>{dishName(opt, locale)}</p>
                     </div>
                   </button>
                 );
@@ -1749,7 +1753,7 @@ function RunningTotal({ perGuestCents, totalCents, guestCount, t }: {
         // Same row as the music toggle, which is 52px wide at right: 18.
         position: 'fixed', bottom: 'calc(84px + env(safe-area-inset-bottom))', right: 82, zIndex: 61,
         padding: '9px 14px', borderRadius: 14,
-        background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(12px)',
+        background: 'rgba(var(--lx-k, 0,0,0), 0.72)', backdropFilter: 'blur(12px)',
         border: '1px solid rgba(var(--rg-accent-rgb),0.45)',
         boxShadow: '0 6px 22px rgba(0,0,0,0.45)',
         display: 'flex', alignItems: 'center', gap: 14,
@@ -1757,7 +1761,7 @@ function RunningTotal({ perGuestCents, totalCents, guestCount, t }: {
       }}
     >
       <div style={{ minWidth: 0 }}>
-        <p style={{ margin: 0, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>
+        <p style={{ margin: 0, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
           {t('price_per_guest')}
         </p>
         <p style={{ margin: '1px 0 0', fontSize: 15, fontWeight: 800, color: 'var(--rg-accent)', whiteSpace: 'nowrap' }}>
@@ -1768,12 +1772,12 @@ function RunningTotal({ perGuestCents, totalCents, guestCount, t }: {
           with none entered it would just repeat the per-guest figure. */}
       {guestCount > 0 && (
         <>
-          <span style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.14)' }} />
+          <span style={{ width: 1, alignSelf: 'stretch', background: 'rgba(var(--lx-w, 255,255,255), 0.14)' }} />
           <div style={{ minWidth: 0 }}>
-            <p style={{ margin: 0, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>
+            <p style={{ margin: 0, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
               {t('total')} · {guestCount}
             </p>
-            <p style={{ margin: '1px 0 0', fontSize: 15, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap' }}>
+            <p style={{ margin: '1px 0 0', fontSize: 15, fontWeight: 800, color: 'var(--lx-fff, #fff)', whiteSpace: 'nowrap' }}>
               {formatSum(totalCents)}
             </p>
           </div>
@@ -1799,7 +1803,7 @@ function TabletMusicToggle() {
         position: 'fixed', bottom: 'calc(84px + env(safe-area-inset-bottom))', right: 18, zIndex: 61,
         width: 52, height: 52, borderRadius: '50%',
         background: 'var(--rg-accent)', color: '#1a1a1a',
-        border: '2px solid rgba(255,255,255,0.85)', cursor: 'pointer',
+        border: '2px solid rgba(var(--lx-w, 255,255,255), 0.85)', cursor: 'pointer',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
       }}
@@ -1857,7 +1861,8 @@ export const TabletMenuPage = () => {
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   // The paid Extra currently choosing which included dish it should replace.
   const [replacingExtra, setReplacingExtra] = useState<MenuItem | null>(null);
-  const [welcomeShown, setWelcomeShown] = useState(isTabletWelcomeShown());
+  // The section's staff are mid-booking here: no greeting in the way.
+  const [welcomeShown, setWelcomeShown] = useState(() => isTabletWelcomeShown() || useAuthStore.getState().role === 'SUPERVISOR');
 
   // ── Which evening this is ────────────────────────────────────────────────
   // Small Banquets serves two from one tablet; every other kiosk has one and
@@ -1865,6 +1870,7 @@ export const TabletMenuPage = () => {
   // session this kiosk no longer offers — the module can be withdrawn between
   // one booking and the next.
   const role = useAuthStore((s) => s.role);
+  const floorLocked = useTabletStore((s) => s.floorLocked);
   const sessions = kioskSessionsFor(role, { moduleCatering });
   const asksSession = kioskAsksSession(sessions);
   const session = resolveKioskSession(sessionKind, sessions);
@@ -1933,6 +1939,10 @@ export const TabletMenuPage = () => {
   };
 
   const selectedTableCategory = tableCategories?.find((tc) => tc.id === selectedTableCategoryId);
+
+  const bookingSteps = role === 'SUPERVISOR' && session === 'banquet' ? (
+    <KioskBookingSteps stage={4} locale={locale} onClose={() => { reset(); navigate('/'); }} />
+  ) : null;
 
   // Dishes already included in the chosen table package (courses + included dishes)
   // shouldn't be offered again as paid "Additional" items.
@@ -2022,7 +2032,7 @@ export const TabletMenuPage = () => {
               boxShadow: '0 20px 60px rgba(0,0,0,0.5), 0 0 80px rgba(var(--rg-accent-rgb),0.12)',
               padding: '32px 28px',
               textAlign: 'center',
-              color: '#fff',
+              color: 'var(--lx-fff, #fff)',
             }}
           >
             {/* Language switcher */}
@@ -2036,9 +2046,9 @@ export const TabletMenuPage = () => {
                     padding: '5px 12px',
                     borderRadius: 8,
                     border: '1px solid',
-                    borderColor: locale === loc ? 'rgba(var(--rg-accent-rgb),0.6)' : 'rgba(255,255,255,0.15)',
-                    background: locale === loc ? 'rgba(var(--rg-accent-rgb),0.18)' : 'rgba(255,255,255,0.04)',
-                    color: locale === loc ? 'var(--rg-accent)' : 'rgba(255,255,255,0.7)',
+                    borderColor: locale === loc ? 'rgba(var(--rg-accent-rgb),0.6)' : 'rgba(var(--lx-w, 255,255,255), 0.15)',
+                    background: locale === loc ? 'rgba(var(--rg-accent-rgb),0.18)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+                    color: locale === loc ? 'var(--rg-accent)' : 'rgba(var(--lx-w, 255,255,255), 0.7)',
                     fontWeight: locale === loc ? 700 : 500,
                     fontSize: 11,
                     letterSpacing: '0.06em',
@@ -2070,13 +2080,13 @@ export const TabletMenuPage = () => {
               {t('welcome_title')}
             </h2>
             <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'rgba(255,255,255,0.82)' }}>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'rgba(var(--lx-w, 255,255,255), calc(0.82 + var(--lx-boost, 0)))' }}>
                 {t('welcome_intro')}
               </p>
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'rgba(255,255,255,0.82)' }}>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'rgba(var(--lx-w, 255,255,255), calc(0.82 + var(--lx-boost, 0)))' }}>
                 {t('welcome_help')}
               </p>
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, fontWeight: 600, color: 'rgba(255,255,255,0.92)' }}>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, fontWeight: 600, color: 'rgba(var(--lx-w, 255,255,255), calc(0.92 + var(--lx-boost, 0)))' }}>
                 {t('welcome_bon_appetit')}
               </p>
             </div>
@@ -2129,7 +2139,8 @@ export const TabletMenuPage = () => {
               // question — so Back returns to it rather than dropping the
               // guest out of the kiosk altogether. Everywhere else there is no
               // earlier step, so it leaves as it always has.
-              if (asksSession) { setSessionKind(null); return; }
+              // A booking already on the book has answered that question.
+              if (asksSession && !floorLocked) { setSessionKind(null); return; }
               reset();
               navigate('/');
             }}
@@ -2137,6 +2148,7 @@ export const TabletMenuPage = () => {
             locale={locale}
             setLocale={setLocale}
             t={t}
+            steps={role === 'SUPERVISOR' && session === 'banquet' ? <KioskBookingSteps stage={4} locale={locale} compact /> : undefined}
           />
         )}
 
@@ -2173,10 +2185,12 @@ export const TabletMenuPage = () => {
       )}
 
       <div ref={revealRef} className="relative mx-auto max-w-7xl space-y-4 sm:space-y-6">
+        {/* While the package chooser is up, it carries the stages itself. */}
+        {selectedTableCategoryId ? bookingSteps : null}
 
         {/* ── Header ── */}
         <header className="tablet-fade-in overflow-hidden rounded-2xl sm:rounded-[28px] px-4 sm:px-8 py-4 sm:py-5 shadow-2xl"
-          style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(16px)' }}>
+          style={{ background: 'rgba(var(--lx-k, 0,0,0), 0.35)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)', backdropFilter: 'blur(16px)' }}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               {restaurantLogoUrl && (
@@ -2203,11 +2217,13 @@ export const TabletMenuPage = () => {
                   draft. A reload keeps it (that is the whole point of persisting
                   it); a draft that outlived the guest who made it would greet the
                   next one with somebody else's order. */}
-              <button type="button" onClick={() => { reset(); navigate('/'); }}
-                className="inline-flex items-center gap-2 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
-                style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(255,255,255,0.15)' }}>
-                ← {t('events')}
-              </button>
+              {!(role === 'SUPERVISOR' && selectedTableCategoryId) && (
+                <button type="button" onClick={() => { reset(); navigate('/'); }}
+                  className="inline-flex items-center gap-2 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
+                  style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.08)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.8 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.15)' }}>
+                  ← {t('events')}
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -2220,7 +2236,7 @@ export const TabletMenuPage = () => {
 
             <section className="rg-card p-4 sm:p-6 reveal">
               <p className="rg-heading">{t('room_table_settings')}</p>
-              <p className="mt-1 mb-5 text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>
+              <p className="mt-1 mb-5 text-sm" style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.5 + var(--lx-boost, 0)))' }}>
                 {t('choose_room_table_details')}
               </p>
               {/* The three answers everything below is built from. They used to be
@@ -2262,11 +2278,11 @@ export const TabletMenuPage = () => {
                     {halls.find((h) => h.id === selectedHallId)?.name}
                   </span>
                   <span className="inline-flex items-center rounded-full px-4 py-1.5 text-sm font-medium"
-                    style={{ background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.85)' }}>
+                    style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.1)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.85 + var(--lx-boost, 0)))' }}>
                     {selectedTableCategory ? tableCategoryLabel(selectedTableCategory, t('person')) : null}
                   </span>
                   <span className="inline-flex items-center rounded-full px-4 py-1.5 text-sm font-medium"
-                    style={{ background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.85)' }}>
+                    style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.1)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.85 + var(--lx-boost, 0)))' }}>
                     {guestCount} {t('guests')}
                   </span>
                 </div>
@@ -2289,10 +2305,10 @@ export const TabletMenuPage = () => {
                       onClick={() => setLightboxSrc(getPhotoUrl(url) ?? null)}
                       className="group relative shrink-0 overflow-hidden rounded-xl transition-all duration-300 hover:shadow-xl tablet-fade-up"
                       style={{ animationDelay: `${i * 60}ms`, width: 150, height: 104 }}>
-                      <img src={getPhotoUrl(url)} alt=""
+                      <img {...thumbProps(getPhotoUrl(url), 320)} alt=""
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.06]" />
                       <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/20">
-                        <svg className="h-8 w-8 text-white opacity-0 drop-shadow transition-opacity duration-200 group-hover:opacity-100"
+                        <svg className="h-8 w-8 text-[#fff] opacity-0 drop-shadow transition-opacity duration-200 group-hover:opacity-100"
                           fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
@@ -2375,9 +2391,9 @@ export const TabletMenuPage = () => {
             {surface.additionalDishes && (
             <section className="reveal" style={{
               position: 'relative', borderRadius: 24, padding: 'clamp(16px, 3vw, 26px)',
-              background: 'linear-gradient(165deg, rgba(var(--rg-accent-rgb),0.13) 0%, rgba(var(--rg-bg-rgb),0.35) 45%, rgba(255,255,255,0.03) 100%)',
+              background: 'linear-gradient(165deg, rgba(var(--rg-accent-rgb),0.13) 0%, rgba(var(--rg-bg-rgb),0.35) 45%, rgba(var(--lx-w, 255,255,255), 0.03) 100%)',
               border: '1px solid rgba(var(--rg-accent-rgb),0.32)',
-              boxShadow: '0 14px 44px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.07)',
+              boxShadow: '0 14px 44px rgba(0,0,0,0.30), inset 0 1px 0 rgba(var(--lx-w, 255,255,255), 0.07)',
             }}>
               {/* Soft gold glow accent in the corner */}
               <div aria-hidden style={{ position: 'absolute', top: -40, right: -40, width: 180, height: 180, borderRadius: '50%', pointerEvents: 'none',
@@ -2396,7 +2412,7 @@ export const TabletMenuPage = () => {
                     background: 'linear-gradient(90deg, var(--rg-accent-soft), var(--rg-accent))', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
                     {t('additional')}
                   </p>
-                  <p className="text-sm" style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.55)' }}>{t('browse_menu_items')}</p>
+                  <p className="text-sm" style={{ margin: '2px 0 0', color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))' }}>{t('browse_menu_items')}</p>
                 </div>
               </div>
               <div style={{ height: 1, marginBottom: 18, background: 'linear-gradient(90deg, rgba(var(--rg-accent-rgb),0.7) 0%, rgba(var(--rg-accent-rgb),0.08) 70%, transparent 100%)' }} />
@@ -2427,7 +2443,7 @@ export const TabletMenuPage = () => {
                   ))}
                 </div>
               ) : error ? (
-                <div className="rounded-2xl p-6 text-sm" style={{ background: 'rgba(220,38,38,0.15)', color: '#fca5a5' }}>{error}</div>
+                <div className="rounded-2xl p-6 text-sm" style={{ background: 'rgba(220,38,38,0.15)', color: 'var(--lx-fca5a5, #fca5a5)' }}>{error}</div>
               ) : sortedAndFiltered.length > 0 ? (
                 <div key={activeCategory ?? 'all'} className="tablet-fade-in"
                   style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(min(150px, 100%), 1fr))' }}>
@@ -2456,7 +2472,7 @@ export const TabletMenuPage = () => {
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center rounded-2xl py-14"
-                  style={{ border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.3)' }}>
+                  style={{ border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.3 + var(--lx-boost, 0)))' }}>
                   <svg className="mb-3 h-9 w-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                       d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -2477,8 +2493,8 @@ export const TabletMenuPage = () => {
           style={{
             position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 60,
             padding: '10px 12px calc(10px + env(safe-area-inset-bottom))',
-            background: 'rgba(8,18,12,0.85)', backdropFilter: 'blur(14px)',
-            borderTop: '1px solid rgba(255,255,255,0.1)',
+            background: 'rgba(var(--lx-b, 8,18,12), 0.85)', backdropFilter: 'blur(14px)',
+            borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)',
           }}>
           <div className="mx-auto max-w-7xl">
             {/* The hall and the head count are required to book, and the Summary
@@ -2490,7 +2506,7 @@ export const TabletMenuPage = () => {
               disabled={!!settingsMissing}
               className="w-full rounded-xl py-3 text-sm font-bold transition-all duration-200 active:scale-[0.99] disabled:cursor-not-allowed"
               style={settingsMissing
-                ? { background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.16)' }
+                ? { background: 'rgba(var(--lx-w, 255,255,255), 0.1)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.16)' }
                 : { background: 'var(--rg-accent)', color: 'var(--rg-bg)', boxShadow: '0 6px 20px rgba(var(--rg-accent-rgb),0.35)' }}>
               {settingsMissing ? t(settingsMissing) : `${t('view_summary')} →`}
             </button>

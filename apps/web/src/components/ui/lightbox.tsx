@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { thumbUrl } from '../../utils/photoUrl';
 
 interface LightboxProps {
   src: string;
@@ -7,14 +8,20 @@ interface LightboxProps {
   onClose: () => void;
   // Dish photos open much smaller so they don't dominate the tablet screen.
   compact?: boolean;
+  // A gallery: both or neither.
+  onPrev?: () => void;
+  onNext?: () => void;
 }
 
-export const Lightbox = ({ src, alt = '', onClose, compact = false }: LightboxProps) => {
+export const Lightbox = ({ src, alt = '', onClose, compact = false, onPrev, onNext }: LightboxProps) => {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowLeft') onPrev?.();
+      if (e.key === 'ArrowRight') onNext?.();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, onPrev, onNext]);
 
   return createPortal(
     <div
@@ -36,8 +43,17 @@ export const Lightbox = ({ src, alt = '', onClose, compact = false }: LightboxPr
           past the image's own resolution, so nothing looks stretched or blurry.
           `compact` still trims the height a touch so dish photos don't run edge to
           edge, but no longer caps the width at a small fixed size. */}
+      {onPrev && (
+        <button type="button" aria-label="Previous" onClick={(e) => { e.stopPropagation(); onPrev(); }}
+          className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20">‹</button>
+      )}
+      {onNext && (
+        <button type="button" aria-label="Next" onClick={(e) => { e.stopPropagation(); onNext(); }}
+          className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20">›</button>
+      )}
       <img
-        src={src}
+        src={thumbUrl(src, 1600) ?? src}
+        decoding="async"
         alt={alt}
         onClick={(e) => e.stopPropagation()}
         className="rounded-2xl object-contain shadow-2xl"

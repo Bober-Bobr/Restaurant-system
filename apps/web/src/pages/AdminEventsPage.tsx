@@ -856,7 +856,7 @@ export const AdminEventsPage = () => {
 
           {/* Create/Edit Menu — hand the entered details to the tablet flow to pick
               the menu. Reads "Create Menu" for a new event, "Edit Menu" when editing. */}
-          <div style={{ gridColumn: '1 / -1', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 16, display: 'flex' }}>
+          <div style={{ gridColumn: '1 / -1', borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)', paddingTop: 16, display: 'flex' }}>
             <Button
               type="button"
               variant="accent"
@@ -919,7 +919,7 @@ export const AdminEventsPage = () => {
             PRIVATE_PARTY: t('event_type_private_party'), CORPORATE: t('event_type_corporate')
           };
           const statusColors: Record<string, string> = {
-            DRAFT: '#94a3b8', CONFIRMED: '#4ade80', CANCELLED: '#fca5a5', COMPLETED: '#60a5fa', MENU_NOT_SELECTED: '#fbbf24',
+            DRAFT: 'var(--lx-94a3b8, #94a3b8)', CONFIRMED: 'var(--lx-4ade80, #4ade80)', CANCELLED: 'var(--lx-fca5a5, #fca5a5)', COMPLETED: 'var(--lx-60a5fa, #60a5fa)', MENU_NOT_SELECTED: 'var(--lx-fbbf24, #fbbf24)',
           };
           const dishTypes  = searchResult.selections?.length ?? 0;
           const totalPcs   = searchResult.selections?.reduce((s, sel) => s + sel.quantity, 0) ?? 0;
@@ -927,59 +927,59 @@ export const AdminEventsPage = () => {
           const searchBanquet = searchDining ? [] : banquetMenuOf(searchResult, menuItems, locale);
 
           return (
-            <div className="tablet-fade-up" style={{ background: 'rgba(var(--adm-bg-rgb),0.4)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 18 }}>
+            <div className="tablet-fade-up" style={{ background: 'rgba(var(--adm-bg-rgb),0.4)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)', borderRadius: 12, padding: 18 }}>
               <h4 className="adm-heading" style={{ margin: '0 0 14px' }}>{t('search_result')}</h4>
 
               <div className="form-grid-3" style={{ gap: '10px 24px' }}>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>ID</p>
-                  <p style={{ margin: '2px 0 0', fontFamily: 'monospace', color: 'rgba(226,232,240,0.7)' }}>#{searchResult.id}</p>
+                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>ID</p>
+                  <p style={{ margin: '2px 0 0', fontFamily: 'monospace', color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>#{searchResult.id}</p>
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('customer_name')}</p>
-                  <p style={{ margin: '2px 0 0', fontWeight: 600, color: '#e2e8f0' }}>{searchResult.customerName}</p>
+                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('customer_name')}</p>
+                  <p style={{ margin: '2px 0 0', fontWeight: 600, color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{searchResult.customerName}</p>
                   {searchResult.customerPhone && (
-                    <p style={{ margin: '1px 0 0', fontSize: '0.78rem', color: 'rgba(226,232,240,0.6)' }}>{searchResult.customerPhone}</p>
+                    <p style={{ margin: '1px 0 0', fontSize: '0.78rem', color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>{searchResult.customerPhone}</p>
                   )}
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('status')}</p>
+                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('status')}</p>
                   <p style={{ margin: '2px 0 0', fontWeight: 600, color: statusColors[searchResult.status] ?? '#475569' }}>{t(STATUS_LABEL_KEY[searchResult.status])}</p>
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('event_date_time')}</p>
+                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('event_date_time')}</p>
                   {searchResult.originalEventDate && new Date(searchResult.originalEventDate).getTime() !== d.getTime() && (
-                    <p style={{ margin: '2px 0 0', fontSize: '0.72rem', color: '#f87171', textDecoration: 'line-through' }}>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.72rem', color: 'var(--lx-f87171, #f87171)', textDecoration: 'line-through' }}>
                       {t('rescheduled_from')}: {new Date(searchResult.originalEventDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                     </p>
                   )}
-                  <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>{dateStr}</p>
-                  <p style={{ margin: '1px 0 0', fontSize: '0.78rem', color: 'rgba(226,232,240,0.6)' }}>{timeStr}</p>
+                  <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{dateStr}</p>
+                  <p style={{ margin: '1px 0 0', fontSize: '0.78rem', color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>{timeStr}</p>
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('event_type')}</p>
-                  <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>
+                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('event_type')}</p>
+                  <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>
                     {searchResult.eventType ? (eventTypeLabels[searchResult.eventType] ?? searchResult.eventType) : '—'}
                   </p>
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('guests')}</p>
-                  <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>{searchResult.guestCount}</p>
+                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('guests')}</p>
+                  <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{searchResult.guestCount}</p>
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('hall_optional')}</p>
-                  <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>{searchResult.hall?.name ?? '—'}</p>
+                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('hall_optional')}</p>
+                  <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{searchResult.hall?.name ?? '—'}</p>
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('table_category_optional')}</p>
-                  <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>{searchResult.tableCategory?.name ?? '—'}</p>
+                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('table_category_optional')}</p>
+                  <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{searchResult.tableCategory?.name ?? '—'}</p>
                   {searchResult.tableCategory && (
-                    <p style={{ margin: '1px 0 0', fontSize: '0.78rem', color: 'rgba(226,232,240,0.6)' }}>{formatSum(searchResult.tableCategory.ratePerPerson)} per person</p>
+                    <p style={{ margin: '1px 0 0', fontSize: '0.78rem', color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>{formatSum(searchResult.tableCategory.ratePerPerson)} per person</p>
                   )}
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('menu')}</p>
-                  <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>
+                  <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('menu')}</p>
+                  <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>
                     {/* Same three readings as the list's Menu column: selection
                         rows, a food-service order, or a kiosk-chosen banquet
                         menu on menuConfig (which writes no selection rows). */}
@@ -994,32 +994,32 @@ export const AdminEventsPage = () => {
                 </div>
                 {searchResult.eventType === 'BIRTHDAY' && searchResult.birthdayPersonName && (
                   <div>
-                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('birthday_person_name')}</p>
-                    <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>{searchResult.birthdayPersonName}</p>
+                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('birthday_person_name')}</p>
+                    <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{searchResult.birthdayPersonName}</p>
                   </div>
                 )}
                 {searchResult.eventType === 'WEDDING' && searchResult.brideName && (
                   <div>
-                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('bride_name')}</p>
-                    <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>{searchResult.brideName}</p>
+                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('bride_name')}</p>
+                    <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{searchResult.brideName}</p>
                   </div>
                 )}
                 {searchResult.eventType === 'WEDDING' && searchResult.groomName && (
                   <div>
-                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('groom_name')}</p>
-                    <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>{searchResult.groomName}</p>
+                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('groom_name')}</p>
+                    <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{searchResult.groomName}</p>
                   </div>
                 )}
                 {searchResult.eventType && !['BIRTHDAY', 'WEDDING'].includes(searchResult.eventType) && searchResult.honoreePersonName && (
                   <div>
-                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('honoree_person_name')}</p>
-                    <p style={{ margin: '2px 0 0', color: '#e2e8f0' }}>{searchResult.honoreePersonName}</p>
+                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('honoree_person_name')}</p>
+                    <p style={{ margin: '2px 0 0', color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{searchResult.honoreePersonName}</p>
                   </div>
                 )}
                 {searchResult.notes && (
                   <div style={{ gridColumn: '1 / -1' }}>
-                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(226,232,240,0.45)' }}>{t('notes')}</p>
-                    <p style={{ margin: '2px 0 0', fontSize: '0.85rem', color: 'rgba(226,232,240,0.7)' }}>{searchResult.notes}</p>
+                    <p style={{ margin: 0, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))' }}>{t('notes')}</p>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.85rem', color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{searchResult.notes}</p>
                   </div>
                 )}
               </div>
@@ -1069,16 +1069,16 @@ export const AdminEventsPage = () => {
       {/* Month filter for the events list */}
       {events && events.length > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'rgba(226,232,240,0.6)' }}>{t('event_date')}:</span>
+          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>{t('event_date')}:</span>
           <select
             value={monthFilter}
             onChange={(e) => setMonthFilter(e.target.value)}
             className="adm-input"
             style={{
               padding: '6px 12px', fontSize: 13, fontWeight: 600, borderRadius: 999, cursor: 'pointer',
-              background: monthFilter ? 'rgba(var(--adm-accent-rgb),0.15)' : 'rgba(255,255,255,0.04)',
-              color: monthFilter ? 'var(--adm-accent)' : 'rgba(226,232,240,0.7)',
-              border: `1px solid ${monthFilter ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(255,255,255,0.1)'}`,
+              background: monthFilter ? 'rgba(var(--adm-accent-rgb),0.15)' : 'rgba(var(--lx-w, 255,255,255), 0.04)',
+              color: monthFilter ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.7)',
+              border: `1px solid ${monthFilter ? 'rgba(var(--adm-accent-rgb),0.4)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
               colorScheme: 'dark', width: 'auto',
             }}
           >
@@ -1120,7 +1120,7 @@ export const AdminEventsPage = () => {
           style={{
             position: 'fixed', inset: 0, zIndex: 1000, display: 'flex',
             alignItems: 'center', justifyContent: 'center', padding: 16,
-            background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)',
+            background: 'rgba(var(--lx-k, 0,0,0), 0.6)', backdropFilter: 'blur(4px)',
           }}
         >
           <div

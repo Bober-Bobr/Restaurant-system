@@ -4,7 +4,7 @@ import { tableCategoryService } from '../services/tableCategory.service';
 import { menuService } from '../services/menu.service';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import type { MenuItem, TableCategory, TableEventType } from '../types/domain';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
@@ -116,7 +116,7 @@ function ServingsInput({ value, onChange, title }: { value: number; onChange: (n
       style={{
         width: 44, textAlign: 'center', padding: '2px 4px', borderRadius: 6,
         border: '1px solid rgba(var(--adm-accent-rgb),0.4)', background: 'rgba(var(--adm-bg-rgb),0.6)',
-        color: '#f8fafc', fontSize: 12, outline: 'none', MozAppearance: 'textfield',
+        color: 'var(--lx-f8fafc, #f8fafc)', fontSize: 12, outline: 'none', MozAppearance: 'textfield',
       }}
     />
   );
@@ -194,7 +194,7 @@ function FoodPackageSection({
         <div
           key={cat}
           style={{
-            border: '1px solid rgba(255,255,255,0.08)',
+            border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)',
             borderRadius: 10,
             overflow: 'hidden',
             background: 'rgba(var(--adm-bg-rgb),0.4)',
@@ -206,8 +206,8 @@ function FoodPackageSection({
               padding: '10px 14px',
               background: selectedCats.includes(cat) ? 'rgba(var(--adm-accent-rgb),0.12)' : 'transparent',
               cursor: 'pointer', fontWeight: 600, fontSize: 13,
-              color: selectedCats.includes(cat) ? 'var(--adm-accent)' : '#e2e8f0',
-              borderBottom: grouped[cat].length > 0 ? '1px solid rgba(255,255,255,0.06)' : 'none',
+              color: selectedCats.includes(cat) ? 'var(--adm-accent)' : 'var(--lx-e2e8f0, #e2e8f0)',
+              borderBottom: grouped[cat].length > 0 ? '1px solid rgba(var(--lx-w, 255,255,255), 0.06)' : 'none',
               transition: 'all 0.15s',
             }}
           >
@@ -218,7 +218,7 @@ function FoodPackageSection({
               style={{ accentColor: 'var(--adm-accent)' }}
             />
             {t(CATEGORY_LABEL_KEY[cat])}
-            <span style={{ marginLeft: 'auto', fontSize: 11, color: 'rgba(226,232,240,0.45)', fontWeight: 500 }}>
+            <span style={{ marginLeft: 'auto', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))', fontWeight: 500 }}>
               {grouped[cat].length} {grouped[cat].length === 1 ? 'dish' : 'dishes'}
             </span>
           </label>
@@ -233,9 +233,9 @@ function FoodPackageSection({
                     style={{
                       display: 'flex', alignItems: 'center', gap: 6,
                       padding: active ? '3px 6px 3px 12px' : '4px 12px', borderRadius: 999,
-                      border: `1px solid ${active ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(255,255,255,0.1)'}`,
+                      border: `1px solid ${active ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(var(--lx-w, 255,255,255), 0.1)'}`,
                       background: active ? 'rgba(var(--adm-accent-rgb),0.15)' : 'rgba(var(--adm-bg-rgb),0.5)',
-                      color: active ? 'var(--adm-accent)' : '#cbd5e1',
+                      color: active ? 'var(--adm-accent)' : 'var(--lx-cbd5e1, #cbd5e1)',
                       fontSize: 12, transition: 'all 0.15s',
                     }}
                   >
@@ -246,11 +246,11 @@ function FoodPackageSection({
                         onClick={() => setLightboxSrc(getPhotoUrl(item.photoUrl) ?? null)}
                         style={{
                           width: 24, height: 24, borderRadius: 6, padding: 0, flexShrink: 0,
-                          overflow: 'hidden', border: '1px solid rgba(255,255,255,0.15)',
+                          overflow: 'hidden', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.15)',
                           cursor: 'zoom-in', background: 'rgba(var(--adm-bg-rgb),0.5)',
                         }}
                       >
-                        <img src={getPhotoUrl(item.photoUrl)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        <img {...thumbProps(getPhotoUrl(item.photoUrl), 64)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                       </button>
                     )}
                     <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', userSelect: 'none' }}>
@@ -261,14 +261,14 @@ function FoodPackageSection({
                         onChange={() => toggleItem(item.id, cat)}
                       />
                       {item.name}
-                      <span style={{ color: 'rgba(226,232,240,0.4)' }}>{formatSum(item.priceCents)}</span>
+                      <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>{formatSum(item.priceCents)}</span>
                     </label>
                     {active && (
                       <span
                         title={t('servings_per_table')}
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 3, paddingLeft: 6, borderLeft: '1px solid rgba(var(--adm-accent-rgb),0.3)' }}
                       >
-                        <span style={{ color: 'rgba(226,232,240,0.55)' }}>×</span>
+                        <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>×</span>
                         <ServingsInput
                           title={t('servings_per_table')}
                           value={servingsById[item.id] ?? 1}
@@ -303,10 +303,10 @@ function PhotosField({ photoUrls, onChange }: { photoUrls: string[]; onChange: (
               <button
                 type="button"
                 onClick={() => setLightboxSrc(getPhotoUrl(url) ?? null)}
-                style={{ display: 'block', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', padding: 0, background: 'rgba(var(--adm-bg-rgb),0.5)' }}
+                style={{ display: 'block', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)', cursor: 'pointer', padding: 0, background: 'rgba(var(--adm-bg-rgb),0.5)' }}
               >
                 <img
-                  src={getPhotoUrl(url)}
+                  {...thumbProps(getPhotoUrl(url), 72)}
                   alt=""
                   style={{ width: 72, height: 60, objectFit: 'cover', display: 'block' }}
                 />
@@ -317,7 +317,7 @@ function PhotosField({ photoUrls, onChange }: { photoUrls: string[]; onChange: (
                 style={{
                   position: 'absolute', top: -6, right: -6,
                   width: 20, height: 20, borderRadius: '50%',
-                  background: '#dc2626', color: 'white', border: '1px solid rgba(255,255,255,0.2)',
+                  background: '#dc2626', color: 'white', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.2)',
                   cursor: 'pointer', fontSize: 12, fontWeight: 700, lineHeight: 1,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
@@ -332,9 +332,9 @@ function PhotosField({ photoUrls, onChange }: { photoUrls: string[]; onChange: (
             onClick={() => setAdding((v) => !v)}
             style={{
               width: 72, height: 60, borderRadius: 8,
-              border: `2px dashed ${adding ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(255,255,255,0.15)'}`,
+              border: `2px dashed ${adding ? 'rgba(var(--adm-accent-rgb),0.5)' : 'rgba(var(--lx-w, 255,255,255), 0.15)'}`,
               background: adding ? 'rgba(var(--adm-accent-rgb),0.08)' : 'rgba(var(--adm-bg-rgb),0.4)',
-              cursor: 'pointer', fontSize: 22, color: adding ? 'var(--adm-accent)' : 'rgba(226,232,240,0.45)',
+              cursor: 'pointer', fontSize: 22, color: adding ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.45)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               transition: 'all 0.15s',
             }}
@@ -344,7 +344,7 @@ function PhotosField({ photoUrls, onChange }: { photoUrls: string[]; onChange: (
           </button>
         </div>
         {adding && (
-          <div style={{ border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, padding: 10, background: 'rgba(var(--adm-bg-rgb),0.4)' }}>
+          <div style={{ border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)', borderRadius: 10, padding: 10, background: 'rgba(var(--adm-bg-rgb),0.4)' }}>
             <PhotoSelector
               category="table"
               selectedPhotoUrl={undefined}
@@ -708,7 +708,7 @@ export const AdminTableCategoriesPage = () => {
                             {(category.photos ?? []).slice(0, 4).map((url, i) => (
                               <img
                                 key={i}
-                                src={getPhotoUrl(url)}
+                                {...thumbProps(getPhotoUrl(url), 56)}
                                 alt=""
                                 style={{ width: 56, height: 44, objectFit: 'cover', borderRadius: 4 }}
                               />
@@ -718,8 +718,8 @@ export const AdminTableCategoriesPage = () => {
                                 width: 56, height: 44, borderRadius: 4,
                                 background: 'rgba(var(--adm-bg-rgb),0.6)', display: 'flex',
                                 alignItems: 'center', justifyContent: 'center',
-                                fontSize: 12, color: 'rgba(226,232,240,0.6)', fontWeight: 600,
-                                border: '1px solid rgba(255,255,255,0.08)',
+                                fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', fontWeight: 600,
+                                border: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)',
                               }}>
                                 +{(category.photos ?? []).length - 4}
                               </div>
@@ -727,22 +727,22 @@ export const AdminTableCategoriesPage = () => {
                           </div>
                         )}
                         <div>
-                          <strong style={{ color: '#f8fafc', fontSize: 15 }}>
+                          <strong style={{ color: 'var(--lx-f8fafc, #f8fafc)', fontSize: 15 }}>
                             {category.name}
                             {category.tableType === 'CHILDREN' && (
-                              <span className="adm-badge" style={{ marginLeft: 8, background: 'rgba(236,72,153,0.16)', color: '#f9a8d4', border: '1px solid rgba(236,72,153,0.35)' }}>
+                              <span className="adm-badge" style={{ marginLeft: 8, background: 'rgba(236,72,153,0.16)', color: 'var(--lx-f9a8d4, #f9a8d4)', border: '1px solid rgba(236,72,153,0.35)' }}>
                                 {t('table_type_children')}
                               </span>
                             )}
                           </strong>
-                          <p style={{ margin: '3px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.55)' }}>
+                          <p style={{ margin: '3px 0 0', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>
                             {t('rate')}: <span style={{ color: 'var(--adm-accent)', fontWeight: 600 }}>{formatSum(category.ratePerPerson)}</span>
-                            {!category.isActive && <span style={{ color: '#fca5a5' }}> • {t('inactive')}</span>}
+                            {!category.isActive && <span style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}> • {t('inactive')}</span>}
                           </p>
                           {parseCats(category.includedCategories).length > 0 && (
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
                               {parseCats(category.includedCategories).map((cat) => (
-                                <span key={cat} className="adm-badge" style={{ background: 'rgba(59,130,246,0.15)', color: '#93c5fd', border: '1px solid rgba(59,130,246,0.3)' }}>
+                                <span key={cat} className="adm-badge" style={{ background: 'rgba(59,130,246,0.15)', color: 'var(--lx-93c5fd, #93c5fd)', border: '1px solid rgba(59,130,246,0.3)' }}>
                                   {t(CATEGORY_LABEL_KEY[cat])}
                                 </span>
                               ))}
@@ -751,15 +751,15 @@ export const AdminTableCategoriesPage = () => {
                           {(category.packageItems ?? []).length > 0 && (
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
                               {(category.packageItems ?? []).map((pi) => (
-                                <span key={pi.id} className="adm-badge" style={{ background: 'rgba(34,197,94,0.15)', color: '#86efac', border: '1px solid rgba(34,197,94,0.3)' }}>
+                                <span key={pi.id} className="adm-badge" style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--lx-86efac, #86efac)', border: '1px solid rgba(34,197,94,0.3)' }}>
                                   {pi.menuItem.name}
-                                  <span style={{ marginLeft: 4, color: 'rgba(134,239,172,0.7)', fontWeight: 700 }}>× {pi.servings ?? 1}</span>
+                                  <span style={{ marginLeft: 4, color: 'rgba(var(--lx-g, 134,239,172), calc(0.7 + var(--lx-boost, 0)))', fontWeight: 700 }}>× {pi.servings ?? 1}</span>
                                 </span>
                               ))}
                             </div>
                           )}
                           {category.description && (
-                            <p style={{ margin: '6px 0 0', fontSize: 12, color: 'rgba(226,232,240,0.5)' }}>{category.description}</p>
+                            <p style={{ margin: '6px 0 0', fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{category.description}</p>
                           )}
                         </div>
                       </div>

@@ -5,7 +5,7 @@ import { tableCategoryService } from '../services/tableCategory.service';
 import { restaurantService } from '../services/restaurant.service';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbProps } from '../utils/photoUrl';
 import { formatSum } from '../utils/currency';
 import type { MenuItem, TableCategory } from '../types/domain';
 import { AutosaveStatus } from '../components/ui/AutosaveStatus';
@@ -58,8 +58,8 @@ const Arrow = ({ dir }: { dir: 'up' | 'down' }) => (
 
 const iconBtn = (disabled: boolean): React.CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  width: 28, height: 28, borderRadius: 7, color: '#fff',
-  background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)',
+  width: 28, height: 28, borderRadius: 7, color: 'var(--lx-fff, #fff)',
+  background: 'rgba(var(--lx-w, 255,255,255), 0.08)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)',
   cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.3 : 1,
 });
 
@@ -141,7 +141,7 @@ function MenuArrangementSection({ t }: { t: (k: Parameters<typeof translate>[0])
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 14 }}>
         <div>
           <h2 className="adm-heading" style={{ margin: 0 }}>{t('arrangement_categories')}</h2>
-          <p style={{ margin: '6px 0 0', color: 'rgba(255,255,255,0.55)', fontSize: 13, maxWidth: 520, lineHeight: 1.5 }}>
+          <p style={{ margin: '6px 0 0', color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, maxWidth: 520, lineHeight: 1.5 }}>
             {t('arrangement_help')}
           </p>
         </div>
@@ -150,9 +150,9 @@ function MenuArrangementSection({ t }: { t: (k: Parameters<typeof translate>[0])
         <AutosaveStatus state={autosave.state} onRetry={autosave.retry} t={t} />
       </div>
 
-      {menuQuery.isLoading && <p style={{ color: 'rgba(255,255,255,0.45)' }}>{t('loading_menu')}</p>}
+      {menuQuery.isLoading && <p style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))' }}>{t('loading_menu')}</p>}
       {groups.length === 0 && !menuQuery.isLoading && (
-        <p style={{ color: 'rgba(255,255,255,0.45)' }}>{t('no_dishes')}</p>
+        <p style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))' }}>{t('no_dishes')}</p>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -160,7 +160,7 @@ function MenuArrangementSection({ t }: { t: (k: Parameters<typeof translate>[0])
           <div
             key={grp.cat}
             className="adm-card"
-            style={{ padding: 0, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.12)' }}
+            style={{ padding: 0, overflow: 'hidden', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.12)' }}
             onDragOver={(e) => { if (dragCat.current !== null) e.preventDefault(); }}
             onDrop={() => { if (dragCat.current !== null) { reorderCats(dragCat.current, ci); dragCat.current = null; } }}
           >
@@ -168,13 +168,13 @@ function MenuArrangementSection({ t }: { t: (k: Parameters<typeof translate>[0])
               draggable
               onDragStart={() => { dragCat.current = ci; }}
               onDragEnd={() => { dragCat.current = null; }}
-              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', background: 'rgba(255,255,255,0.06)', borderBottom: '1px solid rgba(255,255,255,0.1)', cursor: 'grab' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', background: 'rgba(var(--lx-w, 255,255,255), 0.06)', borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)', cursor: 'grab' }}
             >
               <DragHandle />
-              <span style={{ fontSize: 14, fontWeight: 800, color: '#fff', flex: 1 }}>
+              <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--lx-fff, #fff)', flex: 1 }}>
                 {t(CATEGORY_LABEL_KEY[grp.cat])}
               </span>
-              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>{grp.dishes.length}</span>
+              <span style={{ fontSize: 11, color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))' }}>{grp.dishes.length}</span>
               <div style={{ display: 'flex', gap: 4 }}>
                 <button type="button" disabled={ci === 0} onClick={() => reorderCats(ci, ci - 1)} style={iconBtn(ci === 0)}><Arrow dir="up" /></button>
                 <button type="button" disabled={ci === groups.length - 1} onClick={() => reorderCats(ci, ci + 1)} style={iconBtn(ci === groups.length - 1)}><Arrow dir="down" /></button>
@@ -198,15 +198,15 @@ function MenuArrangementSection({ t }: { t: (k: Parameters<typeof translate>[0])
                         dragDish.current = null;
                       }
                     }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', cursor: 'grab' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px', borderRadius: 10, background: 'rgba(var(--lx-w, 255,255,255), 0.04)', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)', cursor: 'grab' }}
                   >
                     <DragHandle />
                     {src
-                      ? <img src={src} alt="" style={{ width: 38, height: 38, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
-                      : <div style={{ width: 38, height: 38, borderRadius: 8, background: 'rgba(255,255,255,0.08)', flexShrink: 0 }} />}
-                    <span style={{ flex: 1, fontSize: 13, color: '#fff', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{dish.name}</span>
+                      ? <img {...thumbProps(src, 38)} alt="" style={{ width: 38, height: 38, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
+                      : <div style={{ width: 38, height: 38, borderRadius: 8, background: 'rgba(var(--lx-w, 255,255,255), 0.08)', flexShrink: 0 }} />}
+                    <span style={{ flex: 1, fontSize: 13, color: 'var(--lx-fff, #fff)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{dish.name}</span>
                     {dish.isBestseller && (
-                      <span style={{ fontSize: 10, fontWeight: 700, color: '#000', background: '#fff', borderRadius: 999, padding: '2px 7px', flexShrink: 0 }}>★ {t('bestseller')}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--lx-chip-ink, #000)', background: 'var(--lx-chip, #fff)', borderRadius: 999, padding: '2px 7px', flexShrink: 0 }}>★ {t('bestseller')}</span>
                     )}
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button type="button" disabled={di === 0} onClick={() => reorderDishes(ci, di, di - 1)} style={iconBtn(di === 0)}><Arrow dir="up" /></button>
@@ -273,7 +273,7 @@ function TableCategoryArrangementSection({ t }: { t: (k: Parameters<typeof trans
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 14 }}>
         <div>
           <h2 className="adm-heading" style={{ margin: 0 }}>{t('table_categories')}</h2>
-          <p style={{ margin: '6px 0 0', color: 'rgba(255,255,255,0.55)', fontSize: 13, maxWidth: 520, lineHeight: 1.5 }}>
+          <p style={{ margin: '6px 0 0', color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, maxWidth: 520, lineHeight: 1.5 }}>
             {t('arrangement_tc_help')}
           </p>
         </div>
@@ -282,9 +282,9 @@ function TableCategoryArrangementSection({ t }: { t: (k: Parameters<typeof trans
         <AutosaveStatus state={autosave.state} onRetry={autosave.retry} t={t} />
       </div>
 
-      {tcQuery.isLoading && <p style={{ color: 'rgba(255,255,255,0.45)' }}>{t('loading_table_categories')}</p>}
+      {tcQuery.isLoading && <p style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))' }}>{t('loading_table_categories')}</p>}
       {!tcQuery.isLoading && items.length === 0 && (
-        <p style={{ color: 'rgba(255,255,255,0.45)' }}>{t('no_table_categories_yet')}</p>
+        <p style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))' }}>{t('no_table_categories_yet')}</p>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -299,17 +299,17 @@ function TableCategoryArrangementSection({ t }: { t: (k: Parameters<typeof trans
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => { if (dragIdx.current !== null) { reorder(dragIdx.current, idx); dragIdx.current = null; } }}
               className="adm-card"
-              style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'grab', border: '1px solid rgba(255,255,255,0.1)' }}
+              style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'grab', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.1)' }}
             >
               <DragHandle />
               {src
-                ? <img src={src} alt="" style={{ width: 44, height: 44, borderRadius: 9, objectFit: 'cover', flexShrink: 0 }} />
-                : <div style={{ width: 44, height: 44, borderRadius: 9, background: 'rgba(255,255,255,0.08)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5"><rect x="3" y="4" width="18" height="14" rx="2" /><line x1="8" y1="20" x2="16" y2="20" /><line x1="12" y1="18" x2="12" y2="20" /></svg>
+                ? <img {...thumbProps(src, 44)} alt="" style={{ width: 44, height: 44, borderRadius: 9, objectFit: 'cover', flexShrink: 0 }} />
+                : <div style={{ width: 44, height: 44, borderRadius: 9, background: 'rgba(var(--lx-w, 255,255,255), 0.08)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(var(--lx-w, 255,255,255), 0.3)" strokeWidth="1.5"><rect x="3" y="4" width="18" height="14" rx="2" /><line x1="8" y1="20" x2="16" y2="20" /><line x1="12" y1="18" x2="12" y2="20" /></svg>
                   </div>}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#f8fafc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tc.name}</p>
-                <p style={{ margin: '2px 0 0', fontSize: 12, color: tc.isActive ? '#4ade80' : 'rgba(226,232,240,0.4)' }}>
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tc.name}</p>
+                <p style={{ margin: '2px 0 0', fontSize: 12, color: tc.isActive ? 'var(--lx-4ade80, #4ade80)' : 'rgba(var(--lx-s, 226,232,240), 0.4)' }}>
                   {tc.isActive ? t('active') : t('inactive')}
                 </p>
               </div>
@@ -339,13 +339,13 @@ export const AdminArrangementAdminPage = () => {
     <main className="tablet-fade-in" style={{ maxWidth: 900, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: 36 }}>
       <div>
         <h1 className="adm-title" style={{ margin: 0 }}>{t('arrangement')}</h1>
-        <p style={{ margin: '8px 0 0', color: 'rgba(255,255,255,0.55)', fontSize: 13, lineHeight: 1.5 }}>
+        <p style={{ margin: '8px 0 0', color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, lineHeight: 1.5 }}>
           {t('arrangement_admin_help')}
         </p>
       </div>
 
       <MenuArrangementSection t={t} />
-      <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.08)', margin: 0 }} />
+      <hr style={{ border: 'none', borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)', margin: 0 }} />
       <TableCategoryArrangementSection t={t} />
     </main>
   );

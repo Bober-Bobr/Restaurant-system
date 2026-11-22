@@ -85,8 +85,8 @@ export function ActivityCalendar({
 
   const shade = (value: number): string => {
     const step = level(value);
-    if (step === 0) return 'rgba(255,255,255,0.07)';
-    return `color-mix(in srgb, ${accent} ${step * 25}%, rgba(255,255,255,0.07))`;
+    if (step === 0) return 'rgba(var(--lx-w, 255,255,255), 0.07)';
+    return `color-mix(in srgb, ${accent} ${step * 25}%, rgba(var(--lx-w, 255,255,255), 0.07))`;
   };
 
   // Month and weekday names come from Intl rather than a hand-kept table: the
@@ -109,7 +109,7 @@ export function ActivityCalendar({
         {/* Weekday gutter: Mon / Wed / Fri, as the original does. */}
         <div style={{ display: 'grid', gridTemplateRows: 'repeat(7, 1fr)', gap: 3, paddingTop: 16, flexShrink: 0 }}>
           {[0, 1, 2, 3, 4, 5, 6].map((row) => (
-            <span key={row} style={{ fontSize: 9, lineHeight: '11px', color: 'rgba(255,255,255,0.42)', height: 11 }}>
+            <span key={row} style={{ fontSize: 9, lineHeight: '11px', color: 'rgba(var(--lx-w, 255,255,255), calc(0.42 + var(--lx-boost, 0)))', height: 11 }}>
               {row === 0 || row === 2 || row === 4 ? weekdays[row] : ''}
             </span>
           ))}
@@ -121,7 +121,7 @@ export function ActivityCalendar({
             const tick = monthTicks.find((t) => t.column === columnIndex);
             return (
               <div key={columnIndex} style={{ display: 'grid', gridTemplateRows: 'auto repeat(7, 11px)', gap: 3 }}>
-                <span style={{ fontSize: 9, height: 13, color: 'rgba(255,255,255,0.45)', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 9, height: 13, color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))', whiteSpace: 'nowrap' }}>
                   {tick ? months[tick.month] : ''}
                 </span>
                 {column.map((cell) => {
@@ -148,12 +148,12 @@ export function ActivityCalendar({
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end', fontSize: 10, color: 'rgba(255,255,255,0.45)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end', fontSize: 10, color: 'rgba(var(--lx-w, 255,255,255), calc(0.45 + var(--lx-boost, 0)))' }}>
         <span>{lessLabel}</span>
         {[0, 1, 2, 3, 4].map((step) => (
           <span key={step} style={{
             width: 11, height: 11, borderRadius: 2,
-            background: step === 0 ? 'rgba(255,255,255,0.07)' : `color-mix(in srgb, ${accent} ${step * 25}%, rgba(255,255,255,0.07))`,
+            background: step === 0 ? 'rgba(var(--lx-w, 255,255,255), 0.07)' : `color-mix(in srgb, ${accent} ${step * 25}%, rgba(var(--lx-w, 255,255,255), 0.07))`,
           }} />
         ))}
         <span>{moreLabel}</span>

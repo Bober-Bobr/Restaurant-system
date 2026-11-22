@@ -22,7 +22,12 @@ export const DEFAULT_TABLET_THEME: TabletTheme = { accent: '#d8b45f', bg: '#0b11
  * before the restaurant's data has loaded — the same rule the banquet pair
  * above follows, and `palette.test.ts` holds both.
  */
-export const SMALL_BANQUET_TABLET_THEME: TabletTheme = { accent: '#4fd1a5', bg: '#0a1512' };
+export const SMALL_BANQUET_TABLET_THEME: TabletTheme & { accentSoft: string; bgDark: string } = {
+  accent: '#047857', bg: '#ffffff',
+  // On a white ground the derived steps go wrong: "darker bg" is grey and
+  // "lighter accent" is too pale to read, so this palette names both.
+  accentSoft: '#047857', bgDark: '#ecfdf5',
+};
 
 const HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
@@ -73,17 +78,17 @@ function shade(hex: string, amt: number): { r: number; g: number; b: number } {
 export function kioskTheme(
   role: string | null | undefined,
   saved?: { accent?: string | null; bg?: string | null } | null,
-): { accent?: string | null; bg?: string | null } {
+): { accent?: string | null; bg?: string | null; accentSoft?: string; bgDark?: string } {
   return role === 'SUPERVISOR' ? SMALL_BANQUET_TABLET_THEME : (saved ?? {});
 }
 
-export function tabletThemeVars(theme?: { accent?: string | null; bg?: string | null } | null): Record<string, string> {
+export function tabletThemeVars(theme?: { accent?: string | null; bg?: string | null; accentSoft?: string; bgDark?: string } | null): Record<string, string> {
   const accent = normalizeHex(theme?.accent) ?? DEFAULT_TABLET_THEME.accent;
   const bg = normalizeHex(theme?.bg) ?? DEFAULT_TABLET_THEME.bg;
 
-  const accentSoft = shade(accent, 0.35);   // lighter accent (was #d9b84a / #f7e6a8)
+  const accentSoft = theme?.accentSoft ? toRgb(theme.accentSoft) : shade(accent, 0.35);   // lighter accent (was #d9b84a / #f7e6a8)
   const accentDeep = shade(accent, -0.28);   // darker accent — the foot of the gold gradients
-  const bgDark = shade(bg, -0.4);            // darker bg for gradients (was #0f2114 / 15,33,20)
+  const bgDark = theme?.bgDark ? toRgb(theme.bgDark) : shade(bg, -0.4);            // darker bg for gradients (was #0f2114 / 15,33,20)
 
   return {
     '--rg-accent': accent,

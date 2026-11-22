@@ -86,7 +86,7 @@ export function MusicPlayer({ src, accent, bottomOffset = 18 }: { src: string; a
         style={{
           position: 'fixed', bottom: bottomOffset, right: 18, zIndex: 60,
           width: 50, height: 50, borderRadius: '50%',
-          background: accent, color: '#1a1a1a', border: '2px solid rgba(255,255,255,0.85)',
+          background: accent, color: '#1a1a1a', border: '2px solid rgba(var(--lx-w, 255,255,255), 0.85)',
           cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
           boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
           transition: 'bottom .28s cubic-bezier(.22, 1, .36, 1)',
