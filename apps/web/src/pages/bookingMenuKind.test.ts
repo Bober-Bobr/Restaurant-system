@@ -134,9 +134,10 @@ describe('the wizard asks FIRST, and the answer is optional', () => {
     expect(wiz).toMatch(/draft\.stage === 4 && kind === 'dining' && draft\.created/);
   });
 
-  it('"decide later" goes straight back to the map, saying what it saved', () => {
+  it('"decide later" ends on the summary, and Done goes back to the map saying what it saved', () => {
     const created = wiz.slice(wiz.indexOf('const onCreated = '), wiz.indexOf('const placeOrder = async'));
-    expect(created).toMatch(/leave\(t\('bw_saved_no_menu'/);
+    expect(created).toContain('setDraft({ ...draft, stage: 5, created })');
+    expect(wiz).toMatch(/onDone=\{\(\) => leave\(t\('bw_saved_no_menu'/);
   });
 
   it('leaving the basket does not undo the booking', () => {
@@ -292,7 +293,8 @@ describe('taking a booking is what the section is for', () => {
     // Before the layout's route opens, i.e. not one of its children.
     expect(book).toBeLessThan(layout);
     // It wears the section's look itself, on every stage, and has its own way out.
-    expect((wiz.match(/className="adm-bg svr-theme bw-root"/g) ?? []).length).toBe(3);
+    // Four renderings: stages 1-2, the plan, the basket and the summary.
+    expect((wiz.match(/className="adm-bg svr-theme bw-root"/g) ?? []).length).toBe(4);
     expect(wiz).toContain('className="adm-btn-ghost bw-close" onClick={onClose}');
     const raw = readFileSync(join(WEB, 'pages/FloorMapPage.tsx'), 'utf8');
     const flowRule = raw.slice(raw.indexOf('.fm-page.is-flow {'), raw.indexOf('}', raw.indexOf('.fm-page.is-flow {')));

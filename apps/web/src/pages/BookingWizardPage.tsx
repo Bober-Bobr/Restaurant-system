@@ -12,6 +12,8 @@ import { dayKey } from '../utils/floorBooking';
 import { translate, type Locale } from '../utils/translate';
 import { FloorMapPage, type MenuKind } from './FloorMapPage';
 import { SmallBanquetOrderSheet, type OrderDraft } from './SmallBanquetOrderSheet';
+import { BookingSummaryStage } from './BookingSummaryStage';
+import { entertainmentFor, serviceChargeCents, SERVICE_CHARGE_PERCENT } from '../utils/diningCharges';
 
 /**
  * Taking a Small Banquets booking — a page of its own, in four stages.
@@ -20,8 +22,13 @@ import { SmallBanquetOrderSheet, type OrderDraft } from './SmallBanquetOrderShee
  *   2. Booking details — who, when, how many, which area
  *   3. Tables — the floor map, FULL SCREEN: reserve, re-seat, move, add,
  *      delete and merge tables
- *   4. Menu — what the type chose: the kiosk's banquet planner, the
- *      service-order basket (a menu with a cart), or straight back to the map
+ *   4. Menu — what the type chose: the kiosk's banquet planner, or the
+ *      service-order basket (a menu with a cart)
+ *   5. Summary — everything chosen, with the total set large. A banquet's is
+ *      the kiosk's own Summary page; a service order's is BookingSummaryStage,
+ *      which adds the 15% service charge, asks for the REQUIRED show-and-music
+ *      tier and is where the order is actually placed; "decide later" skips
+ *      stage 4 and ends on a read-back of the saved booking.
  *
  * It used to be a panel beside the plan, with the type asked LAST among the
  * fields. Asking it first is the point of the reorder: the type decides what
@@ -88,11 +95,20 @@ type Draft = {
   replaceOrder?: boolean;
   /** Where leaving goes — the Events page when it was opened from there. */
   returnTo?: string | null;
+  /** The basket, carried from stage 4 to the summary, where it is placed. */
+  order?: OrderDraft | null;
+  /** The show-and-music rate per guest chosen on the summary, in tiyin. */
+  showRateCents?: number | null;
 };
 
 const DRAFT_KEY = 'vmenu-booking-wizard';
-/** A banquet has a fifth stage: the kiosk's Summary, after its menu. */
-const stagesOf = (kind: WizardKind): Stage[] => (kind === 'banquet' ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]);
+/**
+ * Every ending closes on a Summary (stage 5). "Decide later" has no menu
+ * stage, so its list is four long and the summary is shown as its fourth —
+ * the stage NUMBER on screen is the position in this list, not the id.
+ */
+const stagesOf = (kind: WizardKind): Stage[] => (kind === 'skip' ? [1, 2, 3, 5] : [1, 2, 3, 4, 5]);
+const positionOf = (stage: Stage, kind: WizardKind) => Math.max(1, stagesOf(kind).indexOf(stage) + 1);
 
 const freshDraft = (): Draft => ({
   stage: 1, kind: null, name: '', phone: '', day: dayKey(new Date()), time: '19:00', guests: '', hallId: '', created: null,
@@ -139,7 +155,7 @@ const stageTip = (stage: Stage, kind: WizardKind, t: TFn) =>
   stage === 1 ? t('bw_tip_type')
     : stage === 2 ? t('bw_tip_details')
     : stage === 3 ? t('bw_tip_tables')
-    : stage === 5 ? t('bw_tip_summary')
+    : stage === 5 ? (kind === 'dining' ? t('bw_tip_summary_dining') : kind === 'skip' ? t('bw_tip_summary_skip') : t('bw_tip_summary'))
     : kind === 'dining' ? t('bw_tip_menu_dining')
     : t('bw_tip_menu_banquet');
 
@@ -152,7 +168,7 @@ export const BookingStages = ({ stage, kind, t, onClose }: { stage: Stage; kind:
   <div className="bw-stages-wrap">
     <div className="bw-stages-top">
       <h1 className="adm-title bw-title">{t('bw_title')}</h1>
-      <span className="bw-step-of">{t('bw_step_of', { n: stage, total: stagesOf(kind).length })}</span>
+      <span className="bw-step-of">{t('bw_step_of', { n: positionOf(stage, kind), total: stagesOf(kind).length })}</span>
       {/* The page has no header, so this is the way out. */}
       {onClose && (
         <button type="button" className="adm-btn-ghost bw-close" onClick={onClose} aria-label={t('bw_close')}>
@@ -162,11 +178,11 @@ export const BookingStages = ({ stage, kind, t, onClose }: { stage: Stage; kind:
     </div>
     <ol className="bw-stages" aria-label={t('bw_stages')} lang={t('bw_lang')}
       style={{ gridTemplateColumns: `repeat(${stagesOf(kind).length}, minmax(0, 1fr))` }}>
-      {stagesOf(kind).map((n) => {
+      {stagesOf(kind).map((n, index) => {
         const state = n < stage ? 'is-done' : n === stage ? 'is-current' : 'is-next';
         return (
           <li key={n} className={`bw-stage ${state}`} aria-current={n === stage ? 'step' : undefined}>
-            <span className="bw-stage-num" aria-hidden="true">{n < stage ? '✓' : n}</span>
+            <span className="bw-stage-num" aria-hidden="true">{n < stage ? '✓' : index + 1}</span>
             <div className="bw-stage-text">
               <h3 className="bw-stage-name">{stageTitle(n, kind, t)}</h3>
               {n < stage && <span className="bw-stage-state">{t('bw_done')}</span>}
@@ -271,9 +287,9 @@ export const BookingWizardPage = () => {
       setDraft({ ...draft, stage: 4, created });
       return;
     }
-    // "Decide later": the booking is in the book, its menu outstanding — said
-    // plainly on the map, since nothing else there would say it.
-    leave(t('bw_saved_no_menu', { number: created.eventNumber }), created.hallId);
+    // "Decide later": the booking is in the book, its menu outstanding. The
+    // summary reads it back; Done says so plainly on the map.
+    setDraft({ ...draft, stage: 5, created });
   };
 
   /**
@@ -286,9 +302,12 @@ export const BookingWizardPage = () => {
    * reporting gap rather than a missing meal. The reverse would be a booking
    * that claims food nobody was ever asked to cook.
    */
-  const placeOrder = async (order: OrderDraft) => {
+  const placeOrder = async (order: OrderDraft, showRateCents: number) => {
     const created = draft.created;
     if (!created) return;
+    // The summary will not offer Confirm without a tier; this is the backstop.
+    const entertainment = entertainmentFor(showRateCents, created.guests);
+    if (!entertainment) return;
     const items = Object.entries(order.lines)
       .filter(([, quantity]) => quantity > 0)
       .map(([menuItemId, quantity]) => ({ menuItemId, quantity }));
@@ -311,6 +330,9 @@ export const BookingWizardPage = () => {
         unitPriceCents: line.unitPriceCents,
       }));
       const portions = lines.reduce((sum, line) => sum + line.quantity, 0);
+      // Priced from the SERVER's lines (what the order was actually placed
+      // at), so the charge cannot disagree with the dishes it is a charge on.
+      const dishesCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
       await eventService.update(created.eventNumber, {
         menuConfig: {
           sessionKind: 'dining',
@@ -320,7 +342,10 @@ export const BookingWizardPage = () => {
             comment: order.comment.trim() || undefined,
             lines,
             portions,
-            totalCents: lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0),
+            totalCents: dishesCents,
+            serviceChargePercent: SERVICE_CHARGE_PERCENT,
+            serviceChargeCents: serviceChargeCents(dishesCents),
+            entertainment,
           },
         } as never,
       });
@@ -338,11 +363,46 @@ export const BookingWizardPage = () => {
   // start again rather than show a dead stage.
   useEffect(() => {
     if (draft.stage === 4 && (kind !== 'dining' || !draft.created)) setDraft(freshDraft());
+    if (draft.stage === 5 && (!draft.created || (kind === 'dining' ? !draft.order : kind !== 'skip'))) setDraft(freshDraft());
     if (draft.stage >= 2 && kind === null) setDraft(freshDraft());
-  }, [draft.stage, kind, draft.created, setDraft]);
+  }, [draft.stage, kind, draft.created, draft.order, setDraft]);
 
   // The basket has its own Cancel; everywhere else the close button is the way out.
-  const stages = <BookingStages stage={draft.stage} kind={kind} t={t} onClose={draft.stage === 4 ? undefined : () => leave()} />;
+  // On a service order's summary the booking exists and its order does not
+  // yet, so leaving says so — the state "decide later" produces.
+  const closeStage = draft.stage === 5 && kind === 'dining' && draft.created
+    ? () => leave(t('bw_saved_order_later', { number: draft.created!.eventNumber }), draft.created!.hallId)
+    : () => leave();
+  const stages = <BookingStages stage={draft.stage} kind={kind} t={t} onClose={draft.stage === 4 ? undefined : closeStage} />;
+
+  // ── Stage 5: the summary — a service order's, or "decide later"'s ────────
+  if (draft.stage === 5 && draft.created && (kind === 'dining' || kind === 'skip')) {
+    const created = draft.created;
+    return (
+      <div className="adm-bg svr-theme bw-root">
+        <BookingSummaryStage
+          mode={kind}
+          eventNumber={created.eventNumber}
+          name={draft.name.trim()}
+          phone={draft.phone.trim()}
+          when={`${draft.day} ${draft.time || '19:00'}`}
+          guests={created.guests}
+          order={draft.order ?? null}
+          rateCents={draft.showRateCents ?? null}
+          onRate={(cents) => patch({ showRateCents: cents })}
+          steps={stages}
+          t={t}
+          locale={locale}
+          busy={busy}
+          error={orderError}
+          // Back to the basket with the dishes still in it.
+          onBack={() => { setOrderError(null); patch({ stage: 4, orderInitial: draft.order ?? draft.orderInitial ?? null }); }}
+          onConfirm={() => { if (draft.order && draft.showRateCents != null) void placeOrder(draft.order, draft.showRateCents); }}
+          onDone={() => leave(t('bw_saved_no_menu', { number: created.eventNumber }), created.hallId)}
+        />
+      </div>
+    );
+  }
 
   // ── Stage 4: the service-order basket ─────────────────────────────────────
   if (draft.stage === 4 && kind === 'dining' && draft.created) {
@@ -365,7 +425,10 @@ export const BookingWizardPage = () => {
         // Leaving does NOT undo the booking: the evening is in the book and
         // its menu is outstanding — the state "decide later" produces.
         onCancel={() => leave(t('bw_saved_order_later', { number: created.eventNumber }), created.hallId)}
-        onPlace={(order) => void placeOrder(order)}
+        // Not placed yet: the summary is where it is confirmed, once the
+        // show-and-music tier has been chosen.
+        placeLabel={t('bw_to_summary')}
+        onPlace={(order) => { setOrderError(null); patch({ stage: 5, order, orderInitial: order }); }}
       />
       </div>
     );

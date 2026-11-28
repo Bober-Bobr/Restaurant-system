@@ -72,6 +72,34 @@ const CASES: { name: string; event: Event }[] = [
     } as unknown as Event,
   },
   {
+    name: 'a service order with its service charge and show-and-music fee',
+    event: {
+      guestCount: 20, depositCents: 0, tableCategory: null, selections: [], payments: [],
+      menuConfig: { diningOrder: { totalCents: 1_000_000_00, serviceChargeCents: 150_000_00, entertainment: { ratePerPersonCents: 10_000_00, guests: 20, totalCents: 200_000_00 }, lines: [] } },
+    } as unknown as Event,
+  },
+  {
+    name: 'adjusted up and down',
+    event: {
+      guestCount: 10, depositCents: 0, tableCategory: { ratePerPerson: 100_000_00 }, selections: [], payments: [],
+      adjustments: [{ amountCents: 300_000_00 }, { amountCents: -50_000_00 }],
+    } as unknown as Event,
+  },
+  {
+    name: 'adjustments as BigInt straight from Prisma (API side only reads them as Number)',
+    event: {
+      guestCount: 10, depositCents: 0, tableCategory: { ratePerPerson: 100_000_00 }, selections: [], payments: [],
+      adjustments: [{ amountCents: 300_000_00 }],
+    } as unknown as Event,
+  },
+  {
+    name: 'an adjustment can never take the total below zero',
+    event: {
+      guestCount: 1, depositCents: 0, tableCategory: { ratePerPerson: 100 }, selections: [], payments: [],
+      adjustments: [{ amountCents: -1_000 }],
+    } as unknown as Event,
+  },
+  {
     name: 'nulls where the API hands back nulls',
     event: { guestCount: 5, depositCents: null, tableCategory: null, selections: [], payments: [] } as unknown as Event,
   },
@@ -123,5 +151,24 @@ describe('what an invoice is made of', () => {
       menuConfig: { firstCourseId: 'x' },
     } as unknown as Event;
     expect(web.invoiceTotalCents(event)).toBe(2_000_000_00);
+  });
+
+  it('a service order is owed its dishes, its 15% service charge and its show-and-music fee', () => {
+    const event = {
+      guestCount: 20, depositCents: 0, tableCategory: null, selections: [], payments: [],
+      menuConfig: { diningOrder: { totalCents: 1_000_000_00, serviceChargeCents: 150_000_00, entertainment: { ratePerPersonCents: 10_000_00, guests: 20, totalCents: 200_000_00 }, lines: [] } },
+    } as unknown as Event;
+    expect(web.invoiceTotalCents(event)).toBe(1_350_000_00);
+  });
+
+  it('an adjustment raises or lowers the total, and the base total is what it started from', () => {
+    const event = {
+      guestCount: 10, depositCents: 0, tableCategory: { ratePerPerson: 100_000_00 }, selections: [], payments: [],
+      adjustments: [{ amountCents: 300_000_00 }, { amountCents: -50_000_00 }],
+    } as unknown as Event;
+    expect(web.baseInvoiceTotalCents(event)).toBe(1_000_000_00);
+    expect(web.invoiceTotalCents(event)).toBe(1_250_000_00);
+    const asApi = { ...event, adjustments: [{ amountCents: 300_000_00n }, { amountCents: -50_000_00n }] } as unknown as api.InvoiceEvent;
+    expect(api.invoiceTotalCents(asApi)).toBe(1_250_000_00);
   });
 });

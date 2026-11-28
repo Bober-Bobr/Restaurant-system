@@ -4572,3 +4572,38 @@ No migration. **Adds a native dependency, `sharp`, to the API**: `deploy.sh`'s
   waiter's Small Banquets floor. Other products keep their colours.
 - Check after deploy: open a menu page and confirm in the Network tab that photos
   load with `?w=` as `image/webp`; walk one banquet booking through all five stages.
+
+## 99. Booking summary step, service-order charges, invoice total adjustments
+
+**Has a migration**: `20261128100000_event_adjustments` (new table `EventAdjustment`,
+cascades with its event). `deploy.sh` applies it. Nothing existing is rewritten.
+
+What changed:
+- The booking wizard now ends on a **Summary** step for a service order and for
+  "Decide later" (a banquet's summary is still the kiosk's Summary page, which
+  now shows its total large at the top). A service order is **placed on the
+  summary**, no longer from the basket.
+- Service orders: **15% service charge** on the dishes, added automatically, and a
+  **required show-and-music tier** (5 000 / 10 000 / 15 000 / 20 000 so'm per
+  guest). Both are stored on `menuConfig.diningOrder` (`serviceChargeCents`,
+  `entertainment`) and billed by the invoice. Orders placed before this have
+  neither and bill exactly as before.
+- Invoices (both sections): **"Change the total"**, up or down. An increase
+  needs a reason (the server refuses one without); a decrease may not go below
+  what has been paid. Each change records the total before and after, and the
+  history is on the invoice card and in the PDF. Changes cannot be edited or
+  deleted; a mistake is corrected with a change the other way.
+- The Invoices page has a **Download PDF** button (the same document as the
+  Events page).
+
+Check after deploy:
+1. Supervisor → + New booking → Service order → pick dishes → "Continue to the
+   summary": the dishes, the 15% line and a large total are shown; Confirm is
+   disabled until a tier is chosen. Confirm → the order reaches the waiter's
+   Small Banquets floor as before.
+2. Invoices → that booking shows the dishes, service charge and show lines, and
+   its total includes them.
+3. "Change the total" → Increase without a reason: Apply stays disabled. With a
+   reason → the history row reads "before → after". Download PDF → the change
+   history is printed above the total.
+4. Same on `banquet.v-menu.uz/<slug>` Invoices as the banquet ADMIN.

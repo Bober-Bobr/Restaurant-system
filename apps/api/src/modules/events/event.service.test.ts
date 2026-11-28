@@ -298,3 +298,56 @@ describe('the event payload', () => {
     expect(createEventSchema.safeParse({ ...valid, depositCents: 15000000 }).success).toBe(true);
   });
 });
+
+describe('changing an invoice total', () => {
+  const booked = (over: Record<string, unknown> = {}) => ({
+    ...EVENT, status: 'CONFIRMED', depositCents: 0n,
+    tableCategory: { ratePerPerson: 10_000 }, guestCount: 10,
+    selections: [], payments: [], adjustments: [], menuConfig: null, ...over,
+  });
+  const serviceFor = (event: unknown) => {
+    const repo = {
+      getByNumber: vi.fn(async () => event),
+      addAdjustment: vi.fn(async () => {}),
+    };
+    return { service: new EventService(repo as unknown as EventRepository), repo };
+  };
+
+  it('records an increase with the total before and after, computed from the stored event', async () => {
+    const { service, repo } = serviceFor(booked());
+    await service.addAdjustment('r1', 'BANQUET', 42, 25_000, 'late extra cake', 'admin');
+    expect(repo.addAdjustment).toHaveBeenCalledWith('cuid-1', {
+      amountCents: 25_000, previousTotalCents: 100_000, newTotalCents: 125_000, comment: 'late extra cake', createdBy: 'admin',
+    });
+  });
+
+  it('builds on the adjustments already made', async () => {
+    const { service, repo } = serviceFor(booked({ adjustments: [{ amountCents: 50_000n }] }));
+    await service.addAdjustment('r1', 'BANQUET', 42, -20_000, '', null);
+    expect(repo.addAdjustment).toHaveBeenCalledWith('cuid-1', expect.objectContaining({ previousTotalCents: 150_000, newTotalCents: 130_000 }));
+  });
+
+  it('refuses an increase with no reason', async () => {
+    const { service, repo } = serviceFor(booked());
+    expect(await statusOf(() => service.addAdjustment('r1', 'BANQUET', 42, 1_000, '   ', null))).toBe(400);
+    expect(repo.addAdjustment).not.toHaveBeenCalled();
+  });
+
+  it('refuses a decrease below what has been paid', async () => {
+    const { service } = serviceFor(booked({ payments: [{ amountCents: 90_000n }] }));
+    expect(await statusOf(() => service.addAdjustment('r1', 'BANQUET', 42, -20_000, '', null))).toBe(400);
+  });
+
+  it('refuses a closed or cancelled invoice, and an event it cannot see', async () => {
+    expect(await statusOf(() => serviceFor(booked({ status: 'COMPLETED' })).service.addAdjustment('r1', 'BANQUET', 42, 1, 'x', null))).toBe(400);
+    expect(await statusOf(() => serviceFor(booked({ status: 'CANCELLED' })).service.addAdjustment('r1', 'BANQUET', 42, 1, 'x', null))).toBe(400);
+    expect(await statusOf(() => serviceFor(null).service.addAdjustment('r1', 'BANQUET', 42, 1, 'x', null))).toBe(404);
+  });
+
+  it('hands the adjustments back as numbers, never as bigints', async () => {
+    const { service } = serviceFor(booked({ adjustments: [{ amountCents: 5n, previousTotalCents: 1n, newTotalCents: 6n }] }));
+    const out = await service.getEventDetails('r1', 'BANQUET', 42);
+    expect(out.adjustments[0]).toEqual(expect.objectContaining({ amountCents: 5, previousTotalCents: 1, newTotalCents: 6 }));
+    expect(() => JSON.stringify(out)).not.toThrow();
+  });
+});

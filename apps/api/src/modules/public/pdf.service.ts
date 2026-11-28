@@ -48,6 +48,20 @@ interface SummaryData {
   childrenRateCents?: number;
   childrenSubtotalCents?: number;
   childrenDishes?: { name: string; category: string; categoryLabel?: string; servings?: number }[];
+  /** A service order's automatic service charge, as stored when it was placed. */
+  serviceCharge?: { percent: number; cents: number };
+  /** A service order's show-and-music tier, per guest, as chosen on its summary. */
+  entertainment?: { ratePerPersonCents: number; guests: number; totalCents: number };
+  /**
+   * Changes made to the total on the Invoices page, oldest first, each with
+   * the total either side of it and the reason. `pricing.totalCents` already
+   * includes them; `beforeAdjustmentsCents` is the figure they started from.
+   */
+  adjustments?: {
+    createdAt: string; amountCents: number; previousTotalCents: number; newTotalCents: number;
+    comment: string; createdBy?: string | null;
+  }[];
+  beforeAdjustmentsCents?: number;
   // Additional paid restaurant services the guest selected on the Summary page.
   extraServices?: { name: string; description?: string | null; priceCents: number }[];
   pricing: {
@@ -481,8 +495,51 @@ export async function generateSummaryPdf(data: SummaryData): Promise<Buffer> {
     if (servicesTotalCents > 0) {
       dataRow(t('extra_services'), formatSom(servicesTotalCents), false);
     }
+    // A service order's two charges, on top of its dishes.
+    if (data.serviceCharge && data.serviceCharge.cents > 0) {
+      dataRow(`${t('service_charge')} (${data.serviceCharge.percent}%)`, formatSom(data.serviceCharge.cents), false);
+    }
+    if (data.entertainment) {
+      const e = data.entertainment;
+      dataRow(`${t('show_music')} (${e.guests} × ${formatSom(e.ratePerPersonCents)})`, formatSom(e.totalCents), false);
+    }
     if (hasDiscount && data.pricing.originalTotalCents != null) {
       dataRow(`${t('total')} (${t('original_price')})`, formatSom(data.pricing.originalTotalCents), false);
+    }
+
+    // ── Changes to the total, with their reasons ──────────────────────────
+    // The figure they started from, then one entry per change: when, by how
+    // much, the total before → after, and the reason on a line of its own
+    // (wrapped — a reason cut off by an ellipsis is a reason nobody can read).
+    const adjustments = Array.isArray(data.adjustments) ? data.adjustments : [];
+    if (adjustments.length > 0) {
+      if (data.beforeAdjustmentsCents != null) {
+        dataRow(t('total_before_adjustments'), formatSom(data.beforeAdjustmentsCents), false);
+      }
+      ensureSpace(SECTION_H + ROW_H * 2);
+      sectionRow(t('adjustments_history').toUpperCase());
+      for (const a of adjustments) {
+        const amount = Number(a.amountCents) || 0;
+        const when = (() => {
+          const d = new Date(a.createdAt);
+          return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+        })();
+        const sign = amount >= 0 ? '+' : '−';
+        const label = `${when}  ·  ${formatSom(Number(a.previousTotalCents) || 0)} → ${formatSom(Number(a.newTotalCents) || 0)}`;
+        ensureSpace(ROW_H * 2);
+        dataRow(label, `${sign}${formatSom(Math.abs(amount))}`, false);
+        const note = [String(a.comment ?? '').trim(), a.createdBy ? `(${a.createdBy})` : ''].filter(Boolean).join(' ');
+        if (note) {
+          doc.font(R, 8);
+          const h = Math.max(ROW_H, doc.heightOfString(note, { width: TW - 16 }) + 8);
+          ensureSpace(h);
+          doc.save();
+          doc.rect(ML, curY, TW, h).lineWidth(0.5).strokeColor('#000000').stroke();
+          doc.fillColor('#333333').font(R, 8).text(note, ML + 8, curY + 4, { width: TW - 16 });
+          doc.restore();
+          curY += h;
+        }
+      }
     }
     // Total row — bold, slightly taller
     ensureSpace(ROW_H + 4);

@@ -141,6 +141,16 @@ export function buildEventExportPayload(
   // snapshot rather than from a table package it does not have.
   const orderedDishes = diningDishRows(event, menuItems);
   const diningCents = diningTotalCents(event);
+  // A service order's two charges, as STORED when it was placed — never
+  // re-derived, so the sheet bills what the host agreed to.
+  const order = cfg?.diningOrder;
+  const serviceCharge = order && (order.serviceChargeCents ?? 0) > 0
+    ? { percent: order.serviceChargePercent ?? 15, cents: order.serviceChargeCents ?? 0 }
+    : undefined;
+  const entertainment = order?.entertainment && order.entertainment.totalCents >= 0
+    ? order.entertainment
+    : undefined;
+  const chargesCents = (serviceCharge?.cents ?? 0) + (entertainment?.totalCents ?? 0);
 
   // Pricing rebuilt from stored data (no ad-hoc discount is persisted).
   const menuSubtotalCents = menuItems.reduce(
@@ -153,7 +163,7 @@ export function buildEventExportPayload(
   // The order's own money is ADDED rather than substituted: a booking can hold
   // both (a banquet whose host also ordered dishes for the pass), and a
   // document that priced one of the two would be wrong about the evening.
-  const subtotalCents = menuSubtotalCents + tableRateCents + diningCents;
+  const subtotalCents = menuSubtotalCents + tableRateCents + diningCents + chargesCents;
   const perGuestCents = guestCount > 0 ? Math.round(subtotalCents / guestCount) : subtotalCents;
 
   // Optional children's table add-on.
@@ -163,7 +173,20 @@ export function buildEventExportPayload(
   const childrenCount = event.childrenCount ?? 0;
   const childrenActive = !!childrenTableCategory && (childrenCount > 0 || !!cfg?.childFirstCourseId);
   const childrenSubtotalCents = childrenActive ? childrenTableCategory!.ratePerPerson * childrenCount : 0;
-  const totalCents = subtotalCents + childrenSubtotalCents;
+  // Changes made to the total on the Invoices page, each with its reason and
+  // the total either side of it. They are what the invoice bills, so the
+  // document's total includes them and prints their history above it.
+  const adjustments = (event.adjustments ?? []).map((a) => ({
+    createdAt: a.createdAt,
+    amountCents: a.amountCents,
+    previousTotalCents: a.previousTotalCents,
+    newTotalCents: a.newTotalCents,
+    comment: a.comment,
+    createdBy: a.createdBy ?? null,
+  }));
+  const adjustmentsSum = adjustments.reduce((sum, a) => sum + a.amountCents, 0);
+  const beforeAdjustmentsCents = subtotalCents + childrenSubtotalCents;
+  const totalCents = Math.max(0, beforeAdjustmentsCents + adjustmentsSum);
 
   // Prepaid deposit, subtracted from the total.
   const depositCents = event.depositCents ?? 0;
@@ -197,6 +220,9 @@ export function buildEventExportPayload(
     menuItems,
     includedDishes,
     orderedDishes,
+    ...(serviceCharge ? { serviceCharge } : {}),
+    ...(entertainment ? { entertainment } : {}),
+    ...(adjustments.length > 0 ? { adjustments, beforeAdjustmentsCents } : {}),
     pricing: {
       perGuestCents,
       originalPerGuestCents: perGuestCents,

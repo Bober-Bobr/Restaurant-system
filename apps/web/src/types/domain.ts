@@ -25,6 +25,29 @@ export type EventPayment = {
   createdAt: string;
 };
 
+/**
+ * A change to an invoice's TOTAL (up or down), made on the Invoices page. The
+ * two totals are the server's snapshot either side of it; an increase always
+ * carries a comment.
+ */
+export type EventAdjustment = {
+  id: string;
+  /** Signed: positive raised the total, negative lowered it. */
+  amountCents: number;
+  previousTotalCents: number;
+  newTotalCents: number;
+  comment: string;
+  createdBy?: string | null;
+  createdAt: string;
+};
+
+/** The show-and-music tier a service order's summary asks for, per guest. */
+export type DiningEntertainment = {
+  ratePerPersonCents: number;
+  guests: number;
+  totalCents: number;
+};
+
 // Full tablet menu-selection snapshot persisted on an event so it round-trips
 // between the admin Events page and the Tablet page.
 export type EventMenuConfig = {
@@ -77,7 +100,13 @@ export type EventMenuConfig = {
     /** Snapshotted like OrderItem, for the same reason: this is a record. */
     lines: { menuItemId: string | null; name: string; quantity: number; unitPriceCents: number }[];
     portions: number;
+    /** The DISHES — what the lines add up to. Charges below are separate. */
     totalCents: number;
+    /** The service charge on the dishes, and its rate (15). Absent on orders placed before it. */
+    serviceChargeCents?: number;
+    serviceChargePercent?: number;
+    /** The show-and-music tier chosen on the summary. Absent on orders placed before it. */
+    entertainment?: DiningEntertainment;
   };
 };
 
@@ -96,6 +125,8 @@ export type Event = {
   depositCents?: number;
   // Partial payments recorded against the invoice.
   payments?: EventPayment[];
+  // Changes to the invoice total, oldest first.
+  adjustments?: EventAdjustment[];
   // Deadline for settling the debt (outstanding balance after the event starts).
   debtDeadline?: string | null;
   status: 'DRAFT' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'MENU_NOT_SELECTED';

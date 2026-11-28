@@ -15,20 +15,52 @@ const centsIn = (value: unknown): number | null =>
  *      package, extras, children, services, discount or manual figure already
  *      applied) — or, with none stored, the package rate × guests;
  *   2. the dishes typed on the Events page (`selections`);
- *   3. a service order's total (`menuConfig.diningOrder.totalCents`).
+ *   3. a service order's total (`menuConfig.diningOrder.totalCents`), plus
+ *      its service charge and show-and-music fee;
+ *
+ * then every adjustment made on the Invoices page, signed.
  *
  * Part 1 used to be the package rate alone, so every booking priced in the
  * kiosk or by a service order showed a total of zero, and every payment on it
  * was refused as more than the balance.
  */
-export function invoiceTotalCents(event: Event): number {
+type DiningConfig = {
+  totalCents?: unknown;
+  serviceChargeCents?: unknown;
+  entertainment?: { totalCents?: unknown } | null;
+} | null | undefined;
+
+/** A service order's money: its dishes, its 15% service charge and its show-and-music fee. */
+export function diningOrderCents(order: DiningConfig): number {
+  if (!order) return 0;
+  return (centsIn(order.totalCents) ?? 0)
+    + (centsIn(order.serviceChargeCents) ?? 0)
+    + (centsIn(order.entertainment?.totalCents) ?? 0);
+}
+
+/** The total BEFORE any adjustment made on the Invoices page. */
+export function baseInvoiceTotalCents(event: Event): number {
   const config = (event.menuConfig ?? null) as
-    { invoiceTotalCents?: unknown; diningOrder?: { totalCents?: unknown } | null } | null;
+    { invoiceTotalCents?: unknown; diningOrder?: DiningConfig } | null;
   const agreed = centsIn(config?.invoiceTotalCents);
   const tableRate = agreed ?? (event.tableCategory?.ratePerPerson ?? 0) * event.guestCount;
   const dishes = (event.selections ?? []).reduce((sum, s) => sum + s.quantity * s.unitPriceCents, 0);
-  const served = centsIn(config?.diningOrder?.totalCents) ?? 0;
-  return tableRate + dishes + served;
+  return tableRate + dishes + diningOrderCents(config?.diningOrder);
+}
+
+/** The sum of every adjustment, signed (an adjustment may raise or lower the total). */
+export function adjustmentsCents(event: Pick<Event, 'adjustments'>): number {
+  return (event.adjustments ?? []).reduce((sum, a) => sum + a.amountCents, 0);
+}
+
+/**
+ * The invoice total: the base total plus every adjustment, never below zero.
+ * Adjustments are the Invoices page's "change the total" history
+ * (EventAdjustment); each one is a signed amount, and the server snapshots the
+ * total before and after it.
+ */
+export function invoiceTotalCents(event: Event): number {
+  return Math.max(0, baseInvoiceTotalCents(event) + adjustmentsCents(event));
 }
 
 /** Everything already paid: the deposit plus all partial payments. */

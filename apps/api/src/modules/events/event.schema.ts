@@ -136,6 +136,15 @@ export const addPaymentSchema = z.object({
   note: z.string().max(500).optional()
 });
 
+// A change to the invoice TOTAL, signed, in tiyin. Zero changes nothing and is
+// refused. The comment is required for an increase — checked in the service,
+// where the sign is known — and capped so the printed history stays a history.
+export const addAdjustmentSchema = z.object({
+  amountCents: z.number().int().refine((n) => n !== 0, 'An adjustment cannot be zero')
+    .refine((n) => Math.abs(n) <= Number.MAX_SAFE_INTEGER / 2, 'Amount out of range'),
+  comment: z.string().max(500).default('')
+});
+
 export const paymentIdSchema = z.object({
   eventId: z.coerce.number().int().positive(),
   paymentId: z.string().cuid()

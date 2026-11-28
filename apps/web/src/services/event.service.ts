@@ -6,6 +6,10 @@ export const eventService = {
     const { data } = await httpClient.get<Event[]>('/events', { params });
     return data;
   },
+  async get(eventId: number) {
+    const { data } = await httpClient.get<Event>(`/events/${eventId}`);
+    return data;
+  },
   async create(payload: {
     customerName?: string;
     customerPhone?: string;
@@ -78,6 +82,12 @@ export const eventService = {
 
   // Record a partial (installment) payment towards the invoice; returns the
   // refreshed event including its payments list.
+  /** Raise (positive) or lower (negative) the invoice total, with the reason. */
+  async addAdjustment(eventId: number, amountCents: number, comment: string) {
+    const { data } = await httpClient.post<Event>(`/events/${eventId}/adjustments`, { amountCents, comment });
+    return data;
+  },
+
   async addPayment(eventId: number, amountCents: number, note?: string) {
     const { data } = await httpClient.post<Event>(`/events/${eventId}/payments`, { amountCents, note });
     return data;

@@ -50,6 +50,7 @@ const eventInclude = {
   // (`unitPriceCents`); the dish row would carry every system's price.
   selections: { include: { menuItem: { select: { id: true, name: true, nameI18n: true, category: true, photoUrl: true } } } },
   payments: { orderBy: { createdAt: 'asc' } },
+  adjustments: { orderBy: { createdAt: 'asc' } },
   // The tables this booking holds on the floor map, with the table's own
   // number so a caller can name it without a second read.
   floorTables: { select: { floorTableId: true, guestCount: true, floorTable: { select: { label: true, hallId: true } } } }
@@ -129,6 +130,14 @@ export class EventRepository {
 
   async addPayment(eventId: string, amountCents: number, note?: string) {
     return prisma.eventPayment.create({ data: { eventId, amountCents, note } });
+  }
+
+  // ── Changes to the invoice total (EventAdjustment) ──
+
+  async addAdjustment(eventId: string, data: {
+    amountCents: number; previousTotalCents: number; newTotalCents: number; comment: string; createdBy: string | null;
+  }) {
+    return prisma.eventAdjustment.create({ data: { eventId, ...data } });
   }
 
   async deletePayment(eventId: string, paymentId: string) {

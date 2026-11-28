@@ -138,6 +138,9 @@ model Event {
   updatedAt       DateTime          @updatedAt
   selections      EventMenuSelection[]
   payments        EventPayment[]
+  // Changes to the invoice's TOTAL, up or down, each with the figure before
+  // and after — see EventAdjustment.
+  adjustments     EventAdjustment[]
   // The floor tables this booking takes, with the guests seated at each. The
   // booking's own `guestCount` is their SUM whenever any are chosen — see
   // utils/floorBooking.ts.
@@ -165,6 +168,34 @@ model Event {
   @@index([tableCategoryId])
   @@index([restaurantId])
   @@index([restaurantId, section])
+}
+
+// A change to an invoice's TOTAL, made on the Invoices page — an increase (a
+// late extra the party asked for, broken glassware) or a decrease (a goodwill
+// reduction). Not a payment: a payment reduces what is still OWED, this changes
+// what the evening COSTS. The invoice total is the computed total plus the sum
+// of these, so the rows are the whole history and nothing is overwritten.
+//
+// Signed `amountCents` (positive raises the total). `previousTotalCents` /
+// `newTotalCents` are SNAPSHOTS of the total either side of the change, taken
+// by the server when the row was written, so the history reads "1 000 000 →
+// 1 200 000" even after the menu has been re-priced since. An INCREASE must
+// carry a comment (the server refuses one without); rows are never edited or
+// deleted — a mistake is corrected by an adjustment the other way, which keeps
+// the history honest. BigInt like EventPayment, for the same reason.
+model EventAdjustment {
+  id                 String   @id @default(cuid())
+  eventId            String
+  amountCents        BigInt
+  previousTotalCents BigInt
+  newTotalCents      BigInt
+  comment            String
+  // Who made it — the username, snapshotted, so a deleted account still reads.
+  createdBy          String?
+  createdAt          DateTime @default(now())
+  event              Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
 }
 
 // A partial (installment) payment towards an event's invoice, in tiyin.

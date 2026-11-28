@@ -561,6 +561,8 @@ export const AdminEventsPage = () => {
           comment: order.comment ?? '',
         },
         replaceOrder: true,
+        // The tier the order was placed with, so the summary starts from it.
+        showRateCents: order.entertainment?.ratePerPersonCents ?? null,
       });
     } else {
       seedBookingWizard({

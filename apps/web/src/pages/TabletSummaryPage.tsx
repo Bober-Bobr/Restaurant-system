@@ -824,6 +824,20 @@ export const TabletSummaryPage = () => {
             navigate('/tablet', { state: { fromSummary: true } });
           }} />
 
+        {/* The booking's last stage, so the figure being agreed to is the
+            first thing on it — set large, above the details, and repeated
+            with its breakdown in the pricing block below. */}
+        {role === 'SUPERVISOR' && surface.menu && (
+          <section className="rg-card px-4 py-4 sm:px-6 sm:py-5 flex flex-wrap items-baseline justify-between gap-3"
+            aria-live="polite"
+            style={{ borderTop: '4px solid var(--rg-accent)' }}>
+            <span className="rg-label">{t('total')}</span>
+            <span className="font-extrabold whitespace-nowrap" style={{ fontSize: 'clamp(28px, 5vw, 44px)', lineHeight: 1.1, color: 'var(--rg-accent)' }}>
+              {formatSum(finalTotalCents)}
+            </span>
+          </section>
+        )}
+
         {/* ONE column, in both sessions.
             It used to be two whenever there was a pricing panel to carry, with
             pricing sticky down the right-hand side. The floor plan is now on

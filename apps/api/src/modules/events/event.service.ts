@@ -1,6 +1,6 @@
 import createHttpError from 'http-errors';
 import type { Section } from '../../utils/section.js';
-import { invoiceOutstandingCents } from '../../utils/invoice.js';
+import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
 import { EventRepository, type CreateEventData } from './event.repository.js';
 import { syncEventToLedger } from './event.ledgerSync.js';
 import { releaseDayLayoutTables, resolveFloorTables, writeFloorTables, type FloorTablesPayload } from './event.floorTables.js';
@@ -30,6 +30,14 @@ export class EventService {
       payments: Array.isArray(rest.payments)
         ? rest.payments.map((p: any) => ({ ...p, amountCents: Number(p.amountCents) }))
         : rest.payments,
+      adjustments: Array.isArray(rest.adjustments)
+        ? rest.adjustments.map((a: any) => ({
+          ...a,
+          amountCents: Number(a.amountCents),
+          previousTotalCents: Number(a.previousTotalCents),
+          newTotalCents: Number(a.newTotalCents),
+        }))
+        : rest.adjustments,
     };
   }
 
@@ -158,6 +166,45 @@ export class EventService {
       );
     }
     await this.eventRepository.addPayment(event.id, amountCents, note);
+    const updated = await this.eventRepository.getByNumber(restaurantId, section, eventId);
+    return this.mapEventToExternalId(updated);
+  }
+
+  // ── Changes to the invoice TOTAL ──
+
+  /**
+   * Raise or lower what the evening costs, with the reason.
+   *
+   * The total either side is computed HERE from the stored event — never taken
+   * from the caller — and snapshotted on the row, so the history reads
+   * "before → after" as it was at the time. An INCREASE without a comment is
+   * refused: a bill that grew with no reason written down is the one a
+   * customer disputes. A decrease may not take the total below what has
+   * already been paid (that would leave money the restaurant appears to owe)
+   * or below zero.
+   */
+  async addAdjustment(
+    restaurantId: string, section: Section, eventId: number,
+    amountCents: number, comment: string, createdBy: string | null,
+  ) {
+    const event = await this.eventRepository.getByNumber(restaurantId, section, eventId);
+    if (!event) throw createHttpError(404, 'Event not found');
+    if (event.status === 'CANCELLED') throw createHttpError(400, 'A cancelled booking has no invoice to change.');
+    if (event.status === 'COMPLETED') throw createHttpError(400, 'This invoice is closed.');
+    const reason = comment.trim();
+    if (amountCents > 0 && reason.length === 0) {
+      throw createHttpError(400, 'An increase needs a comment saying why.');
+    }
+    const previousTotalCents = invoiceTotalCents(event);
+    const newTotalCents = previousTotalCents + amountCents;
+    if (newTotalCents < 0) throw createHttpError(400, 'The total cannot go below zero.');
+    const paid = invoicePaidCents(event);
+    if (amountCents < 0 && newTotalCents < paid) {
+      throw createHttpError(400, `The total cannot go below what has already been paid (${paid} tiyin).`);
+    }
+    await this.eventRepository.addAdjustment(event.id, {
+      amountCents, previousTotalCents, newTotalCents, comment: reason, createdBy,
+    });
     const updated = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     return this.mapEventToExternalId(updated);
   }

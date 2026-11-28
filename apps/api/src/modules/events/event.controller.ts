@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { getOptionalPagination } from '../../utils/http.js';
 import { DEFAULT_SECTION } from '../../utils/section.js';
 import { EventRepository } from './event.repository.js';
-import { addPaymentSchema, createEventSchema, eventIdSchema, paymentIdSchema, rescheduleEventSchema, updateEventSchema } from './event.schema.js';
+import { addAdjustmentSchema, addPaymentSchema, createEventSchema, eventIdSchema, paymentIdSchema, rescheduleEventSchema, updateEventSchema } from './event.schema.js';
 import { EventService } from './event.service.js';
 
 const eventService = new EventService(new EventRepository());
@@ -52,6 +52,16 @@ export class EventController {
     const { eventId } = eventIdSchema.parse(request.params);
     const { amountCents, note } = addPaymentSchema.parse(request.body);
     const event = await eventService.addPayment(restaurantId, sectionOf(request), eventId, amountCents, note);
+    response.status(201).json(event);
+  }
+
+  async addAdjustment(request: Request, response: Response) {
+    const restaurantId = request.restaurantId!;
+    const { eventId } = eventIdSchema.parse(request.params);
+    const { amountCents, comment } = addAdjustmentSchema.parse(request.body);
+    const event = await eventService.addAdjustment(
+      restaurantId, sectionOf(request), eventId, amountCents, comment, request.admin?.username ?? null,
+    );
     response.status(201).json(event);
   }
 

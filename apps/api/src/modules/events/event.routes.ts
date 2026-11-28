@@ -18,6 +18,8 @@ router.post('/', requireRole(AdminRole.CHIEF_ADMIN, AdminRole.MANAGER, AdminRole
 router.patch('/:eventId', requireRole(AdminRole.CHIEF_ADMIN, AdminRole.MANAGER, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.SUPERVISOR), controller.update.bind(controller));
 router.post('/:eventId/reschedule', requireRole(AdminRole.CHIEF_ADMIN, AdminRole.MANAGER, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.SUPERVISOR), controller.reschedule.bind(controller));
 router.post('/:eventId/payments', requireRole(AdminRole.CHIEF_ADMIN, AdminRole.MANAGER, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.SUPERVISOR), controller.addPayment.bind(controller));
+// Changes to the invoice total — the same roles that take payments.
+router.post('/:eventId/adjustments', requireRole(AdminRole.CHIEF_ADMIN, AdminRole.MANAGER, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.SUPERVISOR), controller.addAdjustment.bind(controller));
 router.delete('/:eventId/payments/:paymentId', requireRole(AdminRole.CHIEF_ADMIN, AdminRole.MANAGER, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.SUPERVISOR), controller.removePayment.bind(controller));
 router.delete('/:eventId', requireRole(AdminRole.CHIEF_ADMIN, AdminRole.MANAGER, AdminRole.OWNER, AdminRole.ADMIN, AdminRole.SUPERVISOR), controller.remove.bind(controller));
 

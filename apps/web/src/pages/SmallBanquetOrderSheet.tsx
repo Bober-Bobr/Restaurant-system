@@ -147,8 +147,10 @@ const PortionField = ({ value, onChange, label }: { value: number; onChange: (ne
 );
 
 export const SmallBanquetOrderSheet = ({
-  booking, t, locale, busy, error, onCancel, onPlace, steps, initial,
+  booking, t, locale, busy, error, onCancel, onPlace, steps, initial, placeLabel,
 }: {
+  /** The main button's label — the booking wizard's basket continues to a summary instead of sending. */
+  placeLabel?: string;
   booking: OrderSheetBooking;
   /** The order already placed for this booking, when its menu is being EDITED. */
   initial?: OrderDraft | null;
@@ -411,7 +413,7 @@ export const SmallBanquetOrderSheet = ({
             <button type="button" className="adm-btn-ghost" onClick={onCancel}>{t('cancel')}</button>
             <button type="button" className="adm-btn-primary" disabled={busy || chosen.length === 0}
               onClick={() => onPlace({ lines, comment })}>
-              {busy ? t('loading') : t('sbo_send')}
+              {busy ? t('loading') : (placeLabel ?? t('sbo_send'))}
             </button>
           </div>
 

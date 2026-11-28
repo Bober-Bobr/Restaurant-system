@@ -5,8 +5,17 @@ import { useAdminStore } from '../store/admin.store';
 import { translate, type Locale } from '../utils/translate';
 import { formatSum, groupDigits, parseSumToTiyin } from '../utils/currency';
 import { MoneyInput } from '../components/ui/MoneyInput';
-import { invoiceOutstandingCents, invoiceTotalCents, isDebt, isFullyPaid, isOverdueDebt, isPendingDebt } from '../utils/invoice';
+import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents, isDebt, isFullyPaid, isOverdueDebt, isPendingDebt } from '../utils/invoice';
 import type { Event } from '../types/domain';
+import { hallService } from '../services/hall.service';
+import { tableCategoryService } from '../services/tableCategory.service';
+import { menuService } from '../services/menu.service';
+import { httpClient } from '../services/http';
+import { useAuthStore } from '../store/auth.store';
+import { useRestaurantBranding } from '../hooks/useRestaurantBranding';
+import { menuScopeOfRole } from '../utils/menuScope';
+import { buildEventExportPayload } from '../utils/eventPdf';
+import { nextTotalCents, adjustmentProblem } from '../utils/invoiceAdjust';
 import { diningOrderOf, menuKindOf } from '../utils/eventMenuKind';
 import { dishName } from '../utils/menuI18n';
 
@@ -81,6 +90,74 @@ export const AdminInvoicesPage = () => {
 
   const eventsQuery = useQuery<Event[]>({ queryKey: ['events'], queryFn: () => eventService.list() });
   const events = eventsQuery.data ?? [];
+
+  // ── The printed invoice ──
+  // The same document the Events page downloads (utils/eventPdf.ts), which
+  // now carries the service charges and the history of changes to the total.
+  const role = useAuthStore((s) => s.role);
+  const { name: restaurantName, logoUrl: restaurantLogoUrl } = useRestaurantBranding();
+  const { data: halls } = useQuery({ queryKey: ['halls'], queryFn: () => hallService.list() });
+  const { data: tableCategories } = useQuery({ queryKey: ['tableCategories'], queryFn: () => tableCategoryService.list() });
+  const scope = menuScopeOfRole(role) ?? 'banquet';
+  const { data: menuItems } = useQuery({ queryKey: ['menuItems', scope], queryFn: () => menuService.list(scope) });
+  const [pdfBusy, setPdfBusy] = useState<number | null>(null);
+  const downloadPdf = async (event: Event) => {
+    setPdfBusy(event.id);
+    try {
+      const payload = buildEventExportPayload(event, {
+        menuItems: menuItems ?? [], tableCategories: tableCategories ?? [], halls: halls ?? [],
+        restaurantName, restaurantLogoUrl, locale, t,
+      });
+      const response = await httpClient.post('/public/export/pdf', payload, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `invoice-${event.id}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      window.alert(t('download_failed'));
+    } finally {
+      setPdfBusy(null);
+    }
+  };
+
+  // ── Changes to the TOTAL (up or down) ──
+  // One open editor at a time; its direction, amount and reason.
+  const [adjusting, setAdjusting] = useState<number | null>(null);
+  const [adjustDir, setAdjustDir] = useState<'up' | 'down'>('up');
+  const [adjustAmount, setAdjustAmount] = useState('');
+  const [adjustReason, setAdjustReason] = useState('');
+  const [adjustError, setAdjustError] = useState<string | null>(null);
+  const openAdjust = (eventId: number) => {
+    setAdjusting((cur) => (cur === eventId ? null : eventId));
+    setAdjustDir('up'); setAdjustAmount(''); setAdjustReason(''); setAdjustError(null);
+  };
+  const adjustMutation = useMutation({
+    mutationFn: ({ eventId, amountCents, comment }: { eventId: number; amountCents: number; comment: string }) =>
+      eventService.addAdjustment(eventId, amountCents, comment),
+    onSuccess: () => {
+      setAdjusting(null); setAdjustAmount(''); setAdjustReason(''); setAdjustError(null);
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+    },
+    onError: (error: unknown) => {
+      const response = (error as { response?: { data?: { message?: string } } })?.response;
+      setAdjustError(response?.data?.message || t('inv_adjust_failed'));
+    },
+  });
+  const submitAdjust = (event: Event) => {
+    const amount = parseSumToTiyin(adjustAmount) ?? 0;
+    const signed = adjustDir === 'up' ? amount : -amount;
+    const problem = adjustmentProblem(invoiceTotalCents(event), invoicePaidCents(event), signed, adjustReason);
+    if (problem === 'reason') { setAdjustError(t('inv_adjust_reason_needed')); return; }
+    if (problem === 'below_paid') { setAdjustError(t('inv_adjust_below_paid', { amount: formatSum(invoicePaidCents(event)) })); return; }
+    if (problem === 'negative') { setAdjustError(t('inv_adjust_below_zero')); return; }
+    if (problem) return;
+    setAdjustError(null);
+    adjustMutation.mutate({ eventId: event.id, amountCents: signed, comment: adjustReason.trim() });
+  };
 
   const closeMutation = useMutation({
     mutationFn: (eventId: number) => eventService.update(eventId, { status: 'COMPLETED' }),
@@ -270,6 +347,10 @@ export const AdminInvoicesPage = () => {
           const overdue = debt && !!event.debtDeadline && new Date(event.debtDeadline).getTime() < Date.now();
           const isPaid = event.status === 'COMPLETED';
           const isCancelled = event.status === 'CANCELLED';
+          const adjustments = event.adjustments ?? [];
+          const adjustOpen = adjusting === event.id;
+          const draftAmount = parseSumToTiyin(adjustAmount) ?? 0;
+          const draftSigned = adjustDir === 'up' ? draftAmount : -draftAmount;
 
           return (
             <div key={event.id} className="adm-card adm-card-hover tablet-fade-up" style={{ padding: 20, animationDelay: `${idx * 50}ms` }}>
@@ -306,6 +387,34 @@ export const AdminInvoicesPage = () => {
                   <>
                     <Row label={`${t('table_package')}${event.tableCategory ? ` — ${event.tableCategory.name}` : ''} (${event.guestCount} × ${formatSum(event.tableCategory?.ratePerPerson ?? 0)})`} value={formatSum(tableRate)} muted />
                     <Row label={`${t('additional_dishes')} (${(event.selections ?? []).length})`} value={formatSum(dishes)} muted />
+                  </>
+                )}
+
+                {/* Changes to the total: the figure they started from, then
+                    each one as "before → after" with its reason. */}
+                {adjustments.length > 0 && (
+                  <>
+                    <Row label={t('inv_total_before')} value={formatSum(adjustments[0].previousTotalCents)} muted />
+                    <p className="adm-label" style={{ margin: '6px 0 0' }}>{t('inv_adjust_history')}</p>
+                    {adjustments.map((a) => (
+                      <div key={a.id} className="inv-adj-row">
+                        <div className="inv-adj-top">
+                          <span className="inv-adj-when">{formatDate(a.createdAt, locale)}</span>
+                          <span className="inv-adj-move">
+                            {formatSum(a.previousTotalCents)} → <strong>{formatSum(a.newTotalCents)}</strong>
+                          </span>
+                          <strong className={a.amountCents >= 0 ? 'inv-adj-up' : 'inv-adj-down'}>
+                            {a.amountCents >= 0 ? '+' : '−'}{formatSum(Math.abs(a.amountCents))}
+                          </strong>
+                        </div>
+                        {(a.comment || a.createdBy) && (
+                          <p className="inv-adj-note">
+                            {a.comment}
+                            {a.createdBy && <span> {t('inv_adjust_by', { name: a.createdBy })}</span>}
+                          </p>
+                        )}
+                      </div>
+                    ))}
                   </>
                 )}
 
@@ -424,6 +533,46 @@ export const AdminInvoicesPage = () => {
                   </p>
                 )}
 
+                {/* Change the total — up (a reason is required) or down. */}
+                {!isCancelled && !isPaid && adjustOpen && (
+                  <div className="inv-adj-editor" role="group" aria-label={t('inv_adjust')}>
+                    <div className="inv-adj-dirs" role="radiogroup" aria-label={t('inv_adjust')}>
+                      {(['up', 'down'] as const).map((dir) => (
+                        <button key={dir} type="button" role="radio" aria-checked={adjustDir === dir}
+                          className={`inv-adj-dir${adjustDir === dir ? ' is-on' : ''}`}
+                          onClick={() => { setAdjustDir(dir); setAdjustError(null); }}>
+                          {dir === 'up' ? `↑ ${t('inv_adjust_up')}` : `↓ ${t('inv_adjust_down')}`}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="inv-adj-field">
+                      <span>{t('inv_adjust_amount')}</span>
+                      <MoneyInput className="adm-input" value={adjustAmount}
+                        onChange={(next) => { setAdjustAmount(next); setAdjustError(null); }} />
+                    </label>
+                    <label className="inv-adj-field inv-adj-wide">
+                      <span>{adjustDir === 'up' ? t('inv_adjust_reason_required') : t('inv_adjust_reason')}</span>
+                      <textarea className="adm-input" rows={2} maxLength={500} value={adjustReason}
+                        aria-required={adjustDir === 'up'}
+                        onChange={(e) => { setAdjustReason(e.target.value); setAdjustError(null); }} />
+                    </label>
+                    {draftAmount > 0 && (
+                      <p className="inv-adj-preview" aria-live="polite">
+                        {formatSum(exactTotal)} → <strong>{formatSum(nextTotalCents(exactTotal, draftSigned))}</strong>
+                      </p>
+                    )}
+                    {adjustError && <p className="inv-adj-error" role="alert">{adjustError}</p>}
+                    <div className="inv-adj-acts">
+                      <button type="button" className="adm-btn-ghost" onClick={() => setAdjusting(null)}>{t('cancel')}</button>
+                      <button type="button" className="adm-btn-primary"
+                        disabled={adjustMutation.isPending || draftAmount <= 0 || (adjustDir === 'up' && !adjustReason.trim())}
+                        onClick={() => submitAdjust(event)}>
+                        {adjustMutation.isPending ? t('updating') : t('inv_adjust_apply')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Debt: settlement deadline set by the administrator */}
                 {debt && (
                   <div style={{
@@ -462,10 +611,22 @@ export const AdminInvoicesPage = () => {
 
               {/* Action */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', flexWrap: 'wrap', borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 14, marginTop: 12 }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.85 + var(--lx-boost, 0)))', cursor: 'pointer', userSelect: 'none' }}>
-                  <input type="checkbox" checked={rounded} onChange={() => toggleRounded(event.id)} style={{ accentColor: 'var(--adm-accent)', width: 16, height: 16 }} />
-                  {t('round_up_to_million')}
-                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.85 + var(--lx-boost, 0)))', cursor: 'pointer', userSelect: 'none' }}>
+                    <input type="checkbox" checked={rounded} onChange={() => toggleRounded(event.id)} style={{ accentColor: 'var(--adm-accent)', width: 16, height: 16 }} />
+                    {t('round_up_to_million')}
+                  </label>
+                  {!isCancelled && !isPaid && (
+                    <button type="button" className="adm-btn-ghost" style={{ fontSize: 13 }}
+                      aria-expanded={adjustOpen} onClick={() => openAdjust(event.id)}>
+                      ± {t('inv_adjust')}
+                    </button>
+                  )}
+                  <button type="button" className="adm-btn-ghost" style={{ fontSize: 13 }}
+                    disabled={pdfBusy === event.id} onClick={() => void downloadPdf(event)}>
+                    ⬇ {t('download_pdf')}
+                  </button>
+                </div>
                 {isCancelled ? (
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>—</span>
                 ) : isPaid ? (
@@ -509,6 +670,7 @@ export const AdminInvoicesPage = () => {
           <p className="adm-empty">{t('no_invoices')}</p>
         )}
       </div>
+      <style>{INV_CSS}</style>
     </main>
   );
 };
@@ -534,11 +696,22 @@ const DiningLines = ({ event, t, locale }: {
       quantity: sel.quantity, unit: sel.unitPriceCents,
     })),
   ];
+  const order = diningOrderOf(event);
   if (lines.length === 0) {
     return <p style={{ margin: 0, fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('inv_no_dishes')}</p>;
   }
   return (
     <div style={{ display: 'grid', gap: 4 }}>
+      {/* The two charges a service order carries on top of its dishes — the
+          stored figures, the same ones the total is built from. */}
+      {order && (order.serviceChargeCents ?? 0) > 0 && (
+        <Row label={t('sum_service_charge', { percent: order.serviceChargePercent ?? 15 })}
+          value={formatSum(order.serviceChargeCents ?? 0)} muted order={1} />
+      )}
+      {order?.entertainment && (
+        <Row label={t('sum_show_line', { guests: order.entertainment.guests, rate: formatSum(order.entertainment.ratePerPersonCents) })}
+          value={formatSum(order.entertainment.totalCents)} muted order={2} />
+      )}
       <p className="adm-label" style={{ margin: '0 0 2px' }}>{t('inv_ordered_dishes')}</p>
       {lines.map((line) => (
         <div key={line.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
@@ -557,9 +730,42 @@ const DiningLines = ({ event, t, locale }: {
   );
 };
 
-const Row = ({ label, value, muted }: { label: string; value: string; muted?: boolean }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
+const Row = ({ label, value, muted, order }: { label: string; value: string; muted?: boolean; order?: number }) => (
+  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, order }}>
     <span style={{ color: muted ? 'rgba(var(--lx-s, 226,232,240), 0.6)' : 'var(--lx-e2e8f0, #e2e8f0)' }}>{label}</span>
     <span style={{ color: muted ? 'rgba(var(--lx-s, 226,232,240), 0.75)' : 'var(--lx-e2e8f0, #e2e8f0)', fontWeight: 600, whiteSpace: 'nowrap' }}>{value}</span>
   </div>
 );
+
+/* No backticks inside: it is a template literal (styleBlocks.test.ts). */
+const INV_CSS = `
+  .inv-adj-row { display: grid; gap: 2px; padding: 6px 10px; border-radius: 8px; font-size: 13px;
+    background: rgba(var(--lx-w, 255,255,255), 0.03); border: 1px solid rgba(var(--lx-w, 255,255,255), 0.08); }
+  .inv-adj-top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .inv-adj-when { color: rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0))); font-size: 12px; }
+  .inv-adj-move { color: var(--lx-e2e8f0, #e2e8f0); }
+  .inv-adj-top > strong { margin-left: auto; white-space: nowrap; }
+  .inv-adj-up { color: var(--lx-fbbf24, #fbbf24); }
+  .inv-adj-down { color: var(--lx-4ade80, #4ade80); }
+  .inv-adj-note { margin: 0; color: rgba(var(--lx-s, 226,232,240), calc(0.8 + var(--lx-boost, 0))); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .inv-adj-note span { color: rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0))); }
+  .inv-adj-editor { margin-top: 6px; padding: 12px; border-radius: 10px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px 12px;
+    border: 1px solid rgba(var(--adm-accent-rgb), 0.45); background: rgba(var(--adm-accent-rgb), 0.06); }
+  .inv-adj-dirs { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  .inv-adj-dir { min-height: 40px; padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 700;
+    color: var(--lx-e2e8f0, #e2e8f0); background: rgba(var(--lx-w, 255,255,255), 0.04); border: 1px solid rgba(var(--lx-w, 255,255,255), 0.14); }
+  .inv-adj-dir.is-on { color: var(--adm-accent); background: rgba(var(--adm-accent-rgb), 0.15); border-color: var(--adm-accent); }
+  .inv-adj-field { display: grid; gap: 4px; min-width: 0; font-size: 12.5px; color: rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0))); }
+  .inv-adj-field .adm-input { width: 100%; box-sizing: border-box; min-height: 40px; font-size: 14px; }
+  .inv-adj-field textarea.adm-input { resize: vertical; font-family: inherit; }
+  .inv-adj-preview { grid-column: 1 / -1; margin: 0; font-size: 15px; color: var(--lx-e2e8f0, #e2e8f0); }
+  .inv-adj-preview strong { color: var(--adm-accent); font-size: 17px; }
+  .inv-adj-error { grid-column: 1 / -1; margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    color: var(--lx-fca5a5, #fca5a5); background: rgba(220,38,38,0.1); border: 1px solid rgba(220,38,38,0.35); }
+  .inv-adj-acts { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .inv-adj-acts button { min-height: 40px; }
+  @media (max-width: 560px) {
+    .inv-adj-editor { grid-template-columns: minmax(0, 1fr); }
+    .inv-adj-acts button { flex: 1 1 auto; }
+  }
+`;
