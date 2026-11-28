@@ -118,7 +118,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
           </span>
           {/* Name then price on its own line below — the price is no longer
               squeezed onto the name row where narrow cards would clip it. */}
-          <h3 className="text-sm font-semibold leading-snug" style={{ color: dark ? 'white' : '#1c1917' }}>
+          <h3 className="text-sm font-semibold leading-snug" style={{ color: dark ? 'var(--lx-fff, white)' : '#1c1917' }}>
             {localizedName || 'Menu Item'}
           </h3>
           <span className="mt-1 block text-sm font-bold" style={{ color: dark ? 'var(--rg-accent)' : '#1c1917' }}>
@@ -141,7 +141,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
               <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--lx-93c5fd, #93c5fd)' }}>
                 {translate('replacing_label', locale)}
               </p>
-              <p className="mt-0.5 text-xs font-semibold" style={{ color: dark ? 'white' : '#1c1917' }}>
+              <p className="mt-0.5 text-xs font-semibold" style={{ color: dark ? 'var(--lx-fff, white)' : '#1c1917' }}>
                 {replace.activeTargetName}
               </p>
               <button
@@ -221,7 +221,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
                   onFocus={(e) => e.currentTarget.select()}
                   onBlur={() => { if (qtyStr === '') setQtyStr(String(quantity)); }}
                   className="w-full min-w-0 bg-transparent text-center text-sm font-semibold outline-none"
-                  style={{ color: dark ? 'white' : '#1c1917' }}
+                  style={{ color: dark ? 'var(--lx-fff, white)' : '#1c1917' }}
                   aria-label={translate('quantity', locale)}
                 />
                 <button

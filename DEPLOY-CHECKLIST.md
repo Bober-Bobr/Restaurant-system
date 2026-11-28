@@ -4607,3 +4607,8 @@ Check after deploy:
    reason → the history row reads "before → after". Download PDF → the change
    history is printed above the total.
 4. Same on `banquet.v-menu.uz/<slug>` Invoices as the banquet ADMIN.
+5. (Follow-up) The service-order summary has an optional **Deposit** field: it is
+   deducted to show the amount due, a deposit above the total blocks Confirm,
+   and the booking is saved with it (Invoices shows it as the deposit).
+6. (Follow-up) Small Banquets tablet → Additional dishes: the dish names are dark
+   on the white cards (they were white on white).

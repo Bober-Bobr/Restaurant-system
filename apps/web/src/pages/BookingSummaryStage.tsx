@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { menuService } from '../services/menu.service';
 import { eventService } from '../services/event.service';
 import { dishName } from '../utils/menuI18n';
-import { formatSum } from '../utils/currency';
+import { formatSum, parseSumToTiyin } from '../utils/currency';
+import { MoneyInput } from '../components/ui/MoneyInput';
 import { ENTERTAINMENT_TIERS_CENTS, SERVICE_CHARGE_PERCENT, diningSummary } from '../utils/diningCharges';
 import type { Locale, translate } from '../utils/translate';
 import type { OrderDraft } from './SmallBanquetOrderSheet';
@@ -31,7 +32,7 @@ type TFn = (key: Parameters<typeof translate>[0], params?: Record<string, string
  * because that — not the wizard's draft — is what was actually saved.
  */
 export const BookingSummaryStage = ({
-  mode, eventNumber, name, phone, when, guests, order, rateCents, onRate,
+  mode, eventNumber, name, phone, when, guests, order, rateCents, onRate, depositText, onDeposit,
   steps, t, locale, busy, error, onBack, onConfirm, onDone,
 }: {
   mode: 'dining' | 'skip';
@@ -45,6 +46,12 @@ export const BookingSummaryStage = ({
   /** The chosen show-and-music rate per guest, in tiyin; null = not chosen. */
   rateCents: number | null;
   onRate: (cents: number) => void;
+  /**
+   * The deposit, as typed (so'm, grouped). Optional, as on the banquet
+   * Summary: money taken now, deducted from the total to give what is due.
+   */
+  depositText: string;
+  onDeposit: (text: string) => void;
   steps: ReactNode;
   t: TFn;
   locale: Locale;
@@ -78,6 +85,10 @@ export const BookingSummaryStage = ({
 
   const dishesCents = lines.reduce((sum, line) => sum + line.quantity * line.unit, 0);
   const money = diningSummary(dishesCents, rateCents, guests);
+  const depositCents = parseSumToTiyin(depositText) ?? 0;
+  // More than the evening costs would leave the booking owing the customer.
+  const depositTooMuch = depositCents > money.totalCents;
+  const amountDueCents = Math.max(0, money.totalCents - depositCents);
 
   const tables = event?.wholeHall
     ? t('sum_whole_area')
@@ -171,6 +182,25 @@ export const BookingSummaryStage = ({
               </dl>
               <p id="bws-total" className="bws-total-label">{t('sum_total')}</p>
               <p className="bws-total" aria-live="polite">{formatSum(money.totalCents)}</p>
+
+              <label className="bws-deposit">
+                <span>{t('sum_deposit')}</span>
+                <span className="bws-deposit-row">
+                  <MoneyInput className="adm-input" value={depositText} onChange={onDeposit}
+                    placeholder="0" aria-invalid={depositTooMuch} />
+                  <span>so'm</span>
+                </span>
+                <span className="bw-sub">{t('sum_deposit_hint')}</span>
+              </label>
+              {depositCents > 0 && !depositTooMuch && (
+                <dl className="bws-sum bws-due">
+                  <div><dt>{t('sum_deposit')}</dt><dd>−{formatSum(depositCents)}</dd></div>
+                  <div className="is-due"><dt>{t('amount_due')}</dt><dd>{formatSum(amountDueCents)}</dd></div>
+                </dl>
+              )}
+              {depositTooMuch && (
+                <p className="bws-error" role="alert">{t('sum_deposit_too_much', { amount: formatSum(money.totalCents) })}</p>
+              )}
             </>
           ) : (
             <>
@@ -189,7 +219,7 @@ export const BookingSummaryStage = ({
               <>
                 <button type="button" className="adm-btn-ghost" onClick={onBack}>‹ {t('bw_back')}</button>
                 <button type="button" className="adm-btn-primary"
-                  disabled={busy || rateCents == null || lines.length === 0}
+                  disabled={busy || rateCents == null || lines.length === 0 || depositTooMuch}
                   onClick={onConfirm}>
                   {busy ? t('loading') : t('sum_confirm')}
                 </button>
@@ -226,7 +256,7 @@ const BWS_CSS = `
   .bws-note { margin: 0; font-size: 13px; color: var(--adm-text); }
   .bws-note span { font-weight: 700; }
   .bws-card.is-waiting { border-color: rgba(var(--adm-accent-rgb), 0.6) !important; }
-  .bws-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .bws-tiers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .bws-tier {
     display: grid; gap: 2px; justify-items: start; text-align: left; cursor: pointer;
     min-height: 88px; padding: 12px; border-radius: 6px; color: inherit;
@@ -244,6 +274,12 @@ const BWS_CSS = `
   .bws-sum dd { margin: 0; font-weight: 700; white-space: nowrap; color: var(--adm-text); }
   .bws-total-label { margin: 8px 0 0; font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--adm-accent); }
   .bws-total { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 800; color: var(--adm-title); overflow-wrap: anywhere; }
+  .bws-deposit { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--adm-text); }
+  .bws-deposit-row { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .bws-deposit-row .adm-input { flex: 1 1 auto; min-width: 0; min-height: 44px; box-sizing: border-box; font-size: 15px; }
+  .bws-deposit .bw-sub { font-weight: 400; }
+  .bws-due { padding-top: 8px; border-top: 1px solid var(--adm-line); }
+  .bws-due .is-due dt, .bws-due .is-due dd { font-size: 16px; font-weight: 800; color: var(--adm-title); }
   .bws-total.is-later { font-size: 18px; font-weight: 600; color: rgba(var(--adm-text-rgb), calc(0.7 + var(--lx-boost, 0))); }
   .bws-needed { margin: 0; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; font-weight: 600; color: var(--adm-text); background: rgba(var(--adm-accent-rgb), 0.12); border: 1px dashed rgba(var(--adm-accent-rgb), 0.7); }
   .bws-error { margin: 0; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; font-weight: 600; color: var(--lx-fca5a5, #fca5a5); background: rgba(220,38,38,0.1); border: 1px solid rgba(220,38,38,0.4); }

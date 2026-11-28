@@ -9,6 +9,7 @@ import { useAuthStore } from '../store/auth.store';
 import { useTabletStore } from '../store/tablet.store';
 import { useSessionDraft, writeSessionDraft } from '../hooks/useSessionDraft';
 import { dayKey } from '../utils/floorBooking';
+import { groupDigits, parseSumToTiyin } from '../utils/currency';
 import { translate, type Locale } from '../utils/translate';
 import { FloorMapPage, type MenuKind } from './FloorMapPage';
 import { SmallBanquetOrderSheet, type OrderDraft } from './SmallBanquetOrderSheet';
@@ -99,6 +100,8 @@ type Draft = {
   order?: OrderDraft | null;
   /** The show-and-music rate per guest chosen on the summary, in tiyin. */
   showRateCents?: number | null;
+  /** The deposit typed on a service order's summary, as text (so'm). */
+  depositText?: string;
 };
 
 const DRAFT_KEY = 'vmenu-booking-wizard';
@@ -333,7 +336,11 @@ export const BookingWizardPage = () => {
       // Priced from the SERVER's lines (what the order was actually placed
       // at), so the charge cannot disagree with the dishes it is a charge on.
       const dishesCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+      // The deposit is sent only when the summary's field was touched, so an
+      // edited order never zeroes a deposit taken on the Events page.
+      const depositCents = draft.depositText !== undefined ? (parseSumToTiyin(draft.depositText) ?? 0) : undefined;
       await eventService.update(created.eventNumber, {
+        ...(depositCents !== undefined ? { depositCents } : {}),
         menuConfig: {
           sessionKind: 'dining',
           diningOrder: {
@@ -390,6 +397,9 @@ export const BookingWizardPage = () => {
           order={draft.order ?? null}
           rateCents={draft.showRateCents ?? null}
           onRate={(cents) => patch({ showRateCents: cents })}
+          // Starts from the booking's own deposit when its menu is being edited.
+          depositText={draft.depositText ?? (draft.depositCents ? groupDigits(String(Math.round(draft.depositCents / 100))) : '')}
+          onDeposit={(text) => patch({ depositText: text })}
           steps={stages}
           t={t}
           locale={locale}

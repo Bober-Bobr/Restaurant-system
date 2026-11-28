@@ -93,7 +93,7 @@ export const KioskSessionChooser = ({ sessions, onPick, onBack, t, locale, setLo
 
       <div className="text-center" style={{ marginBottom: 'clamp(20px, 4vh, 38px)' }}>
         <p className="rg-label" style={{ marginBottom: 10 }}>{t('kiosk_session_eyebrow')}</p>
-        <h1 className="rg-display" style={{ color: 'white', fontSize: 'clamp(26px, 4.4vw, 40px)', lineHeight: 1.15 }}>
+        <h1 className="rg-display" style={{ color: 'var(--lx-fff, white)', fontSize: 'clamp(26px, 4.4vw, 40px)', lineHeight: 1.15 }}>
           {t('kiosk_session_title')}
         </h1>
         <p style={{ marginTop: 12, color: 'rgba(var(--lx-w, 255,255,255), calc(0.55 + var(--lx-boost, 0)))', fontSize: 'clamp(13px, 1.6vw, 15px)' }}>
@@ -130,7 +130,7 @@ export const KioskSessionChooser = ({ sessions, onPick, onBack, t, locale, setLo
                   <path d={card.icon} />
                 </svg>
               </span>
-              <span className="rg-display" style={{ color: 'white', fontSize: 'clamp(19px, 2.6vw, 26px)' }}>
+              <span className="rg-display" style={{ color: 'var(--lx-fff, white)', fontSize: 'clamp(19px, 2.6vw, 26px)' }}>
                 {t(card.title)}
               </span>
               <span style={{ color: 'rgba(var(--lx-w, 255,255,255), calc(0.58 + var(--lx-boost, 0)))', fontSize: 'clamp(12px, 1.5vw, 14px)', lineHeight: 1.5 }}>

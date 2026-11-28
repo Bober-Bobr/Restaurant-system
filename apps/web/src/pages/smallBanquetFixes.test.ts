@@ -162,3 +162,28 @@ describe('the Small Banquets booking screens', () => {
     }
   });
 });
+
+describe('dish names on the white kiosk are not white', () => {
+  it('the dish card names its dark-ground text through the --lx token, never a bare white', () => {
+    // A bare 'white' is white on the Small Banquets kiosk's white cards: the
+    // Additional dishes' names were invisible. '#fff' was wrapped earlier;
+    // this literal was missed.
+    for (const page of ['components/menu/MenuItemCard.tsx', 'pages/KioskSessionChooser.tsx']) {
+      expect(src(page), page).not.toMatch(/color: dark \? 'white'|color: 'white', fontSize/);
+    }
+  });
+});
+
+describe('a service order summary takes a deposit', () => {
+  it('has the field, deducts it, and refuses one larger than the total', () => {
+    const summary = src('pages/BookingSummaryStage.tsx');
+    expect(summary).toContain('<MoneyInput');
+    expect(summary).toContain('Math.max(0, money.totalCents - depositCents)');
+    expect(summary).toMatch(/disabled=\{busy \|\| rateCents == null \|\| lines.length === 0 \|\| depositTooMuch\}/);
+  });
+
+  it('the booking is saved with it, but only when it was typed', () => {
+    const wizard = src('pages/BookingWizardPage.tsx');
+    expect(wizard).toContain("...(depositCents !== undefined ? { depositCents } : {})");
+  });
+});
