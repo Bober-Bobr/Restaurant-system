@@ -50,10 +50,18 @@ describe('the four destinations are stated once', () => {
   });
 
   it('renders BOTH the wide row and the mobile menu from it', () => {
-    // Written out twice, a page added later reaches one of them and is invisible
-    // on the other — on a phone, invisible full stop.
-    const fromTabs = SOURCE.match(/TABS\.map\(/g) ?? [];
-    expect(fromTabs.length).toBe(2);
+    // Both halves are FILTERS of TABS, so a page added later lands in one of
+    // them; and each rendering draws both halves.
+    expect(SOURCE).toContain("PRIMARY_TABS = TABS.filter((one) => one.id === 'reports')");
+    expect(SOURCE).toContain("MORE_TABS = TABS.filter((one) => one.id !== 'reports')");
+    expect(SOURCE).toContain('{PRIMARY_TABS.map(');
+    expect(SOURCE).toContain('{MORE_TABS.map(');
+    expect(SOURCE).toContain('{[...PRIMARY_TABS, ...MORE_TABS].map(');
+  });
+
+  it('opens on Reports, and Reports leads the list', () => {
+    expect(SOURCE).toContain("useState<Tab>('reports')");
+    expect(/const TABS[^=]+= \[\s+\{ id: '([a-z]+)'/.exec(SOURCE)?.[1]).toBe('reports');
   });
 
   it('lists every tab the Tab union allows, so none can be unreachable', () => {
@@ -75,9 +83,9 @@ describe('the four destinations are stated once', () => {
   });
 
   it('closes the menu from ONE place, so a destination added later cannot forget to', () => {
-    expect(SOURCE).toMatch(/const goTo = \(next: Tab\) => \{ setTab\(next\); setMenuOpen\(false\); \};/);
+    expect(SOURCE).toMatch(/const goTo = \(next: Tab\) => \{ setTab\(next\); setMenuOpen\(false\); setMoreOpen\(false\); \};/);
     // Both renderings go through it; nothing calls setTab directly any more.
-    expect(SOURCE.match(/onClick=\{\(\) => goTo\(one\.id\)\}/g)?.length).toBe(2);
+    expect(SOURCE.match(/onClick=\{\(\) => goTo\(one\.id\)\}/g)?.length).toBe(3);
     expect(SOURCE).not.toMatch(/onClick=\{\(\) => setTab\(/);
   });
 });
@@ -110,6 +118,12 @@ describe('the button says where you are', () => {
 });
 
 describe('the menu can be left', () => {
+  it('the More menu closes the same two ways, and its button says its state', () => {
+    expect(openingTag('ref={moreButtonRef}')).toMatch(/aria-expanded=\{moreOpen\}/);
+    expect(SOURCE).toMatch(/moreButtonRef\.current\?\.focus\(\)/);
+    expect(SOURCE).toMatch(/\{moreOpen && \(/);
+  });
+
   it('is not rendered at all while closed', () => {
     // Hidden in CSS it would still be in the tab order and findable by ctrl-F on
     // a desktop where the button is not even shown.

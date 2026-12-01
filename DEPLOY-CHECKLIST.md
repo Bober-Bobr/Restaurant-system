@@ -4612,3 +4612,20 @@ Check after deploy:
    and the booking is saved with it (Invoices shows it as the deposit).
 6. (Follow-up) Small Banquets tablet → Additional dishes: the dish names are dark
    on the white cards (they were white on white).
+
+## 100. Owner cabinet opens on Reports; Sangizar Basement floor plan
+
+No migration. The plan needs a **one-off script** after the deploy.
+
+- Owner cabinet: Reports is the first page and the only tab; Companies, Users and
+  Devices are behind "⋯ More" (on a phone, under "More" in the menu button).
+- Load the basement on the server, from `Restaurant-system/`:
+
+```
+npm run import:floor-plan -w @banquet/api -- --restaurant "Sangizar" --plan sangizar-basement --dry-run
+npm run import:floor-plan -w @banquet/api -- --restaurant "Sangizar" --plan sangizar-basement
+```
+
+  Creates "Sangizar Basement" in Small Banquets: 54 tables of 6 (324 seats), hall
+  capacity 350. "Street" is not touched. `--plan` is required: the default is Street.
+- Check: Sangizar's supervisor → Map → the "Sangizar Basement" tab.

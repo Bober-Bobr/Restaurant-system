@@ -61,5 +61,8 @@ export function planProblems(plan: FloorPlan): string[] {
   return problems;
 }
 
-/** The area's capacity when the plan creates it: the seats it sets out. */
+/** The seats the plan sets out. */
 export const planSeats = (plan: FloorPlan) => plan.tables.reduce((sum, t) => sum + t.seats, 0);
+
+/** The area's capacity: the plan's stated one, else the seats it sets out. */
+export const planCapacity = (plan: FloorPlan) => plan.capacity ?? planSeats(plan);

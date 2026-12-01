@@ -34,13 +34,18 @@ const LOCALE_LABELS: Record<Locale, string> = { en: 'EN', ru: 'RU', uz: 'UZ' };
  * the SAME four destinations — written out twice, a page added later reaches one
  * of them and is invisible on the other, which on a phone means invisible full
  * stop.
+ *
+ * Reports leads it and is what the cabinet opens on. The rest sit behind the
+ * "More" (three-dot) menu, as the banquet admin's secondary pages do.
  */
 const TABS: { id: Tab; key: Parameters<typeof translate>[0] }[] = [
-  { id: 'companies', key: 'companies' },
   { id: 'reports', key: 'reports' },
+  { id: 'companies', key: 'companies' },
   { id: 'users', key: 'users' },
   { id: 'devices', key: 'devices' },
 ];
+const PRIMARY_TABS = TABS.filter((one) => one.id === 'reports');
+const MORE_TABS = TABS.filter((one) => one.id !== 'reports');
 
 /**
  * Reports are LAZY, and that is not incidental.
@@ -62,7 +67,7 @@ export const OwnerCabinetPage = () => {
   const { locale, setLocale } = useAdminStore();
   const t = (key: Parameters<typeof translate>[0], params?: Record<string, string | number>) =>
     translate(key, locale, params);
-  const [tab, setTab] = useState<Tab>('companies');
+  const [tab, setTab] = useState<Tab>('reports');
 
   // ── The mobile menu ───────────────────────────────────────────────────────
   // The four tabs are a single flex row, and in Russian they measure wider than
@@ -97,10 +102,32 @@ export const OwnerCabinetPage = () => {
     };
   }, [menuOpen]);
 
-  // Moving to a page closes the menu. Written here rather than in each handler
+  // The wide nav's "More" menu. Same rules for leaving it as the phone's menu:
+  // Escape (focus goes back to the button) or a press anywhere outside.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  const moreButtonRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setMoreOpen(false); moreButtonRef.current?.focus(); }
+    };
+    // The wrapper holds the button too, so its own press is left to its toggle.
+    const onPointer = (event: PointerEvent) => {
+      if (!moreRef.current?.contains(event.target as Node)) setMoreOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [moreOpen]);
+
+  // Moving to a page closes both menus. Written here rather than in each handler
   // so a destination added to TABS cannot forget it and leave the sheet covering
   // the page it just opened.
-  const goTo = (next: Tab) => { setTab(next); setMenuOpen(false); };
+  const goTo = (next: Tab) => { setTab(next); setMenuOpen(false); setMoreOpen(false); };
 
   // ── Companies ──
   const companiesQuery = useQuery<Company[]>({
@@ -351,11 +378,40 @@ export const OwnerCabinetPage = () => {
       {/* The wide nav. Hidden below the breakpoint, where the button above
           carries the same four destinations. */}
       <nav className="owner-nav" style={{ display: 'flex', gap: 4, padding: '0 24px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(var(--adm-bg-rgb),0.5)' }}>
-        {TABS.map((one) => (
-          <button key={one.id} onClick={() => goTo(one.id)} style={tabStyle(tab === one.id)}>
+        {PRIMARY_TABS.map((one) => (
+          <button key={one.id} type="button" aria-current={tab === one.id ? 'page' : undefined}
+            onClick={() => goTo(one.id)} style={tabStyle(tab === one.id)}>
             {t(one.key)}
           </button>
         ))}
+        <div ref={moreRef} style={{ position: 'relative' }}>
+          <button
+            ref={moreButtonRef}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-controls="owner-more"
+            onClick={() => setMoreOpen((open) => !open)}
+            style={{ ...tabStyle(moreOpen || MORE_TABS.some((one) => one.id === tab)), display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+            </svg>
+            {t('more')}
+          </button>
+          {moreOpen && (
+            <div id="owner-more" className="owner-menu owner-more" role="menu" aria-label={t('more')}>
+              {MORE_TABS.map((one) => (
+                <button key={one.id} type="button" role="menuitem"
+                  aria-current={tab === one.id ? 'page' : undefined}
+                  className={`owner-menu-item${tab === one.id ? ' is-active' : ''}`}
+                  onClick={() => goTo(one.id)}>
+                  {t(one.key)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </nav>
 
       {/* The mobile menu. Rendered only while open, rather than hidden in CSS,
@@ -370,9 +426,14 @@ export const OwnerCabinetPage = () => {
             role="menu"
             aria-label={t('menu_navigation')}
           >
-            {TABS.map((one) => (
+            {[...PRIMARY_TABS, ...MORE_TABS].map((one, index) => (
+              <Fragment key={one.id}>
+              {/* The admin drawer's order: the primary page, then the rest
+                  under the same word the wide nav uses for them. */}
+              {index === PRIMARY_TABS.length && (
+                <p className="owner-menu-more" role="presentation">{t('more')}</p>
+              )}
               <button
-                key={one.id}
                 type="button"
                 role="menuitem"
                 // `aria-current`, not just a colour: a screen reader gets the
@@ -389,6 +450,7 @@ export const OwnerCabinetPage = () => {
                   </svg>
                 )}
               </button>
+              </Fragment>
             ))}
           </div>
         </div>
@@ -763,6 +825,14 @@ export const OwnerCabinetPage = () => {
              anything see-through makes both unreadable at once. */
           background: #131c30;
           box-shadow: 0 18px 40px rgba(0,0,0,0.5);
+        }
+        .owner-more {
+          position: absolute; top: 100%; left: 0; z-index: 41;
+          min-width: 200px; margin-top: 6px;
+        }
+        .owner-menu-more {
+          margin: 8px 14px 2px; font-size: 10.5px; font-weight: 700;
+          letter-spacing: 0.1em; text-transform: uppercase; color: rgba(226,232,240,0.6);
         }
         .owner-menu-item {
           display: flex; align-items: center; justify-content: space-between; gap: 10px;

@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { FLOOR_PLANS } from '../modules/floorMap/plans/index.js';
-import { matchRestaurant, planProblems, planSeats } from '../modules/floorMap/plans/importPlan.js';
+import { matchRestaurant, planCapacity, planProblems, planSeats } from '../modules/floorMap/plans/importPlan.js';
 
 // Loads a ready-made floor plan (modules/floorMap/plans) into one restaurant's
 // Small Banquets section, as an area of its own with its drawing and tables.
@@ -12,7 +12,7 @@ import { matchRestaurant, planProblems, planSeats } from '../modules/floorMap/pl
 // Options:
 //   --restaurant <id or name>   required; an exact id, an exact name, or a single partial match
 //   --plan <id>                 default: sangizar-street
-//   --name <area name>          default: the plan's own ("Street")
+//   --name <area name>          default: the plan's own ("Street", "Sangizar Basement")
 //   --replace                   the area already exists WITH tables: replace its drawing and tables
 //   --dry-run                   say what would happen, write nothing
 //
@@ -62,14 +62,16 @@ async function main() {
     ? `${existing._count.floorTables ? 'replace' : 'fill in'} the existing area "${areaName}"`
     : `create the area "${areaName}"`;
   console.log(`${dryRun ? '[dry run] Would' : 'Will'} ${action} in ${restaurant.name} (${restaurant.id}), Small Banquets:`);
-  console.log(`  ${plan.features.length} drawn features, ${plan.tables.length} tables, ${planSeats(plan)} seats, map ${plan.mapWidth} × ${plan.mapHeight}`);
+  console.log(`  ${plan.features.length} drawn features, ${plan.tables.length} tables, ${planSeats(plan)} seats, capacity ${planCapacity(plan)}, map ${plan.mapWidth} × ${plan.mapHeight}`);
   if (dryRun) return;
 
   await prisma.$transaction(async (tx) => {
     const hall = existing
       ? await tx.hall.update({
         where: { id: existing.id },
-        data: { kind: plan.kind, mapWidth: plan.mapWidth, mapHeight: plan.mapHeight, mapFeatures: plan.features },
+        data: { kind: plan.kind, mapWidth: plan.mapWidth, mapHeight: plan.mapHeight, mapFeatures: plan.features,
+          // Only a stated capacity is written over the one the area already has.
+          ...(plan.capacity ? { capacity: plan.capacity } : {}) },
         select: { id: true },
       })
       : await tx.hall.create({
@@ -78,7 +80,7 @@ async function main() {
           section: 'SMALL_BANQUET',
           name: areaName,
           kind: plan.kind,
-          capacity: planSeats(plan),
+          capacity: planCapacity(plan),
           mapWidth: plan.mapWidth,
           mapHeight: plan.mapHeight,
           mapFeatures: plan.features,

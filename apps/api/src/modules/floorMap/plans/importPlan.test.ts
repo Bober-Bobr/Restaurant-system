@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLOOR_PLANS } from './index.js';
-import { matchRestaurant, planProblems, planSeats } from './importPlan.js';
+import { matchRestaurant, planCapacity, planProblems, planSeats } from './importPlan.js';
+import { sangizarBasement } from './sangizarBasement.js';
 import { sangizarStreet } from './sangizarStreet.js';
 
 const RESTAURANTS = [
@@ -73,5 +74,17 @@ describe('the ready-made plans', () => {
     expect('гость 4ч +').toMatch(HEAD_COUNT); // the guard itself works
     expect(text).not.toMatch(HEAD_COUNT);
     expect(planSeats(sangizarStreet)).toBeGreaterThan(200);
+  });
+
+  it('Sangizar Basement is an indoor hall of six-seat tables, with the stated capacity rather than the sum', () => {
+    expect(sangizarBasement).toMatchObject({ name: 'Sangizar Basement', kind: 'HALL' });
+    expect(sangizarBasement.tables).toHaveLength(54);
+    expect(sangizarBasement.tables.every((t) => t.seats === 6)).toBe(true);
+    expect(planSeats(sangizarBasement)).toBe(324);
+    expect(planCapacity(sangizarBasement)).toBe(350);
+    // A plan that states none still gets its seats.
+    expect(planCapacity(sangizarStreet)).toBe(planSeats(sangizarStreet));
+    // The date on the sheet is one evening's, not the venue's.
+    expect(JSON.stringify(sangizarBasement)).not.toMatch(/08\.10/);
   });
 });

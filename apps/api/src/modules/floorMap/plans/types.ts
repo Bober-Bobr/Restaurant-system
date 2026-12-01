@@ -24,6 +24,8 @@ export type FloorPlan = {
   /** The area's default name — the script can override it. */
   name: string;
   kind: AreaKind;
+  /** The space's stated capacity; absent = the seats the plan sets out. */
+  capacity?: number;
   mapWidth: number;
   mapHeight: number;
   features: MapFeature[];
