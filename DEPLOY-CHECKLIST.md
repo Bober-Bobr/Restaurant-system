@@ -4629,3 +4629,15 @@ npm run import:floor-plan -w @banquet/api -- --restaurant "Sangizar" --plan sang
   Creates "Sangizar Basement" in Small Banquets: 54 tables of 6 (324 seats), hall
   capacity 350. "Street" is not touched. `--plan` is required: the default is Street.
 - Check: Sangizar's supervisor → Map → the "Sangizar Basement" tab.
+
+## 101. Small Banquets: "View tables" beside "+ New booking"
+
+No migration, web only.
+
+- The supervisor's header has a yellow **View tables** button left of
+  "+ New booking". It opens a slider of the section's active table packages:
+  photos, price per person, table type, Nahor, hot-appetizer count, menu
+  categories, the included dishes with servings, and the description.
+- Its footer has **Back** (closes) and **+ New booking** (opens the booking
+  wizard). Escape closes it; the arrow keys and a swipe move between packages.
+- Check: supervisor → View tables → swipe → + New booking lands on stage 1.

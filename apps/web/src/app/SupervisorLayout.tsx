@@ -1,13 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { TableCategoriesSlider } from '../components/TableCategoriesSlider';
 import { authService } from '../services/auth.service';
 import { eventService } from '../services/event.service';
 import { restaurantService } from '../services/restaurant.service';
 import { overdueDebtEvents } from '../utils/invoice';
 import { useAuthStore } from '../store/auth.store';
 import { useAdminStore } from '../store/admin.store';
-import { Locale, locales, translate } from '../utils/translate';
+import { Locale, locales, translate, type TranslationKey } from '../utils/translate';
 import { getPhotoUrl } from '../utils/photoUrl';
 import { PLATFORM_TITLE } from '../utils/appTitle';
 import { buildAbsoluteUrl } from '../utils/subdomain';
@@ -51,9 +52,12 @@ export const SupervisorLayout = () => {
   const logout = useAuthStore((state) => state.logout);
   const role = useAuthStore((state) => state.role);
   const { locale, setLocale } = useAdminStore();
-  const t = (key: Parameters<typeof translate>[0], params?: Record<string, string | number>) => translate(key, locale, params);
+  const t = (key: TranslationKey, params?: Record<string, string | number>) => translate(key, locale, params);
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // "View tables": the section's table packages as a slider, beside New booking.
+  const [tablesOpen, setTablesOpen] = useState(false);
+  const navigate = useNavigate();
 
   const { data: restaurants = [] } = useQuery({
     queryKey: ['restaurants'],
@@ -227,6 +231,24 @@ export const SupervisorLayout = () => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
+            {/* Yellow on purpose: it must not read as a second "New booking".
+                It opens the table packages, and the slider's own footer carries
+                New booking, so looking leads straight on to booking. */}
+            <button
+              type="button"
+              className="svr-tables"
+              onClick={() => setTablesOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={t('tcs_view_tables')}
+              title={t('tcs_view_tables')}
+            >
+              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="7" width="18" height="5" rx="1" />
+                <line x1="6" y1="12" x2="6" y2="19" />
+                <line x1="18" y1="12" x2="18" y2="19" />
+              </svg>
+              <span className="svr-tables-label">{t('tcs_view_tables')}</span>
+            </button>
             {/* Taking a booking is what this section is FOR, so it is in the
                 header on every page, beside the tablet — not a button on the
                 floor map's own toolbar, where it read as one tool among four.
@@ -357,6 +379,14 @@ export const SupervisorLayout = () => {
         </main>
       </div>
 
+      <TableCategoriesSlider
+        open={tablesOpen}
+        onClose={() => setTablesOpen(false)}
+        onNewBooking={() => { setTablesOpen(false); navigate('/book'); }}
+        t={t}
+        locale={locale}
+      />
+
       {/* Mobile: the same rail in a drawer. */}
       {mobileNavOpen && (
         <div
@@ -398,8 +428,18 @@ export const SupervisorLayout = () => {
         }
         /* On a phone the header carries a logo, the name, three buttons and
            the bell; the booking button keeps its "+" and loses its words. */
+        .svr-tables {
+          display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+          padding: 7px 14px; border-radius: 3px; border: 0; cursor: pointer;
+          font-size: 13px; font-weight: 800;
+          background: #facc15; color: #1f1600;
+          box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.3);
+        }
+        .svr-tables:hover { background: #fde047; }
+        .svr-tables:focus-visible { outline: 2px solid #1f1600; outline-offset: 2px; }
         @media (max-width: 520px) {
-          .svr-book-label { display: none; }
+          .svr-book-label, .svr-tables-label { display: none; }
+          .svr-tables { padding: 8px 10px; }
         }
       `}</style>
     </div>
