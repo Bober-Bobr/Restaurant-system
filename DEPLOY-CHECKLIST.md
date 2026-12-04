@@ -4635,9 +4635,12 @@ npm run import:floor-plan -w @banquet/api -- --restaurant "Sangizar" --plan sang
 No migration, web only.
 
 - The supervisor's header has a yellow **View tables** button left of
-  "+ New booking". It opens a slider of the section's active table packages:
-  photos, price per person, table type, Nahor, hot-appetizer count, menu
-  categories, the included dishes with servings, and the description.
+  "+ New booking". It opens a near full-screen slider of the section's active
+  table packages, each showing everything the package holds: every photo,
+  price per person (and the discount and discounted price, if set), table
+  type, event type, hot-appetizer count, dish and serving totals, menu
+  categories, the description, and the included dishes grouped by course
+  with their photo, description, price, bestseller mark and servings.
 - Its footer has **Back** (closes) and **+ New booking** (opens the booking
   wizard). Escape closes it; the arrow keys and a swipe move between packages.
 - Check: supervisor → View tables → swipe → + New booking lands on stage 1.

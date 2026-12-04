@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { TableCategory } from '../types/domain';
-import { tableCategoryPhotos, visibleTableCategories } from './TableCategoriesSlider';
+import type { TableCategory, TableCategoryPackageItem } from '../types/domain';
+import { discountedRate, groupPackageDishes, tableCategoryPhotos, visibleTableCategories } from './TableCategoriesSlider';
 
 const tc = (over: Partial<TableCategory>): TableCategory => ({
   id: 'x', name: 'X', includedCategories: '', ratePerPerson: 0, isActive: true, ...over,
@@ -25,6 +25,21 @@ describe('View tables slider', () => {
     expect(tableCategoryPhotos({})).toEqual([]);
     // A Json column can hold anything; a string must not spread into letters.
     expect(tableCategoryPhotos({ photos: 'oops' as unknown as string[] })).toEqual([]);
+  });
+
+  it('groups the dishes by course in menu order, unknown categories last', () => {
+    const pi = (id: string, category: string) =>
+      ({ id, servings: 1, menuItem: { id, name: id, category, priceCents: 0 } }) as unknown as TableCategoryPackageItem;
+    const groups = groupPackageDishes([pi('cake', 'DESSERT'), pi('x', 'NOPE'), pi('soup', 'SOUPS'), pi('pie', 'DESSERT')]);
+    expect(groups.map((g) => g.category)).toEqual(['SOUPS', 'DESSERT', null]);
+    expect(groups[1].items.map((one) => one.menuItem.id)).toEqual(['cake', 'pie']);
+  });
+
+  it('shows a discounted rate only when the package has a discount', () => {
+    expect(discountedRate({ ratePerPerson: 100_000, discountPercent: 0 })).toBeNull();
+    expect(discountedRate({ ratePerPerson: 100_000 })).toBeNull();
+    expect(discountedRate({ ratePerPerson: 100_000, discountPercent: 10 })).toBe(90_000);
+    expect(discountedRate({ ratePerPerson: 100_000, discountPercent: 250 })).toBe(0);
   });
 
   it('sits beside New booking in the Small Banquets header and leads on to /book', () => {
