@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Block, BlockType } from './types';
 import { BLOCK_DEFS, PALETTE_ORDER, createBlock } from './types';
 import { BlockView, VConnectFooter, VConnectContact, readableText, type RenderCtx } from './BlockRenderer';
-import { useFlyerContact } from '../hooks/usePlatformContacts';
+import { useFlyerContact } from '../hooks/useFlyerContact';
 import { ParticleField, type ParticleKind } from './ParticleField';
 import { BlockSettings } from './BlockSettings';
 import type { DesignTheme } from '../services/designTemplate.service';

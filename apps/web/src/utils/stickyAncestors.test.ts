@@ -73,13 +73,22 @@ describe('nothing on a sticky element\'s ancestor chain may be a scroll containe
       // vinvite's sticky header sits directly under `.vi-root`, which declares
       // no overflow at all — assert that stays true rather than listing it.
       if (!covered.has(file)) {
-        const root = read(file).slice(0, 4000);
+        const root = [...read(file).matchAll(/^\.vi-root[^{,]*\{([^}]*)\}/gm)].map((m) => m[1]).join('\n');
+        expect(root, `${file}: the root scope was not found`).not.toBe('');
         expect(root, `${file} has a sticky rule and its root scope now clips`).not.toMatch(
           /overflow(-x)?\s*:\s*(hidden|auto|scroll)/,
         );
       }
     }
     expect(withSticky.length).toBeGreaterThan(0);
+  });
+
+  it('lets the marketing page header stick', () => {
+    // Its wrapper is an inline style, so no stylesheet check could see that it
+    // said `hidden` — and the header had never once stayed on screen.
+    const page = read('vinvite/LandingPage.tsx');
+    expect(page).toContain("overflowX: 'clip'");
+    expect(page).not.toMatch(/overflowX:\s*'(hidden|auto|scroll)'/);
   });
 
   it('the stylesheets under test exist and were read', () => {

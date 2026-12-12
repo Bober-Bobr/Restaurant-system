@@ -44,7 +44,14 @@ router.put('/template-pricing', inviteAuthMiddleware, controller.saveTemplatePri
 
 // What the promotional site shows: the chosen invitations (public — the landing
 // page is seen logged out) and the settings behind them.
+//
+// `/promo-gallery` is the list the page draws its cards from; `/promo-works/:slug`
+// is one invitation, fetched when its card is opened. `/promo-works` sends every
+// invitation whole and is no longer asked for — it stays for browsers still
+// running the previous bundle.
+router.get('/promo-gallery', controller.listPromoWorkCards.bind(controller));
 router.get('/promo-works', controller.listPromoWorks.bind(controller));
+router.get('/promo-works/:slug', controller.getPromoWork.bind(controller));
 router.get('/promo-showcase', controller.getPromoShowcase.bind(controller));
 router.put('/promo-showcase', inviteAuthMiddleware, controller.savePromoShowcase.bind(controller));
 

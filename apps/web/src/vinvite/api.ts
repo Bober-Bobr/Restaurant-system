@@ -253,8 +253,16 @@ export type PromoShowcase = {
   updatedAt?: string | null;
 };
 
-/** A showcased invitation, resolved server-side and ready to render. */
-export type PromoWork = PublicInviteSite;
+/** A showcased invitation as its card needs it; opening one fetches the rest. */
+export type PromoCard = {
+  slug: string;
+  name: string;
+  /** The design it was built from; null for a block design. */
+  templateId: string | null;
+  accentColor: string | null;
+  /** A block design's own opening photo. */
+  photoUrl: string | null;
+};
 
 export type RsvpSubmission = {
   name: string;
@@ -369,8 +377,12 @@ export const vinviteService = {
     const { data } = await viHttp.put<TemplatePricing[]>('/template-pricing', { entries });
     return data;
   },
-  async getPromoWorks(): Promise<PromoWork[]> {
-    const { data } = await axios.get<PromoWork[]>(`${API_BASE}/vinvite/promo-works`);
+  async getPromoGallery(): Promise<PromoCard[]> {
+    const { data } = await axios.get<PromoCard[]>(`${API_BASE}/vinvite/promo-gallery`);
+    return data;
+  },
+  async getPromoWork(slug: string): Promise<PublicInviteSite> {
+    const { data } = await axios.get<PublicInviteSite>(`${API_BASE}/vinvite/promo-works/${encodeURIComponent(slug)}`);
     return data;
   },
   async getPromoShowcase(): Promise<PromoShowcase> {

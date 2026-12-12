@@ -3,6 +3,7 @@ import createHttpError from 'http-errors';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config/env.js';
 import { prisma } from '../../db/prisma.js';
+import { promoCard } from '../../utils/promoCard.js';
 import { forwardRsvp } from '../telegram/telegram.service.js';
 
 const ACCESS_TOKEN_EXPIRY = '15m';
@@ -654,6 +655,30 @@ export class VInvitePromoShowcaseService {
       .map((slug) => bySlug.get(slug))
       .filter((p): p is NonNullable<typeof p> => !!p)
       .map((p) => ({ ...p, slug: p.slug! }));
+  }
+
+  /** The same list, in the same order, as cards — what the gallery draws. */
+  async listWorkCards() {
+    return (await this.listWorks()).map(promoCard);
+  }
+
+  /**
+   * One showcased invitation in full, for the gallery's preview.
+   *
+   * Not `getPublicBySlug`: that counts a view, and a visitor browsing the
+   * studio's work is not a guest opening the customer's invitation. Only what
+   * is in the showcase is served, so this is no second way to read the rest.
+   */
+  async getWork(slug: string) {
+    const { workSlugs } = await this.get();
+    const project = unique(workSlugs).includes(slug)
+      ? await prisma.inviteProject.findFirst({
+        where: { slug, isPublished: true },
+        select: { name: true, slug: true, blocks: true, theme: true },
+      })
+      : null;
+    if (!project) throw createHttpError(404, 'Invitation not found');
+    return project;
   }
 }
 

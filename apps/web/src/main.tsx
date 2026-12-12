@@ -1,13 +1,20 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { App } from './app/App';
-import { routerBasename } from './utils/subdomain';
+import { getInviteSiteSlug, isInviteRootDomain, routerBasename } from './utils/subdomain';
 import { applyAppTitle } from './utils/applyAppTitle';
 import './index.css';
 
 const queryClient = new QueryClient();
+
+// Two roots, and the hostname picks one before anything else is downloaded:
+// v-invite.uz shares no page with the rest. Neither costs an extra round trip —
+// `preloadRoot` in vite.config.ts has index.html start fetching the right one
+// beside this file, not after it.
+const Root = isInviteRootDomain() || getInviteSiteSlug()
+  ? lazy(() => import('./vinvite/InviteRoot'))
+  : lazy(() => import('./app/App').then((m) => ({ default: m.App })));
 
 // Before the first render, not in an effect: an effect runs after the first
 // paint, so the tab would briefly show whatever index.html shipped with. The
@@ -24,7 +31,9 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter basename={routerBasename()}>
-        <App />
+        <Suspense fallback={null}>
+          <Root />
+        </Suspense>
       </BrowserRouter>
     </QueryClientProvider>
   </React.StrictMode>

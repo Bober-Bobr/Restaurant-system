@@ -4644,3 +4644,21 @@ No migration, web only.
 - Its footer has **Back** (closes) and **+ New booking** (opens the booking
   wizard). Escape closes it; the arrow keys and a swipe move between packages.
 - Check: supervisor → View tables → swipe → + New booking lands on stage 1.
+
+## 102. v-invite.uz: the promotional page made light; one design per invitation
+
+No migration. **API and web together** (the page reads two new endpoints:
+`/api/vinvite/promo-gallery` and `/api/vinvite/promo-works/:slug`).
+
+- "Our work" shows still pictures instead of running each invitation. Pressing a
+  card still opens the real one.
+- No endless animation or blur on the page; the header now stays on screen.
+- v-invite.uz no longer downloads the restaurant admin app, and a published
+  invitation downloads only its own design. Every other site now starts through
+  the same thin entry, so look at one page of each after the deploy.
+- Check `v-invite.uz/main` on a phone: cards show covers with the customers'
+  names, opening one works (a rich and a block invitation), the order form sends.
+- Check a published invitation, an NFC plaque, `v-menu.uz/<slug>`, the banquet
+  login and `cabinet.v-menu.uz`.
+- For speed beyond the code, nginx should gzip JS/CSS/JSON and send
+  `Cache-Control: public, max-age=31536000, immutable` for `/assets/`.

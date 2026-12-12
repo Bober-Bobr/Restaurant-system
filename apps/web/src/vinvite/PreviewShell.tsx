@@ -59,8 +59,7 @@ export function PreviewShell({ onClose, footer, header, brandStyle, children }: 
           style={{
             position: 'absolute', top: 12, right: 12, zIndex: 5,
             width: 36, height: 36, borderRadius: '50%', border: 'none', cursor: 'pointer',
-            background: 'rgba(10,12,20,0.6)', color: '#fff', fontSize: 18, lineHeight: 1,
-            backdropFilter: 'blur(6px)',
+            background: 'rgba(10,12,20,0.72)', color: '#fff', fontSize: 18, lineHeight: 1,
           }}
         >
           ✕

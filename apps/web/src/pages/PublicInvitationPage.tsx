@@ -8,7 +8,7 @@ import { useScrollReveal } from '../utils/useScrollReveal';
 import { FingerTrail, type TrailTemplate } from '../components/FingerTrail';
 import { MusicPlayer } from '../components/MusicPlayer';
 import { BlockList, VConnectFooter, VConnectContact, readableText, type RenderCtx } from '../blocks/BlockRenderer';
-import { useFlyerContact } from '../hooks/usePlatformContacts';
+import { useFlyerContact } from '../hooks/useFlyerContact';
 import { ParticleField } from '../blocks/ParticleField';
 import { translate } from '../utils/translate';
 

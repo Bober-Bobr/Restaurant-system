@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { vinviteService, type PromoShowcase, type PromoWork } from './api';
+import { vinviteService, type PromoCard, type PromoShowcase } from './api';
 import { TEMPLATE_META, type TemplateMeta } from './templates/meta';
 
 export const EMPTY_SHOWCASE: PromoShowcase = { workSlugs: [], hiddenIds: [] };
@@ -18,7 +18,7 @@ export const EMPTY_SHOWCASE: PromoShowcase = { workSlugs: [], hiddenIds: [] };
 // blank templates.
 
 export type ShowcaseItems =
-  | { kind: 'works'; works: PromoWork[]; templates: null }
+  | { kind: 'works'; works: PromoCard[]; templates: null }
   | { kind: 'templates'; works: null; templates: TemplateMeta[] };
 
 /**
@@ -58,15 +58,20 @@ export function visibleTemplates<T extends { id: string }>(
 // a promotional page rendering nothing because a settings fetch 500'd would be
 // far worse than one showing templates.
 export function usePromoShowcase() {
+  const worksQuery = useQuery({
+    queryKey: ['vi-promo-works'],
+    queryFn: () => vinviteService.getPromoGallery(),
+    staleTime: 60_000,
+  });
+  // Only asked for when there is no work to show: what it adds is which designs
+  // are hidden, and their names are used only to fill the line under the hero
+  // on a site that has published nothing yet.
+  const noWorks = !worksQuery.isLoading && (worksQuery.data ?? []).length === 0;
   const showcaseQuery = useQuery({
     queryKey: ['vi-promo-showcase'],
     queryFn: () => vinviteService.getPromoShowcase(),
     staleTime: 60_000,
-  });
-  const worksQuery = useQuery({
-    queryKey: ['vi-promo-works'],
-    queryFn: () => vinviteService.getPromoWorks(),
-    staleTime: 60_000,
+    enabled: noWorks,
   });
 
   const showcase = showcaseQuery.data ?? EMPTY_SHOWCASE;
@@ -83,6 +88,6 @@ export function usePromoShowcase() {
     /** Templates for the price list — always templates, never invitations. */
     templates,
     showcase,
-    isLoading: showcaseQuery.isLoading || worksQuery.isLoading,
+    isLoading: worksQuery.isLoading || showcaseQuery.isLoading,
   };
 }

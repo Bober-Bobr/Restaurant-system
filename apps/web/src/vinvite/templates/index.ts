@@ -48,18 +48,7 @@ export function getTemplate(id: string): TemplateDefinition | null {
   return RICH_TEMPLATES.find((t) => t.id === id) ?? null;
 }
 
-// A rich design is stored in InviteProject.theme as { templateId, languages,
-// config }. Block designs never set templateId, so this cleanly discriminates.
-export function readRichDesign(theme: unknown): RichDesignData | null {
-  if (!theme || typeof theme !== 'object') return null;
-  const t = theme as Partial<RichDesignData>;
-  if (typeof t.templateId !== 'string' || !t.templateId) return null;
-  return {
-    templateId: t.templateId,
-    languages: Array.isArray(t.languages) && t.languages.length ? t.languages : ['ru'],
-    config: (t.config && typeof t.config === 'object' ? t.config : {}) as Record<string, unknown>,
-  };
-}
+export { readRichDesign } from './richDesign';
 
 // The event's ISO date for a rich design, read from its template's first
 // datetime field (convention: every template exposes the main date that way).

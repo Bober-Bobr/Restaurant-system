@@ -1,45 +1,46 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Fragment, Suspense, lazy, memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import type { Locale } from '../utils/translate';
 import { useVInviteStore } from './store';
 import { useViT, type ViKey } from './i18n';
-import { useReveal, useScrollProgress, usePointerTilt } from './motion';
+import { useReveal } from './motion';
 import { ViLogo, ViThemeToggle } from './VInviteApp';
 import { usePromoShowcase } from './promoShowcase';
 import { TIER_BENEFITS, TIER_ORDER, TIER_PRICE_CENTS, instagramHref, telegramHref } from './pricing';
 import { usePlatformContacts } from '../hooks/usePlatformContacts';
 import { formatSum } from '../utils/currency';
+import { thumbUrl } from '../utils/photoUrl';
 import { getTemplateMeta, type TemplateMeta } from './templates/meta';
 import { brandOf, brandVars, type TemplateBrand } from './templateBrand';
+import { coverOf } from './covers';
 import {
-  TEMPLATE_TIERS, submitInviteOrder, type InviteOrderReceipt, type PromoWork, type TemplateTier,
+  TEMPLATE_TIERS, submitInviteOrder, vinviteService,
+  type InviteOrderReceipt, type PromoCard, type TemplateTier,
 } from './api';
 import { isPromoCode, normalizePromoCode, quoteOrder } from './promo';
 
 // ── v-invite.uz/main — public marketing landing ──────────────────────────────
-// What a visitor sees: hero → our work → prices → closing CTA. There is no
-// sign-in or sign-up here; the product is sold, not self-served.
+// What a visitor sees: hero → our work → prices. There is no sign-in or sign-up
+// here; the product is sold, not self-served.
 //
-// THE RULE THAT SHAPES THIS FILE: nothing on it renders a live invitation until
-// a visitor asks for one. Every rich design is an iframe that pulls its own
-// bundled artwork — measured, the two hero cards alone fetched over a megabyte
-// of one template's photographs, and a gallery of live cards multiplied that by
-// the number of cards. So the gallery and the price list are drawn from
-// `templates/meta.ts` (a name, an emoji, an accent) and the machinery that can
-// actually render a design — the registry, its markup, RichRenderer — is behind
-// a `lazy()` boundary that only loads when a preview opens.
+// TWO RULES SHAPE THIS FILE, and both are about the cheapest phone that opens it.
+//
+//  1. NOTHING ON IT RENDERS AN INVITATION until a visitor opens one. A card is a
+//     picture and a name. The gallery used to run the real design inside every
+//     card: measured on a throttled phone, 3.4 MB of artwork and half a minute
+//     of work for six thumbnails. The pictures are in `covers.ts`.
+//  2. NOTHING ON IT MOVES FOR EVER. The hero enters once and a heading slides in
+//     once; after that an idle page does no work at all. And nothing re-renders
+//     on scroll — see `ScrollProgress`.
 //
 // "Our work" is REAL published invitations the administrator picked. It is
 // opt-in and the section does not render at all until they pick some: filling
 // it with blank templates advertised unfinished goods as a portfolio.
 
-// The live renderer, and everything it drags with it. Split out so the 374 kB
-// of template markup is fetched on the first preview rather than on page load.
+// The live renderer, and everything it drags with it. Split out so it is fetched
+// on the first preview rather than on page load.
 const LivePreviewModal = lazy(() => import('./LivePreviewModal'));
-// The gallery's covers. Split for the same reason and behind the same rule: this
-// is the only thing on the page that reaches the template registry, and a card
-// mounts it only once it is near the viewport.
-const LiveCover = lazy(() => import('./LiveCover'));
 // Type-only, so it is erased at build time and does NOT pull the chunk back in.
 import type { PreviewTarget } from './LivePreviewModal';
 
@@ -58,32 +59,59 @@ function useMediaQuery(query: string): boolean {
 }
 
 // ── One thing the gallery can show ───────────────────────────────────────────
-// A published invitation, reduced to what a poster needs. The design it was
-// built from supplies the emoji and the palette, so the row stays visually
-// varied without anything being rendered.
+// A published invitation, reduced to what its card draws.
 export type ShowcaseEntry = {
   id: string;
   name: string;
   meta: TemplateMeta | null;
   emoji: string;
   accent: string;
-  site: PromoWork;
+  card: PromoCard;
 };
 
-function workEntry(site: PromoWork): ShowcaseEntry {
+function workEntry(card: PromoCard): ShowcaseEntry {
   // A rich invitation borrows its design's emoji and accent; a block design has
   // neither, hence the fallbacks. Read from the METADATA, not the registry —
   // asking the registry here would pull every template's markup onto the page.
-  const templateId = (site.theme as { templateId?: string } | null)?.templateId;
-  const meta = typeof templateId === 'string' ? getTemplateMeta(templateId) : null;
+  const meta = card.templateId ? getTemplateMeta(card.templateId) : null;
   return {
-    id: site.slug,
-    name: site.name,
+    id: card.slug,
+    name: card.name,
     meta,
     emoji: meta?.cover ?? '💌',
-    accent: meta?.accent ?? (site.theme?.accentColor as string | undefined) ?? 'var(--vi-accent)',
-    site,
+    accent: meta?.accent ?? card.accentColor ?? 'var(--vi-accent)',
+    card,
   };
+}
+
+/**
+ * The hairline across the top that says how far down the page you are.
+ *
+ * It writes its own transform, once per frame at most, and React is not told.
+ * The position used to live in the PAGE's state, so every scroll event rendered
+ * the whole page again — gallery, price list, order form — to move a 2px line.
+ */
+function ScrollProgress() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const draw = () => {
+      frame = 0;
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      const at = room > 0 ? Math.min(1, window.scrollY / room) : 0;
+      if (ref.current) ref.current.style.transform = `scaleX(${at})`;
+    };
+    const ask = () => { if (!frame) frame = requestAnimationFrame(draw); };
+    ask();
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', ask);
+      window.removeEventListener('resize', ask);
+    };
+  }, []);
+  return <div ref={ref} className="vi-lp-progress" style={{ transform: 'scaleX(0)' }} aria-hidden />;
 }
 
 export const ViLandingPage = () => {
@@ -91,12 +119,10 @@ export const ViLandingPage = () => {
   const locale = useVInviteStore((s) => s.locale);
   const setLocale = useVInviteStore((s) => s.setLocale);
   const reveal = useReveal();
-  const progress = useScrollProgress();
-  const [stuck, setStuck] = useState(false);
   const isMobile = useMediaQuery('(max-width: 860px)');
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
 
-  const { items, templates } = usePromoShowcase();
+  const { items, templates, isLoading } = usePromoShowcase();
 
   const [params, setParams] = useSearchParams();
   const chooseTier = useCallback((tier: TemplateTier | null) => {
@@ -117,6 +143,10 @@ export const ViLandingPage = () => {
     () => (items.kind === 'works' ? items.works.map(workEntry) : []),
     [items],
   );
+
+  // The section holds its place while the list is on its way. Appearing late, it
+  // pushed the price list down under whoever had already started reading it.
+  const showWork = isLoading || work.length > 0;
 
   /**
    * The designs the administrator has not hidden.
@@ -147,12 +177,22 @@ export const ViLandingPage = () => {
       : null;
   }, [params]);
 
-  useEffect(() => {
-    const onScroll = () => setStuck(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const queryClient = useQueryClient();
+  /**
+   * Opening a card starts all three downloads at once — the renderer, the
+   * invitation and its design. Left to the modal they would go one after the
+   * other, each waiting to learn about the next.
+   */
+  const openWork = useCallback(({ card, name, emoji }: ShowcaseEntry) => {
+    setPreview({ slug: card.slug, name, emoji });
+    void queryClient.prefetchQuery({
+      queryKey: ['vi-promo-work', card.slug],
+      queryFn: () => vinviteService.getPromoWork(card.slug),
+      staleTime: 60_000,
+    });
+    const { templateId } = card;
+    if (templateId) void import('./templates/load').then((m) => m.loadTemplate(templateId)).catch(() => undefined);
+  }, [queryClient]);
 
   const scrollTo = useCallback((id: string) => {
     if (id === 'top') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -182,30 +222,27 @@ export const ViLandingPage = () => {
   }, [hash]);
 
   const goPricing = () => scrollTo('pricing');
-  const goWork = () => scrollTo(work.length > 0 ? 'work' : 'pricing');
+  const goWork = () => scrollTo(showWork ? 'work' : 'pricing');
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', overflowX: 'hidden' }}>
-      <div className="vi-lp-progress" style={{ transform: `scaleX(${progress})` }} aria-hidden />
+    // `clip`, never `hidden`: hidden makes this a scroll container, and the
+    // header's `position: sticky` then sticks to it instead of to the window.
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', overflowX: 'clip' }}>
+      <ScrollProgress />
 
       <LandingHeader
-        t={t} stuck={stuck} locale={locale} setLocale={setLocale}
-        isMobile={isMobile} onNav={scrollTo} hasWork={work.length > 0}
+        t={t} locale={locale} setLocale={setLocale}
+        isMobile={isMobile} onNav={scrollTo} hasWork={showWork}
       />
 
       <main style={{ flex: 1 }}>
         <HeroSection t={t} onWork={goWork} onPricing={goPricing} />
-        <NameMarquee entries={work} fallback={onOffer} t={t} />
-        {work.length > 0 && (
-          <WorkSection
-            t={t} entries={work} reveal={reveal} num="01"
-            onOpen={(entry) => setPreview({
-              site: entry.site, name: entry.name, emoji: entry.emoji,
-            })}
-          />
+        <NameStrip entries={work} fallback={onOffer} t={t} />
+        {showWork && (
+          <WorkSection t={t} entries={work} num="01" onOpen={openWork} />
         )}
         <PricingSection
-          t={t} reveal={reveal} num={work.length > 0 ? '02' : '01'}
+          t={t} reveal={reveal} num={showWork ? '02' : '01'}
           selectedTier={selectedTier} onSelectTier={chooseTier}
         />
       </main>
@@ -247,9 +284,8 @@ const NAV_ITEMS: { id: string; label: ViKey }[] = [
   { id: 'pricing', label: 'lp_nav_pricing' },
 ];
 
-function LandingHeader({ t, stuck, locale, setLocale, isMobile, onNav, hasWork }: {
+function LandingHeader({ t, locale, setLocale, isMobile, onNav, hasWork }: {
   t: (k: ViKey) => string;
-  stuck: boolean;
   locale: Locale;
   setLocale: (l: Locale) => void;
   isMobile: boolean;
@@ -259,6 +295,14 @@ function LandingHeader({ t, stuck, locale, setLocale, isMobile, onNav, hasWork }
   hasWork: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // Here rather than on the page: only the header looks different once scrolled.
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setStuck(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const items = hasWork ? NAV_ITEMS : NAV_ITEMS.filter((i) => i.id !== 'work');
 
   useEffect(() => { if (!isMobile) setMenuOpen(false); }, [isMobile]);
@@ -374,10 +418,11 @@ function LandingHeader({ t, stuck, locale, setLocale, isMobile, onNav, hasWork }
 
 function SectionHead({ num, kicker, title, sub, reveal }: {
   num: string; kicker: string; title: string; sub: string;
-  reveal: (el: HTMLElement | null) => void;
+  /** Omitted where the heading must simply be there — "our work" is still. */
+  reveal?: (el: HTMLElement | null) => void;
 }) {
   return (
-    <div ref={reveal} className="vi-r vi-r-up" style={{ maxWidth: 720, margin: '0 auto 46px' }}>
+    <div ref={reveal} className={reveal ? 'vi-r vi-r-up' : undefined} style={{ maxWidth: 720, margin: '0 auto 46px' }}>
       <div className="vi-lp-sec-head">
         <span className="vi-lp-sec-num">{num}</span>
         <span className="vi-lp-kicker" style={{ margin: 0 }}>{kicker}</span>
@@ -391,11 +436,10 @@ function SectionHead({ num, kicker, title, sub, reveal }: {
   );
 }
 
-// A slow band of names between the hero and the gallery. Duplicated once so the
-// loop is seamless — the track translates exactly -50%, which lands the copy
-// precisely where the original started. The copy is aria-hidden so a screen
-// reader hears the list once, not twice.
-function NameMarquee({ entries, fallback, t }: {
+// A line of names between the hero and the gallery, cut off softly at both ends.
+// It used to scroll for ever; a band that never stops is work a phone never
+// stops doing, on screen or off it.
+function NameStrip({ entries, fallback, t }: {
   entries: ShowcaseEntry[];
   /** Design names, for a site with no published work chosen yet. */
   fallback: TemplateMeta[];
@@ -404,20 +448,17 @@ function NameMarquee({ entries, fallback, t }: {
   const names = entries.length > 0
     ? entries.map((e) => ({ key: e.id, emoji: e.emoji, name: e.name }))
     : fallback.map((m) => ({ key: m.id, emoji: m.cover, name: t(m.nameKey as ViKey) }));
-  if (names.length === 0) return null;
-  const row = (hidden: boolean) => names.map((n) => (
-    <span className="vi-lp-marquee-item" key={`${n.key}-${hidden}`} aria-hidden={hidden || undefined}>
-      <span className="vi-lp-marquee-dot" />
-      <span style={{ fontSize: 17 }}>{n.emoji}</span>
-      {n.name}
-    </span>
-  ));
+  // The strip keeps its height while the names are on their way, so nothing
+  // below it jumps when they arrive.
   return (
-    <div className="vi-lp-marquee">
-      <div className="vi-lp-marquee-track">
-        {row(false)}
-        {row(true)}
-      </div>
+    <div className="vi-lp-names">
+      {names.map((n) => (
+        <span className="vi-lp-names-item" key={n.key}>
+          <span className="vi-lp-names-dot" />
+          <span style={{ fontSize: 17 }}>{n.emoji}</span>
+          {n.name}
+        </span>
+      ))}
     </div>
   );
 }
@@ -462,10 +503,6 @@ function HeroSection({ t, onWork, onPricing }: {
 
   return (
     <section className="vi-lp-hero vi-lp-hero-solo">
-      <div className="vi-lp-aurora vi-lp-aurora-a" style={{ background: 'radial-gradient(circle, rgba(37,99,235,0.34), transparent 68%)' }} />
-      <div className="vi-lp-aurora vi-lp-aurora-b" style={{ background: 'radial-gradient(circle, rgba(217,168,90,0.34), transparent 68%)', animationDelay: '-8s' }} />
-      <div className="vi-lp-aurora vi-lp-aurora-c" style={{ background: 'radial-gradient(circle, rgba(167,139,250,0.26), transparent 70%)', animationDelay: '-15s' }} />
-
       <div className="vi-lp-hero-grid">
         <div className="vi-lp-hero-copy">
           <span className="vi-pop vi-lp-badge" style={{ animationDelay: '80ms' }}>
@@ -504,7 +541,7 @@ function HeroSection({ t, onWork, onPricing }: {
           width: 24, height: 38, borderRadius: 999, border: '2px solid var(--vi-border)',
           display: 'flex', justifyContent: 'center', paddingTop: 7,
         }}>
-          <span className="vi-lp-scroll-dot" style={{ width: 4, height: 7, borderRadius: 999, background: 'var(--vi-accent)' }} />
+          <span style={{ width: 4, height: 7, borderRadius: 999, background: 'var(--vi-accent)' }} />
         </span>
       </div>
     </section>
@@ -512,7 +549,9 @@ function HeroSection({ t, onWork, onPricing }: {
 }
 
 // ── A design, drawn without rendering it ─────────────────────────────────────
-// The poster that stands in for a live preview. Everything it shows comes from
+// What a card shows when there is no picture to show: a block invitation with no
+// photo of its own, or a design whose cover has not been rendered. Everything in
+// it comes from
 // the design's own palette and display face (templateBrand.ts), so a row of
 // them reads as a shelf of different products — and it costs no requests at
 // all, which is the entire point.
@@ -543,10 +582,9 @@ function DesignPoster({ emoji, name, accent, brand, dark, caption }: {
 // on native scroll-snap, so a phone flicks through it with no JS at all and the
 // buttons are an addition for pointer users rather than the mechanism.
 
-function WorkSection({ t, entries, reveal, num, onOpen }: {
+function WorkSection({ t, entries, num, onOpen }: {
   t: (k: ViKey) => string;
   entries: ShowcaseEntry[];
-  reveal: (el: HTMLElement | null) => void;
   num: string;
   onOpen: (entry: ShowcaseEntry) => void;
 }) {
@@ -571,13 +609,19 @@ function WorkSection({ t, entries, reveal, num, onOpen }: {
 
   // The arrows are disabled at the ends rather than wrapping around: a slider
   // that silently jumps back to the first card reads as having lost your place.
-  const measure = useCallback(() => {
+  const atEnds = useCallback(() => {
     const el = railRef.current;
     if (!el) return;
     setAtStart(el.scrollLeft <= 2);
     // A tolerance, not equality — fractional zoom leaves a sub-pixel remainder
     // and the last card could never be reached.
     setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 2);
+  }, []);
+
+  const measure = useCallback(() => {
+    const el = railRef.current;
+    if (!el) return;
+    atEnds();
 
     // Measured against the WRAPPER, not the rail: the rail's own width already
     // includes whatever gutter is currently applied, so asking it would answer
@@ -589,7 +633,7 @@ function WorkSection({ t, entries, reveal, num, onOpen }: {
       const natural = entries.length * card.offsetWidth + (entries.length - 1) * GAP;
       setNeedsGutter(natural > avail);
     }
-  }, [entries.length]);
+  }, [entries.length, atEnds]);
 
   useEffect(() => {
     measure();
@@ -617,24 +661,28 @@ function WorkSection({ t, entries, reveal, num, onOpen }: {
       <div style={{ maxWidth: 1180, margin: '0 auto' }}>
         <SectionHead
           num={num} kicker={t('work_kicker')} title={t('work_title')}
-          sub={t('work_sub')} reveal={reveal}
+          sub={t('work_sub')}
         />
 
-        {/* No reveal wrapper on the rail. `vi-r` starts the row at opacity 0 and
-            slides it up when it reaches the fold, and the covers are the one
-            thing on this page that must simply be there. The heading above
-            still reveals — that is chrome, not the work. */}
+        {/* No reveal anywhere in this section: the work is simply there. */}
         <div className="vi-slider">
           <div
             className={`vi-slider-rail${needsGutter ? ' is-centred' : ''}`}
             ref={railRef}
-            onScroll={measure}
+            onScroll={atEnds}
           >
             {entries.map((entry, i) => (
               <WorkCard
                 key={entry.id} t={t} entry={entry} index={i} dark={dark}
-                onOpen={() => onOpen(entry)}
+                onOpen={onOpen}
               />
+            ))}
+            {/* Not here yet: empty frames of exactly a card's size. */}
+            {entries.length === 0 && [0, 1, 2, 3].map((i) => (
+              <span key={i} className="vi-work vi-slider-slide is-empty" aria-hidden>
+                <span className="vi-work-stage" />
+                <span className="vi-work-foot"><span className="vi-work-name">&nbsp;</span></span>
+              </span>
             ))}
           </div>
 
@@ -655,64 +703,61 @@ function WorkSection({ t, entries, reveal, num, onOpen }: {
 }
 
 /**
- * One card in the gallery: the invitation's real cover, held still.
+ * One card in the gallery: a picture of the invitation's cover and the name of
+ * the people it was made for.
  *
- * THREE THINGS ARE LOAD-BEARING HERE.
+ * A picture, not the invitation. It costs a few kilobytes, decodes off the main
+ * thread, is not fetched until it is nearly on screen, and then does nothing —
+ * there is no frame, no script and no animation in this section. Opening the
+ * card is what runs the real thing.
  *
- * The cover is the real design, not a drawing of one. It was reduced to a name
- * on a gradient when the live cards were found to be fetching a megabyte of
- * somebody's photographs each; the answer to that is not to stop showing the
- * work, it is to stop the work performing — see `LiveCover`.
- *
- * It mounts only once the card comes near the viewport. The gallery sits at the
- * foot of the page and scrolls sideways, so most visitors see two cards and most
- * of those never scroll the rail at all; everything past that costs nothing
- * until it is asked for. The observer disconnects after the first hit — a cover
- * that unmounted when scrolled past would reload its artwork on the way back.
- *
- * The poster stays UNDERNEATH rather than being replaced. It costs no requests,
- * it is drawn in the design's own colours, and it is what the card shows while
- * the cover is arriving — or for ever, if the chunk fails to load. There is no
- * fade between the two: a cover appearing is not an animation to watch.
+ * Memoised, because the rail re-renders when its arrows reach an end and not one
+ * card changes when it does.
  */
-function WorkCard({ t, entry, index, dark, onOpen }: {
+const WorkCard = memo(function WorkCard({ t, entry, index, dark, onOpen }: {
   t: (k: ViKey) => string;
   entry: ShowcaseEntry;
   index: number;
   dark: boolean;
-  onOpen: () => void;
+  onOpen: (entry: ShowcaseEntry) => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    // No observer (an old browser, a test environment) must not mean no cover.
-    if (typeof IntersectionObserver === 'undefined') { setNear(true); return; }
-    const io = new IntersectionObserver((records) => {
-      if (records.some((r) => r.isIntersecting)) { setNear(true); io.disconnect(); }
-    }, { rootMargin: '250px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  const cover = coverOf(entry.card.templateId);
+  const photo = thumbUrl(entry.card.photoUrl, 320);
+  const [broken, setBroken] = useState(false);
+  const src = cover?.src ?? photo;
 
   return (
-    <div ref={ref} className="vi-work vi-slider-slide">
+    <button
+      type="button"
+      className="vi-work vi-slider-slide"
+      onClick={() => onOpen(entry)}
+      aria-label={`${t('work_open')} — ${entry.name}`}
+    >
       <span className="vi-work-stage">
-        <DesignPoster
-          emoji={entry.emoji}
-          name={entry.name}
-          accent={entry.accent}
-          brand={brandOf(entry.meta ?? { id: entry.id, accent: entry.accent })}
-          dark={dark}
-        />
-        {near && (
-          <Suspense fallback={null}>
-            <span className="vi-work-cover" aria-hidden>
-              <LiveCover site={entry.site} />
-            </span>
-          </Suspense>
+        {src && !broken ? (
+          <>
+            <img
+              className="vi-work-pic" alt="" width={268} height={429}
+              src={src} srcSet={cover?.srcSet}
+              loading="lazy" decoding="async"
+              onError={() => setBroken(true)}
+            />
+            {/* A customer's own photo already says whose it is, and has no
+                space set aside for lettering. */}
+            {cover && (
+              <span className="vi-work-names" data-ink={cover.ink} style={{ top: `${cover.y}%` }}>
+                {entry.name}
+              </span>
+            )}
+          </>
+        ) : (
+          <DesignPoster
+            emoji={entry.emoji}
+            name={entry.name}
+            accent={entry.accent}
+            brand={brandOf(entry.meta ?? { id: entry.id, accent: entry.accent })}
+            dark={dark}
+          />
         )}
       </span>
 
@@ -722,21 +767,9 @@ function WorkCard({ t, entry, index, dark, onOpen }: {
         <span className="vi-work-open">👁 {t('work_open')}</span>
         <span className="vi-work-num">{String(index + 1).padStart(2, '0')}</span>
       </span>
-
-      {/* The whole card is the control, as a real button over the top of it.
-          It cannot WRAP the card any more: the cover is an iframe, and
-          interactive content inside a <button> is invalid markup — the browser
-          is entitled to drop the click. Transparent, so nothing is covered. */}
-      <button
-        type="button"
-        className="vi-work-hit"
-        onClick={onOpen}
-        title={t('work_open')}
-        aria-label={`${t('work_open')} — ${entry.name}`}
-      />
-    </div>
+    </button>
   );
-}
+});
 
 // ── Prices ───────────────────────────────────────────────────────────────────
 // This was its own page. It is here because a visitor deciding what to buy

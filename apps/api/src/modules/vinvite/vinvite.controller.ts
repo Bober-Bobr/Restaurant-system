@@ -253,6 +253,14 @@ export class VInviteController {
     response.json(await promoShowcaseService.listWorks());
   }
 
+  async listPromoWorkCards(_request: Request, response: Response) {
+    response.json(await promoShowcaseService.listWorkCards());
+  }
+
+  async getPromoWork(request: Request, response: Response) {
+    response.json(await promoShowcaseService.getWork(String(request.params.slug)));
+  }
+
   async savePromoShowcase(request: Request, response: Response) {
     const data = promoShowcaseSchema.parse(request.body);
     response.json(await promoShowcaseService.save(request.inviteUser!.id, data));

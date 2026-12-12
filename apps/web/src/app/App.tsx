@@ -44,7 +44,7 @@ import { TabletLayout } from './TabletLayout';
 import { SupervisorLayout } from './SupervisorLayout';
 import { useAuthStore } from '../store/auth.store';
 import type { AdminRole } from '../store/auth.store';
-import { isConnectHost, isNfcBuilderHost, getPlaqueSlug, isRootDomain, isAdminSubdomain, isCabinetSubdomain, isManagerSubdomain, isRestaurantManagerSubdomain, isPerformerSubdomain, isBanquetHost, getBanquetSlug, isSupervisorHost, buildSupervisorUrl, isFoodAdminHost, isFoodSiteHost, getFoodSiteSlug, getInvitationSubdomainSlug, isEventSubdomain, getCateringSlug, toSubdomainSlug, buildAbsoluteUrl, buildSubdomainBase, buildBanquetUrl, buildFoodAdminUrl, isInviteRootDomain, getInviteSiteSlug } from '../utils/subdomain';
+import { isConnectHost, isNfcBuilderHost, getPlaqueSlug, isRootDomain, isAdminSubdomain, isCabinetSubdomain, isManagerSubdomain, isRestaurantManagerSubdomain, isPerformerSubdomain, isBanquetHost, getBanquetSlug, isSupervisorHost, buildSupervisorUrl, isFoodAdminHost, isFoodSiteHost, getFoodSiteSlug, getInvitationSubdomainSlug, isEventSubdomain, getCateringSlug, toSubdomainSlug, buildAbsoluteUrl, buildSubdomainBase, buildBanquetUrl, buildFoodAdminUrl } from '../utils/subdomain';
 import { applyAppTitle } from '../utils/applyAppTitle';
 import { publicRestaurantService } from '../services/publicRestaurant.service';
 import { AdditionalServicesBySlug, AdditionalServicesPage } from '../pages/AdditionalServicesPage';
@@ -61,20 +61,17 @@ import '../vconnect/vconnect.css';
 
 // ── Code splitting ───────────────────────────────────────────────────────────
 // One SPA serves five products, and the host decides which one a visitor gets —
-// so a visitor only ever runs ONE of these. Imported eagerly they all landed in
-// the entry chunk, which is how tapping an NFC tag came to download the twelve
-// rich invitation templates: `vinvite/templates` alone is ~1.1 MB of inlined
-// HTML, and nothing outside `vinvite/` references it.
+// so a visitor only ever runs ONE of these. Imported eagerly they would all land
+// in this chunk. (The fifth product, v-invite.uz, is split off a level higher, in
+// main.tsx.)
 //
 // These are the product roots, not individual routes: each is the single
 // component a host resolves to, so splitting here costs at most one extra
 // request on a path that was already fetching its own data.
 //
 // `PublicPlaquePage` is deliberately NOT split. It is the page behind an NFC
-// tag — the one load that has to be fast on a cold phone — so it stays in the
-// entry chunk rather than paying a second round trip to start rendering.
-const VInviteApp = lazy(() => import('../vinvite/VInviteApp').then((m) => ({ default: m.VInviteApp })));
-const PublicVInvitePage = lazy(() => import('../vinvite/PublicVInvitePage').then((m) => ({ default: m.PublicVInvitePage })));
+// tag — the one load that has to be fast on a cold phone — so it stays in this
+// chunk, which index.html preloads, rather than paying another round trip.
 const NfcApp = lazy(() => import('../vconnect/NfcApp').then((m) => ({ default: m.NfcApp })));
 const FoodSiteApp = lazy(() => import('../foodsite/FoodSiteApp').then((m) => ({ default: m.FoodSiteApp })));
 const CateringSite = lazy(() => import('../pages/CateringSite').then((m) => ({ default: m.CateringSite })));
@@ -101,15 +98,8 @@ export const App = () => {
     applyAppTitle();
   }, [role, authRestaurantName]);
 
-  // ── v-invite.uz: the standalone invitation-builder product ──
-  // <name>.v-invite.uz → a published invitation site; the root host → the app.
-  const inviteSiteSlug = getInviteSiteSlug();
-  if (inviteSiteSlug) {
-    return <Chunk><PublicVInvitePage slug={inviteSiteSlug} /></Chunk>;
-  }
-  if (isInviteRootDomain()) {
-    return <Chunk><VInviteApp /></Chunk>;
-  }
+  // v-invite.uz never reaches this component: main.tsx gives it a root of its
+  // own (vinvite/InviteRoot), so this file's pages are not in its download.
 
   if (!handledRef.current) {
     handledRef.current = true;

@@ -434,7 +434,7 @@ const dict = {
     // an invitation is choosing a mood, and the mood is what these describe.
     work_kicker: 'Our work',
     work_title: 'Invitations we have sent',
-    work_sub: 'Real invitations made for real celebrations, running live on this page — not screenshots.',
+    work_sub: 'Real invitations for real celebrations. Tap any of them to open it.',
     work_open: 'Open',
     tdesc_birthday_tuscan: 'A Tuscan evening: dusty rose, sage and champagne.',
     tlong_birthday_tuscan: 'A villa at golden hour. The invitation opens onto a courtyard, the details arrive on aged paper, and the whole page keeps the unhurried warmth of a long dinner outdoors. Best for a birthday that wants to feel like an evening rather than a party.',
@@ -888,7 +888,7 @@ const dict = {
     // ── Каталог шаблонов (промо-сайт) ──
     work_kicker: 'Наши работы',
     work_title: 'Приглашения, которые мы отправили',
-    work_sub: 'Настоящие приглашения для настоящих торжеств — они работают прямо на этой странице, это не скриншоты.',
+    work_sub: 'Настоящие приглашения для настоящих торжеств. Нажмите на любое, чтобы открыть его.',
     work_open: 'Открыть',
     tdesc_birthday_tuscan: 'Тосканский вечер: пыльная роза, шалфей и шампань.',
     tlong_birthday_tuscan: 'Вилла в час золотого света. Приглашение открывается во внутренний двор, детали появляются на состаренной бумаге, а вся страница хранит неспешное тепло долгого ужина на воздухе. Для дня рождения, который должен ощущаться вечером, а не вечеринкой.',
@@ -1342,7 +1342,7 @@ const dict = {
     // ── Shablonlar katalogi (promo sayt) ──
     work_kicker: 'Ishlarimiz',
     work_title: 'Biz yuborgan taklifnomalar',
-    work_sub: 'Haqiqiy tantanalar uchun tayyorlangan haqiqiy taklifnomalar — ular shu sahifada jonli ishlaydi, skrinshot emas.',
+    work_sub: 'Haqiqiy tantanalar uchun haqiqiy taklifnomalar. Ochish uchun istalganini bosing.',
     work_open: 'Ochish',
     tdesc_birthday_tuscan: 'Toskana kechasi: gulrang, marvarid va shampan ranglari.',
     tlong_birthday_tuscan: 'Oltin soatdagi villa. Taklifnoma ichki hovliga ochiladi, tafsilotlar eskirgan qogozda paydo boladi, sahifa esa ochiq havodagi uzoq kechki ovqatning shoshmasdan issiqligini saqlaydi. Bazm emas, kecha bolib tuyulishi kerak bolgan tugilgan kun uchun.',

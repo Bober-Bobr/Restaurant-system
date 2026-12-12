@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 // ── Landing-page motion helpers ─────────────────────────────────────────────
-// Shared by the promotional site and the pricing page so both move the same way.
-// Every one of them checks `prefers-reduced-motion` and degrades to the final
+// Everything here checks `prefers-reduced-motion` and degrades to the final
 // state rather than to nothing — a visitor who asked for less movement still
 // gets the whole page, just still.
 
@@ -60,50 +59,4 @@ export function useReveal() {
     el.classList.add('vi-pre');
     get()?.observe(el);
   }, []);
-}
-
-/** How far down the page we are, 0…1 — drives the progress rail. */
-export function useScrollProgress(): number {
-  const [progress, setProgress] = useState(0);
-  useEffect(() => {
-    const onScroll = () => {
-      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 0);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, []);
-  return progress;
-}
-
-/**
- * Writes `--mx` / `--my` (pointer position) and `--rx` / `--ry` (a small tilt)
- * onto the element under the pointer. Both are consumed by CSS; nothing here
- * re-renders React, which is why a pointermove handler is affordable at all.
- */
-export function usePointerTilt(maxDegrees = 6) {
-  const onPointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    if (prefersReducedMotion()) return;
-    const el = e.currentTarget;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    el.style.setProperty('--mx', `${x}px`);
-    el.style.setProperty('--my', `${y}px`);
-    el.style.setProperty('--ry', `${((x / rect.width) - 0.5) * 2 * maxDegrees}deg`);
-    el.style.setProperty('--rx', `${((y / rect.height) - 0.5) * -2 * maxDegrees}deg`);
-  }, [maxDegrees]);
-
-  const onPointerLeave = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    const el = e.currentTarget;
-    el.style.removeProperty('--rx');
-    el.style.removeProperty('--ry');
-  }, []);
-
-  return { onPointerMove, onPointerLeave };
 }

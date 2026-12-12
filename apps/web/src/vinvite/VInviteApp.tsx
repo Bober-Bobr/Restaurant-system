@@ -4,6 +4,7 @@ import { NavLink, Navigate, Outlet, Route, Routes, useNavigate, useLocation } fr
 import type { Locale } from '../utils/translate';
 import { useVInviteStore } from './store';
 import { useViT } from './i18n';
+import { loadAllFonts } from '../utils/allFonts';
 import { vinviteService } from './api';
 import { ViLoginPage } from './LoginPage';
 import { ViLandingPage } from './LandingPage';
@@ -14,8 +15,9 @@ import './vinvite.css';
 // light/dark theme, and the shared block designer for building invitations.
 // Served from public/ rather than imported, so the sandboxed template iframe can
 // load the same file by absolute URL (see RichRenderer's __ORIGIN__).
-export const VI_LOGO = '/v-invite-logo.png';
-export const VI_MARK = '/v-invite-mark.png';
+// The mark is drawn at 34px and as the tab icon; the 256px original behind it
+// (60 kB, still used inside the invitations) was being downloaded for both.
+export const VI_MARK = '/v-invite-mark-96.png';
 
 
 // ── Code splitting ───────────────────────────────────────────────────────────
@@ -67,6 +69,13 @@ export const VInviteApp = () => {
       document.head.appendChild(link);
     }
   }, []);
+
+  // Leaving the marketing page for the app without a reload: it needs the faces
+  // that page was spared.
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname !== '/main' && pathname !== '/pricing') loadAllFonts();
+  }, [pathname]);
 
   return (
     <div className="vi-root" data-theme={uiTheme}>

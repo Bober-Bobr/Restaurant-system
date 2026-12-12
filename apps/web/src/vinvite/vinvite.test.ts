@@ -6,7 +6,7 @@ import { visibleTemplates, EMPTY_SHOWCASE } from './promoShowcase';
 import { viDict } from './i18n';
 import { whenMode } from './templates/utils';
 import { commitValue } from '../components/ui/NumberField';
-import type { PromoWork, TemplateTier } from './api';
+
 import type { TemplateDefinition } from './templates/types';
 
 // The v-invite product's pure decisions: what the price list shows, what the

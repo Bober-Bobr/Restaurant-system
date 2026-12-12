@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react';
 import { getPhotoUrl } from '../utils/photoUrl';
 import { FingerTrail, type TrailTemplate } from '../components/FingerTrail';
 import { MusicPlayer } from '../components/MusicPlayer';
 import { BlockList, readableText, type RenderCtx } from '../blocks/BlockRenderer';
 import { ParticleField } from '../blocks/ParticleField';
-import { getTemplate, readRichDesign } from './templates';
+import { isShippedTemplate, loadTemplate } from './templates/load';
+import { readRichDesign } from './templates/richDesign';
+import type { RichDesignData, TemplateDefinition } from './templates/types';
 import { RichRenderer } from './templates/RichRenderer';
 import { resolveAssetUrls } from './templates/utils';
 import type { PublicInviteSite, RsvpSubmission } from './api';
@@ -15,9 +18,8 @@ import type { PublicInviteSite, RsvpSubmission } from './api';
 // designer, rendered inline). This is the single place that dispatches.
 //
 // Used both by the published page at v-invite.uz/<slug> and by the promotional
-// site's showcase cards, which is why the guest-facing chrome — music, cursor
-// trail, falling particles — is optional. Eight cards on a marketing page each
-// starting their own audio player and particle field would be unusable.
+// site's preview, which is why the guest-facing chrome — music, cursor trail,
+// falling particles — is optional.
 
 function hexToRgba(hex: string, alpha: number): string {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim());
@@ -34,40 +36,73 @@ function hexToRgba(hex: string, alpha: number): string {
  */
 export function isFullBleed(site: PublicInviteSite): boolean {
   const rich = readRichDesign(site.theme);
-  return !!(rich && getTemplate(rich.templateId));
+  return !!(rich && isShippedTemplate(rich.templateId));
 }
 
-export function InviteSiteView({ site, contacts, onRsvp, chrome = true, still = false }: {
-  site: PublicInviteSite;
+/** A rich invitation: fetches its one design, then hands over to the frame. */
+function RichSite({ rich, contacts, onRsvp }: {
+  rich: RichDesignData;
   contacts?: { phone: string; telegram: string; instagram: string };
-  /** Omitted in previews: a showcase card must not take real replies. */
   onRsvp?: (payload: RsvpSubmission) => Promise<void>;
-  /** Music player, finger trail and particle overlay. */
-  chrome?: boolean;
-  /**
-   * Render it as a still: no intro, no reveal-on-scroll, nothing moving. Used by
-   * the marketing gallery's covers, which are photographs of the design rather
-   * than something to watch.
-   */
-  still?: boolean;
 }) {
-  const rich = readRichDesign(site.theme);
-  const richTemplate = rich ? getTemplate(rich.templateId) : null;
+  const [template, setTemplate] = useState<TemplateDefinition | null>(null);
+  const [failed, setFailed] = useState(false);
+  const { templateId } = rich;
 
-  if (rich && richTemplate) {
+  useEffect(() => {
+    let live = true;
+    setFailed(false);
+    // Asked twice before giving up: a guest on mobile data loses a request now
+    // and then, and the first page of somebody's wedding is the wrong place to
+    // find out.
+    loadTemplate(templateId).catch(() => loadTemplate(templateId)).then(
+      (tpl) => { if (live) setTemplate(tpl); },
+      () => { if (live) setFailed(true); },
+    );
+    return () => { live = false; };
+  }, [templateId]);
+
+  if (template?.id === templateId) {
     return (
       <RichRenderer
-        html={richTemplate.html}
-        config={resolveAssetUrls(richTemplate, rich.config)}
+        html={template.html}
+        config={resolveAssetUrls(template, rich.config)}
         languages={rich.languages}
         contacts={contacts}
         // No handler means no bridge back to the server, so a preview simply
         // never persists a reply — the template's own timeout thanks the guest
         // and nothing is stored.
         onRsvp={onRsvp}
-        still={still}
       />
     );
+  }
+
+  // The frame's own ground while it arrives, so nothing flashes when it does.
+  return (
+    <div style={{ width: '100%', height: '100%', minHeight: '100%', background: '#f6f0e4', display: 'grid', placeItems: 'center' }}>
+      {failed && (
+        <button
+          type="button" onClick={() => window.location.reload()} aria-label="Reload"
+          style={{ width: 56, height: 56, borderRadius: '50%', border: '1px solid #c9b98f', background: 'transparent', color: '#6b5a2e', fontSize: 24, cursor: 'pointer' }}
+        >
+          ↻
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function InviteSiteView({ site, contacts, onRsvp, chrome = true }: {
+  site: PublicInviteSite;
+  contacts?: { phone: string; telegram: string; instagram: string };
+  /** Omitted in previews: a showcase card must not take real replies. */
+  onRsvp?: (payload: RsvpSubmission) => Promise<void>;
+  /** Music player, finger trail and particle overlay. */
+  chrome?: boolean;
+}) {
+  const rich = readRichDesign(site.theme);
+  if (rich && isShippedTemplate(rich.templateId)) {
+    return <RichSite rich={rich} contacts={contacts} onRsvp={onRsvp} />;
   }
 
   const theme = site.theme ?? {};
@@ -89,11 +124,7 @@ export function InviteSiteView({ site, contacts, onRsvp, chrome = true, still = 
   };
 
   return (
-    // A block design animates in the HOST document, not in an iframe, so its
-    // still mode is a class rather than the matchMedia shim. `AnimatedSection`
-    // reveals through its own observer either way — this only stops the
-    // transition it would have used to get there.
-    <div className={still ? 'vi-still' : undefined} style={{
+    <div style={{
       minHeight: '100%', background: pageBackground, color: '#1a1a1a',
       fontFamily: '"Playfair Display", Georgia, serif',
       display: 'flex', justifyContent: 'center', position: 'relative',

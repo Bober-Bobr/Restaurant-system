@@ -28,8 +28,8 @@
 
   min-height: 100vh;
   background:
-    radial-gradient(900px 500px at 85% -10%, rgba(var(--vi-accent-rgb), 0.10) 0%, transparent 60%),
-    radial-gradient(700px 420px at -10% 110%, rgba(var(--vi-gold), 0.16) 0%, transparent 55%),
+    radial-gradient(900px 500px at 85% -10%, rgba(var(--vi-accent-rgb), 0.15) 0%, transparent 60%),
+    radial-gradient(700px 420px at -10% 110%, rgba(var(--vi-gold), 0.22) 0%, transparent 55%),
     var(--vi-bg);
   color: var(--vi-text);
   font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -72,81 +72,14 @@
 .vi-fade-up { animation: viFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .vi-pop { animation: viPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-/* Rebrand motion. v-invite sells invitations, so its own chrome is allowed a
-   little more life than the admin apps — but still transform/opacity only. */
-@keyframes viDrift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50%      { transform: translate3d(-2.5%, 2%, 0) scale(1.08); }
-}
-@keyframes viShine {
-  from { background-position: 0% 50%; }
-  to   { background-position: 200% 50%; }
-}
-
-/* The two background washes drift independently of each other. They live on
-   pseudo-elements rather than on the root's own `background`, because a
-   `background-position` animation over a 900px gradient repaints the whole
-   viewport every frame; a transform on a fixed layer is composited. */
+/* No drifting background here. Two blurred full-screen layers used to float
+   behind every v-invite page for ever; the root's own gradients draw the same
+   two washes, and a still page costs a phone nothing. */
 .vi-root { position: relative; isolation: isolate; }
-.vi-root::before,
-.vi-root::after {
-  content: '';
-  position: fixed;
-  pointer-events: none;
-  z-index: -1;
-  border-radius: 50%;
-  filter: blur(30px);
-}
-.vi-root::before {
-  top: -18%; right: -12%; width: 60vw; height: 55vh;
-  background: radial-gradient(circle, rgba(var(--vi-accent-rgb), 0.09) 0%, transparent 65%);
-  animation: viDrift 46s ease-in-out infinite;
-}
-.vi-root::after {
-  bottom: -20%; left: -14%; width: 55vw; height: 50vh;
-  background: radial-gradient(circle, rgba(var(--vi-gold), 0.12) 0%, transparent 65%);
-  animation: viDrift 58s ease-in-out infinite reverse;
-}
-
-/* Section headings that catch the light as it passes. */
-.vi-shine {
-  background: linear-gradient(
-    100deg,
-    var(--vi-text) 0%, var(--vi-text) 40%,
-    var(--vi-accent) 50%,
-    var(--vi-text) 60%, var(--vi-text) 100%
-  );
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: viShine 6s linear infinite;
-}
-
-.vi-stagger > * { animation: viFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.vi-stagger > *:nth-child(1) { animation-delay: 0s; }
-.vi-stagger > *:nth-child(2) { animation-delay: .05s; }
-.vi-stagger > *:nth-child(3) { animation-delay: .10s; }
-.vi-stagger > *:nth-child(4) { animation-delay: .15s; }
-.vi-stagger > *:nth-child(5) { animation-delay: .20s; }
-.vi-stagger > *:nth-child(6) { animation-delay: .25s; }
-.vi-stagger > *:nth-child(n+7) { animation-delay: .30s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vi-root::before,
-  .vi-root::after,
-  .vi-stagger > *,
   .vi-fade-up,
   .vi-pop { animation: none; }
-  /* Not just `animation: none` — the gradient text would freeze mid-sweep and
-     leave the heading half-coloured. Hand it back to a plain colour. */
-  .vi-shine {
-    animation: none;
-    background: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    color: var(--vi-text);
-  }
 }
 
 /* ── Cards ── */
@@ -179,7 +112,9 @@
 .vi-btn-primary { background: var(--vi-accent); color: var(--vi-accent-ink); box-shadow: 0 6px 18px var(--vi-accent-soft); }
 .vi-btn-primary:hover { background: var(--vi-accent-strong); box-shadow: 0 8px 22px var(--vi-ring); }
 .vi-btn-primary::after {
-  content: ''; position: absolute; top: 0; bottom: 0; width: 40%;
+  /* `left: 0` matters: without it the bar starts from the middle of the
+     button, and on a wide one its resting place was still inside the edge. */
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
   background: linear-gradient(105deg, transparent, rgba(255,255,255,0.35), transparent);
   transform: translateX(-160%) skewX(-18deg);
 }
@@ -317,7 +252,9 @@
 /* Modal overlay */
 .vi-overlay {
   position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
-  background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(8px); padding: 16px;
+  /* Dark enough to stand alone. A blur here is repainted under an invitation
+     that is itself moving. */
+  background: rgba(15, 23, 42, 0.68); padding: 16px;
   animation: viFadeIn 0.2s ease both;
 }
 
@@ -329,76 +266,18 @@
 /* ── Scroll reveal: elements lift into place as they enter the viewport ── */
 /* (The first-generation `.vi-lp-reveal` was replaced by `.vi-r` above.) */
 
-/* ── Aurora: slow drifting colour fields behind the hero ── */
-@keyframes viAurora {
-  0%   { transform: translate3d(0, 0, 0) scale(1); }
-  33%  { transform: translate3d(6%, -4%, 0) scale(1.14); }
-  66%  { transform: translate3d(-5%, 5%, 0) scale(0.94); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
-}
-.vi-lp-aurora {
-  position: absolute; border-radius: 50%;
-  filter: blur(90px); pointer-events: none;
-  animation: viAurora 22s ease-in-out infinite;
-}
-
-/* ── Hero headline: gradient sweep across the accent word ── */
-@keyframes viShimmer { to { background-position: 200% center; } }
+/* ── Hero headline: a gradient on the accent words ──
+   Held still. Sweeping it repaints the lettering every frame, for ever. */
 .vi-lp-gradient {
-  background: linear-gradient(100deg,
-    var(--vi-accent) 0%, #a78bfa 25%, #d9a85a 50%, var(--vi-accent) 75%, #a78bfa 100%);
-  background-size: 200% auto;
+  background: linear-gradient(100deg, var(--vi-accent) 0%, #a78bfa 52%, #d9a85a 100%);
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
-  animation: viShimmer 6s linear infinite;
 }
 
 /* ── Word-by-word rise for the hero title ── */
 @keyframes viRise { from { opacity: 0; transform: translateY(90%) rotate(3deg); } to { opacity: 1; transform: none; } }
 .vi-lp-word { display: inline-block; animation: viRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-/* ── Scroll cue ── */
-@keyframes viMouse { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(7px); } }
-.vi-lp-scroll-dot { animation: viMouse 1.9s ease-in-out infinite; }
-
-/* ── Work cards: live template previews ── */
-/* ── FAQ accordion ── */
-.vi-lp-faq {
-  border: 1px solid var(--vi-border); border-radius: 16px;
-  background: var(--vi-card); overflow: hidden;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-.vi-lp-faq.open { border-color: var(--vi-ring); box-shadow: var(--vi-shadow); }
-.vi-lp-faq-q {
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 20px 22px; background: transparent; border: none; cursor: pointer;
-  font-family: inherit; font-size: 16px; font-weight: 650; color: var(--vi-text); text-align: left;
-  transition: color 0.2s ease;
-}
-.vi-lp-faq-q:hover { color: var(--vi-accent); }
-.vi-lp-faq-sign {
-  flex-shrink: 0; width: 26px; height: 26px; position: relative;
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.vi-lp-faq-sign::before, .vi-lp-faq-sign::after {
-  content: ''; position: absolute; left: 50%; top: 50%; background: currentColor; border-radius: 2px;
-  transform: translate(-50%, -50%);
-}
-.vi-lp-faq-sign::before { width: 13px; height: 2px; }
-.vi-lp-faq-sign::after  { width: 2px; height: 13px; transition: opacity 0.3s ease, transform 0.4s ease; }
-.vi-lp-faq.open .vi-lp-faq-sign { transform: rotate(180deg); color: var(--vi-accent); }
-.vi-lp-faq.open .vi-lp-faq-sign::after { opacity: 0; transform: translate(-50%, -50%) scaleY(0); }
-.vi-lp-faq-a {
-  display: grid; grid-template-rows: 0fr;
-  transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.vi-lp-faq.open .vi-lp-faq-a { grid-template-rows: 1fr; }
-.vi-lp-faq-a > div { overflow: hidden; }
-.vi-lp-faq-a p {
-  margin: 0; padding: 0 22px 22px; font-size: 15px; line-height: 1.65; color: var(--vi-muted);
-}
-
-/* ── Section kicker ── */
 .vi-lp-kicker {
   display: inline-block; font-size: 12.5px; font-weight: 750;
   letter-spacing: 0.14em; text-transform: uppercase;
@@ -412,8 +291,9 @@
   border-bottom: 1px solid transparent;
 }
 .vi-lp-head.stuck {
-  background: color-mix(in srgb, var(--vi-card) 84%, transparent);
-  backdrop-filter: blur(16px);
+  /* Solid: a blurred header re-blurs the page under it on every frame of a
+     scroll, which is the most expensive thing a cheap phone can be asked. */
+  background: var(--vi-card);
   border-bottom-color: var(--vi-border);
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
 }
@@ -456,7 +336,7 @@
 /* ── Mobile sheet menu ── */
 .vi-lp-sheet-scrim {
   position: fixed; inset: 0; z-index: -1;
-  background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(3px);
+  background: rgba(15, 23, 42, 0.5);
   opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
 }
 .vi-lp-sheet-scrim.open { opacity: 1; pointer-events: auto; }
@@ -489,7 +369,16 @@
 .vi-lp-sheet-link span { color: var(--vi-accent); font-size: 15px; }
 
 /* ── Hero ── */
-.vi-lp-hero { position: relative; padding: 70px 20px 90px; overflow: hidden; }
+.vi-lp-hero {
+  /* Runs up behind the header, or the light at its top ends in a hard line. */
+  position: relative; margin-top: -70px; padding: 140px 20px 90px; overflow: hidden;
+  /* Three soft lights. They were three elements, each blurred by 90px and
+     drifting; a radial gradient is already soft. */
+  background:
+    radial-gradient(520px 460px at 96% -4%, rgba(var(--vi-accent-rgb), .20), transparent 72%),
+    radial-gradient(420px 44% at -3% 62%, rgba(217, 168, 90, .24), transparent 72%),
+    radial-gradient(420px 360px at 58% 60%, rgba(167, 139, 250, .13), transparent 72%);
+}
 /* One column. The hero used to carry two live invitation cards beside the
    type and a pair of counters beneath it; both are gone — the cards because
    they were the most expensive thing on the site (a megabyte of one design's
@@ -516,10 +405,6 @@
 .vi-lp-hero-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
 .vi-lp-hero-cta .vi-btn { padding: 15px 30px; font-size: 15.5px; border-radius: 14px; }
 
-.vi-lp-aurora-a { width: 620px; height: 620px; top: -240px; right: -160px; }
-.vi-lp-aurora-b { width: 520px; height: 520px; bottom: -220px; left: -170px; }
-.vi-lp-aurora-c { width: 400px; height: 400px; top: 38%; left: 46%; }
-
 .vi-lp-scroll {
   position: relative; max-width: 1180px; margin: 58px auto 0;
   display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -532,7 +417,7 @@
   .vi-lp-head-bar { padding: 10px 16px; gap: 10px; }
   .vi-lp-head-right { gap: 6px; }
 
-  .vi-lp-hero { padding: 30px 18px 64px; }
+  .vi-lp-hero { padding: 100px 18px 64px; }
   .vi-lp-hero-grid {
     grid-template-columns: 1fr;
     grid-template-areas: 'copy' 'art' 'stats';
@@ -545,9 +430,6 @@
   .vi-lp-hero-cta .vi-btn { flex: 1 1 100%; padding: 15px 20px; }
 
   /* Keep the blur fields from forcing horizontal overflow on narrow screens. */
-  .vi-lp-aurora-a { width: 380px; height: 380px; top: -160px; right: -140px; }
-  .vi-lp-aurora-b { width: 340px; height: 340px; bottom: -150px; left: -140px; }
-  .vi-lp-aurora-c { display: none; }
 
   .vi-lp-scroll { margin-top: 40px; }
 }
@@ -569,9 +451,8 @@
    Landing / pricing — 2nd-generation motion and layout.
 
    The palette is untouched: every colour below resolves to an existing
-   --vi-* token. What changes is structure and movement — directional reveals
-   with stagger, a scroll-progress rail, numbered section headers that draw
-   themselves in, pointer-tilted cards, a marquee, and count-up figures.
+   --vi-* token. Movement is entrances only: a heading slides in once, its rule
+   draws itself, and then the page is at rest. Nothing here may loop.
    ══════════════════════════════════════════════════════════════════════════ */
 
 /* ── Scroll progress: a hairline of accent across the very top ── */
@@ -593,11 +474,12 @@
    imperatively. With the old polarity that meant losing the "shown" marker and
    the element stayed invisible for ever, because the observer had already
    stopped watching it. Now the same accident just skips an animation. */
-.vi-r { will-change: opacity, transform;
+.vi-r {
   transition: opacity .8s cubic-bezier(.22,1,.36,1) var(--d, 0ms),
               transform .8s cubic-bezier(.22,1,.36,1) var(--d, 0ms),
               filter .8s cubic-bezier(.22,1,.36,1) var(--d, 0ms); }
-.vi-r.vi-pre            { opacity: 0; }
+/* Promoted only while it waits; a layer kept for life is memory for nothing. */
+.vi-r.vi-pre            { opacity: 0; will-change: opacity, transform; }
 .vi-r.vi-pre.vi-r-up    { transform: translateY(40px); }
 .vi-r.vi-pre.vi-r-left  { transform: translateX(-40px); }
 .vi-r.vi-pre.vi-r-right { transform: translateX(40px); }
@@ -624,64 +506,28 @@
   font-size: clamp(32px, 5.2vw, 60px);
 }
 
-/* ── Marquee: a slow band of template names under the hero ── */
-.vi-lp-marquee {
-  position: relative; overflow: hidden; padding: 14px 0;
+/* ── The line of names under the hero ── */
+.vi-lp-names {
+  display: flex; justify-content: safe center; overflow: hidden;
+  min-height: 52px; align-items: center;
   border-block: 1px solid var(--vi-border);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-          mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
-.vi-lp-marquee-track {
-  display: flex; width: max-content;
-  animation: viMarquee 38s linear infinite;
-}
-.vi-lp-marquee:hover .vi-lp-marquee-track { animation-play-state: paused; }
-.vi-lp-marquee-item {
-  display: inline-flex; align-items: center; gap: 10px;
-  margin-right: 46px;   /* spacing lives here, not in the track's gap — see above */
+.vi-lp-names-item {
+  display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto;
+  padding-inline: 23px;
   font-size: 15px; font-weight: 700; letter-spacing: -.01em;
   color: var(--vi-muted); white-space: nowrap;
 }
-.vi-lp-marquee-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--vi-accent); opacity: .55; }
-@keyframes viMarquee { to { transform: translateX(-50%); } }
-
-/* ── Pointer-tilted card ──
-   --rx/--ry are written by the pointer handler; with none set it lies flat. */
-.vi-lp-tilt {
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
-  transition: transform .5s cubic-bezier(.22,1,.36,1), box-shadow .35s ease, border-color .35s ease;
-}
-.vi-lp-tilt:hover { box-shadow: 0 26px 60px var(--vi-ring); border-color: var(--vi-accent); }
-
-/* Light sweeping across a card as the pointer crosses it. */
-.vi-lp-sheenwrap { position: relative; overflow: hidden; }
-.vi-lp-sheenwrap::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%),
-              var(--vi-accent-soft), transparent 62%);
-  opacity: 0; transition: opacity .35s ease;
-}
-.vi-lp-sheenwrap:hover::after { opacity: 1; }
-
-/* ── Pricing ── */
-/* ── Magnetic-feeling primary button ── */
-.vi-lp-cta { position: relative; overflow: hidden; }
-.vi-lp-cta::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.35), transparent 60%);
-  opacity: 0; transition: opacity .3s ease;
-}
-.vi-lp-cta:hover::before { opacity: 1; }
+.vi-lp-names-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--vi-accent); opacity: .55; }
 
 /* ── Respect reduced-motion: keep the layout, drop the movement ── */
 @media (prefers-reduced-motion: reduce) {
   .vi-r, .vi-r.vi-pre { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
   .vi-lp-sec-rule, .vi-r.vi-pre .vi-lp-sec-rule { transform: scaleX(1) !important; transition: none !important; }
-  .vi-lp-aurora, .vi-lp-scroll-dot, .vi-lp-word, .vi-lp-gradient { animation: none !important; }
-  .vi-lp-marquee-track, .vi-lp-progress { animation: none !important; }
-  /* The progress rail still exists, it just does not slide. */
-  .vi-work:hover, .vi-tiercard:hover { transform: none; }
-  .vi-lp-tilt { transform: none !important; }
+  .vi-lp-word { animation: none !important; }
+  .vi-tiercard:hover { transform: none; }
   .vi-theme-toggle:hover .vi-theme-icon { transform: none; }
   /* The sheet still opens/closes, just without the slide-in choreography. */
   .vi-lp-sheet-link { opacity: 1 !important; transform: none !important; transition-delay: 0ms !important; }
@@ -842,21 +688,20 @@
    rather than a fixed pixel height. These are somebody's real invitations, so
    there is no price and no "select" — only the name and the way in.
    ══════════════════════════════════════════════════════════════════════════ */
-/* THE COVER IS SHOWN STILL. No lift, no transition, no overlay that fades in
-   over it: these are photographs of somebody's finished invitation, and the
-   point of the row is to look at them. The card previously rose 8px on hover
-   and dimmed the artwork under a gradient veil carrying an "open" label, which
-   is movement and a scrim over the one thing the section exists to show.
-   The way in is now said in the footer instead, as static text.
-
-   `:focus-visible` is deliberately NOT removed — it is not decoration, it is
-   how a keyboard reader knows which card they are on. */
+/* NOTHING IN THIS SECTION MOVES: no frame, no script, no transition, no hover
+   lift. A card is a picture of somebody's finished invitation and the point of
+   the row is to look at it. `:focus-visible` is deliberately kept — that is how
+   a keyboard reader knows which card they are on, not decoration. */
 .vi-work {
   position: relative; display: flex; flex-direction: column; width: 100%; padding: 0;
   border: 1px solid var(--vi-border); border-radius: 20px; overflow: hidden;
   background: var(--vi-card); cursor: pointer; text-align: left;
+  font: inherit; color: inherit;
   box-shadow: var(--vi-shadow);
 }
+.vi-work.is-empty { cursor: default; box-shadow: none; }
+.vi-work.is-empty .vi-work-stage { background: var(--vi-bg-soft); }
+.vi-work:focus-visible { outline: 2px solid var(--vi-accent); outline-offset: 2px; }
 /* `display: block` is not optional here: this is a <span> inside a <button>,
    and an inline box ignores height and overflow outright — which collapsed the
    whole preview to nothing.
@@ -867,34 +712,21 @@
   display: block; position: relative; overflow: hidden;
   background: #0b0f1c; aspect-ratio: 10 / 16; width: 100%;
 }
-/* The real cover, over the poster. The poster stays underneath as the ground:
-   it costs no requests and is what shows while this is arriving, so the card is
-   never blank and never flashes.
+/* The stage holds 10:16 before the picture arrives, so nothing shifts when it
+   does. `cover` only matters for a customer's own photo, which is any shape. */
+.vi-work-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-   `pointer-events: none` is required, not cosmetic — the cover is an iframe and
-   would otherwise swallow every click meant for the card. */
-.vi-work-cover {
-  position: absolute; inset: 0; z-index: 2; overflow: hidden;
-  pointer-events: none;
+/* The real name, where the design puts its own (covers.ts). The site's display
+   face rather than each design's: those would be a font download per card. */
+.vi-work-names {
+  position: absolute; left: 50%; width: 80%; transform: translate(-50%, -50%);
+  text-align: center; text-wrap: balance;
+  font-family: var(--vi-font-display); font-weight: 600;
+  font-size: 23px; line-height: 1.22;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
-.vi-work-cover > * { width: 100%; height: 100%; }
-
-/* The card's control, laid over the whole card. It cannot wrap the card: an
-   iframe inside a <button> is invalid markup. */
-.vi-work-hit {
-  position: absolute; inset: 0; z-index: 3;
-  padding: 0; border: 0; background: transparent; cursor: pointer;
-  border-radius: inherit; font: inherit; color: inherit;
-}
-.vi-work-hit:focus-visible { outline: 2px solid var(--vi-accent); outline-offset: -3px; }
-
-/* A block design animates in THIS document rather than in an iframe, so its
-   still mode is a class. The reveal itself still happens — `AnimatedSection`
-   drives that from script — this only removes the motion it would have used. */
-.vi-still *, .vi-still *::before, .vi-still *::after {
-  animation: none !important;
-  transition: none !important;
-}
+.vi-work-names[data-ink='light'] { color: #fff8ea; text-shadow: 0 1px 3px rgba(0, 0, 0, .55), 0 0 18px rgba(0, 0, 0, .5); }
+.vi-work-names[data-ink='dark'] { color: #43301d; }
 
 .vi-work-foot { display: flex; align-items: center; gap: 11px; padding: 13px 16px; width: 100%; }
 /* The hint that used to live on the cover as a fading veil. Always present,
@@ -925,6 +757,11 @@
   display: flex; align-items: center; gap: 12px;
   padding: 12px 14px;
   background: var(--vi-card); border-bottom: 1px solid var(--tb-border, var(--vi-border));
+}
+.vi-pv-retry {
+  position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .4); background: transparent; color: #fff;
+  font-size: 24px; cursor: pointer;
 }
 .vi-pv-head-emoji { font-size: 22px; }
 .vi-pv-head-name {
@@ -1003,8 +840,7 @@
   display: flex; gap: 18px;
   overflow-x: auto; overflow-y: hidden;
   scroll-snap-type: x mandatory;
-  /* Room for the cards' hover lift and their shadow, which a plain
-     `overflow: auto` box would clip off at the top. */
+  /* Room for the cards' shadow, which an `overflow: auto` box clips. */
   padding: 10px 2px 16px;
   /* Fewer cards than fit: centre the row rather than stranding it on the left. */
   justify-content: safe center;
@@ -1207,11 +1043,13 @@
   pointer-events: none;
   background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.42) 50%, transparent 62%);
   transform: translateX(-120%);
-  animation: viTierSheen 5.5s ease-in-out infinite;
+  /* Once, as the rung is chosen. Looping, it kept the page awake for as long
+     as the order form beneath it was being filled in. */
+  animation: viTierSheen 3.4s ease-in-out 1 both;
 }
 .vi-tiercard[data-tier='LUXURY'] .vi-tiercard-head { position: relative; overflow: hidden; }
 @keyframes viTierSheen {
-  0%, 62% { transform: translateX(-120%); }
+  0%, 30% { transform: translateX(-120%); }
   100%    { transform: translateX(120%); }
 }
 
