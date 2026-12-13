@@ -146,7 +146,7 @@ describe('the two roots', () => {
     const config = read('../../vite.config.ts');
     expect(config).toContain('/src/vinvite/InviteRoot.tsx');
     expect(config).toContain('/src/app/App.tsx');
-    expect(config).toMatch(/plugins: \[react\(\), preloadRoot\(\)\]/);
+    expect(config).toMatch(/plugins: \[.*preloadRoot\(\)\]/);
   });
 });
 

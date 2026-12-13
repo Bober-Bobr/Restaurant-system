@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { vinviteService } from './api';
 import { useViT, type ViKey } from './i18n';
 import { useVInviteStore } from './store';
 import { getTemplate } from './templates';
-import { RichDesignEditor } from './RichEditorPage';
+import { EditorShell } from './editor/EditorShell';
+import { useEd } from './editor/strings';
 import { LOCALES, type RichDesignData } from './templates/types';
 
 // ── Template designer: /template-designer/:templateId (system admins) ────────
 // Edits a BUILT-IN rich template's design: the saved config becomes the
 // template's new default for cards, previews and every newly created
-// invitation. Reuses the full rich editor (fields + Design+ drag & drop).
+// invitation. Reuses the invitation editor.
 export const ViTemplateDesignerPage = () => {
   const { templateId = '' } = useParams();
   const t = useViT();
+  const e = useEd();
   const queryClient = useQueryClient();
   const isSystemAdmin = useVInviteStore((s) => s.user?.role === 'SYSTEM_ADMIN');
   const template = getTemplate(templateId);
@@ -48,35 +50,19 @@ export const ViTemplateDesignerPage = () => {
 
   if (!isSystemAdmin || !template) return <Navigate to="/templates" replace />;
 
-  return (
-    <div className="vi-root-page" style={{ minHeight: '100vh' }}>
-      {/* Top bar */}
-      <nav style={{
-        position: 'sticky', top: 0, zIndex: 40, display: 'flex', alignItems: 'center', gap: 12,
-        padding: '10px 16px', background: 'rgba(10,12,20,0.85)', backdropFilter: 'blur(14px)',
-        borderBottom: '1px solid rgba(255,255,255,0.08)', flexWrap: 'wrap',
-      }}>
-        <Link to="/templates" className="vi-btn vi-btn-ghost" style={{ fontSize: 13, textDecoration: 'none' }}>← {t('back')}</Link>
-        <span style={{ fontWeight: 800, fontSize: 15, color: '#f1f5f9' }}>🛠 {t('adm_edit_template')} · {t(template.nameKey as ViKey)}</span>
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-          {savedFlash && <span style={{ fontSize: 13, color: '#4ade80', fontWeight: 700 }}>✓ {t('saved')}</span>}
-          <button
-            type="button"
-            className="vi-btn vi-btn-primary"
-            style={{ fontSize: 13 }}
-            disabled={!design || saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
-          >
-            {saveMutation.isPending ? t('saving') : t('save')}
-          </button>
-        </div>
-      </nav>
+  if (!design) return <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}><span className="vi-spinner" /></div>;
 
-      {design ? (
-        <RichDesignEditor design={design} onChange={setDesign} />
-      ) : (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}><span className="vi-spinner" /></div>
+  // The same editor, saved by a button: what is saved here becomes the starting
+  // point of every NEW invitation, so it must not happen on a stray keystroke.
+  return (
+    <EditorShell
+      design={design} onChange={setDesign} backTo="/templates" name={t(template.nameKey as ViKey)}
+      status={saveMutation.isError ? { text: e('save_failed'), bad: true } : { text: savedFlash ? `✓ ${t('saved')}` : '' }}
+      action={(
+        <button type="button" className="vi-btn vi-btn-primary" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
+          {saveMutation.isPending ? t('saving') : t('save')}
+        </button>
       )}
-    </div>
+    />
   );
 };

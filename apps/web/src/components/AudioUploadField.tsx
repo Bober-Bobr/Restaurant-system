@@ -7,9 +7,11 @@ type Props = {
   onChange: (url: string | null) => void;
   restaurantId: string;
   label?: string;
+  /** The button's own words, for a page that is translated. */
+  cta?: string;
 };
 
-export const AudioUploadField = ({ value, onChange, restaurantId, label }: Props) => {
+export const AudioUploadField = ({ value, onChange, restaurantId, label, cta = 'Upload music from device' }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export const AudioUploadField = ({ value, onChange, restaurantId, label }: Props
             <circle cx="6" cy="18" r="3" />
             <circle cx="18" cy="16" r="3" />
           </svg>
-          {uploading ? 'Uploading…' : 'Upload music from device'}
+          {uploading ? '…' : cta}
         </button>
       )}
       {error && <p style={{ margin: 0, fontSize: 11, color: 'var(--lx-fca5a5, #fca5a5)' }}>{error}</p>}

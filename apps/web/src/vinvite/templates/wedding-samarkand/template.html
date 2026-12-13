@@ -2371,6 +2371,9 @@ window.addEventListener('message', function (e) {
      have played, or the admin is looking at a blank page. */
   if (d.type === 'vinvite:focus') {
     arrive();
+    /* `open` is our own opening asking past this one: the guest still gets
+       the rest of the page as it was meant to arrive. */
+    if (d.open) return;
     revealEverything();
     if (journey) journey.still();
   }

@@ -4662,3 +4662,39 @@ No migration. **API and web together** (the page reads two new endpoints:
   login and `cabinet.v-menu.uz`.
 - For speed beyond the code, nginx should gzip JS/CSS/JSON and send
   `Cache-Control: public, max-age=31536000, immutable` for `/assets/`.
+
+## 103. v-invite.uz: the new invitation editor
+
+No migration, web only.
+
+- The long form is replaced by an editor built around the invitation: press a text
+  to change it, a picture to replace it. Panels: Text, Look, Photos, Sections,
+  Music and effects; "Pro" (the old Design+ tools) for the system administrator.
+- Every user now has the design tools, not only the administrator.
+- A new invitation opens on four questions: languages, names, when and where, look.
+- Invitations already published look the same. One visible change: dates in Uzbek
+  read "12-iyun, 2027" instead of "2027 M06 12".
+- Check: open an existing invitation, change a name, Undo, Look → Shuffle, Photos →
+  a set, Preview, then open the published link on a phone and send a reply.
+- Check uploading a photo from the Photos panel (tested locally without a real
+  upload).
+- Sections panel: drag or use the arrows to reorder, press a name to give it a
+  background, frame, edge or alignment, and "Add a section" (text, photo, quote,
+  gallery, video, button, divider, questions). Check: move a section, add a
+  gallery with your own photos and a video, publish, open on a phone and switch
+  the language.
+- "Add" panel: free text, 44 stickers and shapes, own photos and videos. Drag, pull a
+  corner, turn by the top point; arrows nudge, Delete removes.
+- Effects panel: what a guest sees first (the template's own, none, envelope, curtain,
+  doors, wax seal, names) and how much the page moves (calm, normal, lively).
+- Fixed on invitations ALREADY PUBLISHED: section titles of "Midnight", the age line of
+  "Prestige" and the countdown of "Eternal Vows" never appeared for guests. Open one of
+  each after the deploy.
+- Check on a real iPhone: an invitation with the envelope and music. The tap has to
+  open it and start the music.
+- "My looks" in the Look panel (and in the first questions of a new invitation): keep a
+  design under a name and put it on another invitation. Texts and own photos stay behind.
+- **FIXED, and the most important line here: guests using Chrome could not send a reply**
+  from any of the 17 animated invitations — pressing "Send" did nothing. After the
+  deploy open a published invitation on an Android phone, reply, and see it under Guests.
+  Replies that were tried before are not stored anywhere and cannot be recovered.

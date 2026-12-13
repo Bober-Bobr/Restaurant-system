@@ -2428,6 +2428,9 @@ html.has-duo .hero-names { font-size: clamp(1.9rem, 7.6vw, 3.3rem); }
        admin is looking at six blank metal panels. */
     if (d.type === 'vinvite:focus') {
       finishGate();
+      /* `open` is our own opening asking past this one: the guest still gets
+         the rest of the page as it was meant to arrive. */
+      if (d.open) return;
       revealEverything();
       revealAllCards();
     }

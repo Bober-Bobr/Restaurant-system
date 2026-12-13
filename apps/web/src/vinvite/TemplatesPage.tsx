@@ -48,7 +48,8 @@ export const ViTemplatesPage = () => {
       }),
     onSuccess: (project) => {
       queryClient.invalidateQueries({ queryKey: ['vi-projects'] });
-      navigate(`/projects/${project.id}`);
+      // `start`: a new invitation opens on the few questions that matter.
+      navigate(`/projects/${project.id}?start=1`);
     },
     onSettled: () => setBusyId(null),
   });

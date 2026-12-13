@@ -11,6 +11,8 @@ type Props = {
   height?: number;
   // Localized "or drag & drop / paste" hint under the empty dropzone.
   hint?: string;
+  /** The button's own words, for a page that is translated. */
+  cta?: string;
 };
 
 // Pull the first image file out of a drag or paste payload.
@@ -30,7 +32,7 @@ function imageFromData(data: DataTransfer | null): File | null {
   return null;
 }
 
-export const PhotoUploadField = ({ value, onChange, restaurantId, label, height = 140, hint = 'or drag & drop / paste' }: Props) => {
+export const PhotoUploadField = ({ value, onChange, restaurantId, label, height = 140, hint = 'or drag & drop / paste', cta = 'Upload from device' }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -147,8 +149,8 @@ export const PhotoUploadField = ({ value, onChange, restaurantId, label, height 
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          {dragOver ? 'Drop image' : uploading ? 'Uploading…' : 'Upload from device'}
-          <span style={{ fontSize: 10, fontWeight: 500, color: 'rgba(var(--adm-accent-rgb),0.65)', textTransform: 'none', letterSpacing: 0 }}>{hint}</span>
+          {dragOver ? '⬇' : uploading ? '…' : cta}
+          {hint && <span style={{ fontSize: 10, fontWeight: 500, color: 'rgba(var(--adm-accent-rgb),0.65)', textTransform: 'none', letterSpacing: 0 }}>{hint}</span>}
         </button>
       )}
       {error && <p style={{ margin: 0, fontSize: 11, color: 'var(--lx-fca5a5, #fca5a5)' }}>{error}</p>}

@@ -99,7 +99,9 @@ button,input,textarea,select{font:inherit;color:inherit}
 }
 .reveal.in{opacity:1;transform:none;filter:none;clip-path:inset(0 0 0 0)}
 .rv-rise    {transform:translateY(52px) scale(.975);filter:blur(12px)}
-.rv-mask    {clip-path:inset(0 0 102% 0);transform:translateY(14px)}
+/* Never clipped to nothing: the observer that opens these sees a fully clipped
+   element as off the screen, and would wait for ever. */
+.rv-mask    {clip-path:inset(0 0 70% 0);transform:translateY(14px)}
 .rv-depth   {transform:perspective(1000px) rotateX(16deg) translateY(46px) scale(.94);transform-origin:50% 100%;filter:blur(6px)}
 .rv-develop {filter:blur(16px) saturate(.15) brightness(.55) contrast(1.2);transform:scale(1.08)}
 .rv-pop     {transform:scale(.7);filter:blur(4px)}
@@ -1098,7 +1100,7 @@ button,input,textarea,select{font:inherit;color:inherit}
         <p data-t="somethingWaiting"></p>
       </div>
 
-      <div class="gift-wrap" id="giftWrap" role="button" tabindex="0" data-t-aria="giftAria">
+      <div class="gift-wrap" id="giftWrap" data-vi-press role="button" tabindex="0" data-t-aria="giftAria">
         <div class="gift">
           <div class="gift-shadow"></div>
           <div class="inner-light"></div>

@@ -99,8 +99,10 @@ a{color:inherit}
     letter-spacing 1.6s var(--glide) var(--w,0s);
 }
 .enter.on{opacity:1;transform:none;filter:none;clip-path:inset(0 0 0 0)}
-.e-veil  {clip-path:inset(0 0 100% 0)}
-.e-part  {clip-path:inset(0 50% 0 50%)}
+/* Never clipped to nothing: the observer that opens these sees a fully clipped
+   element as off the screen, and would wait for ever. */
+.e-veil  {clip-path:inset(0 0 70% 0)}
+.e-part  {clip-path:inset(0 35% 0 35%)}
 .e-lift  {transform:translateY(44px);filter:blur(9px)}
 .e-track {letter-spacing:.5em;filter:blur(7px)}
 .e-track.on{letter-spacing:normal}

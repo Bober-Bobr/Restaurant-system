@@ -84,17 +84,62 @@ function withSecondCouple(config) {
   return Object.assign({}, config, { couple });
 }
 
-function smoke(name, transform) {
+/**
+ * The editor's own step, the real one: `design/dress.ts` repaints a template's
+ * stylesheet, drawings AND script as text. A colour swapped badly inside a
+ * script is a syntax error, and a syntax error is a blank invitation.
+ */
+const load = (file) => {
+  const out = require('esbuild').buildSync({
+    entryPoints: [file],
+    bundle: true, format: 'cjs', write: false, define: { 'import.meta.env': '{}' },
+  });
+  const mod = { exports: {} };
+  new Function('module', 'exports', out.outputFiles[0].text)(mod, mod.exports);
+  return mod.exports;
+};
+const { dressHtml: dress } = load(path.join(TEMPLATES_DIR, '..', 'design', 'dress.ts'));
+/** The guest's half of our own script — the one that orders and adds sections. */
+const { ADMIN_RUNTIME } = load(path.join(TEMPLATES_DIR, 'adminRuntime.ts'));
+const DRESSED = {
+  look: {
+    palette: { paper: '#f1f5f8', ink: '#26323d', accent: '#7391a8', accent2: '#b9a3a6', deep: '#27415a' },
+    fonts: 'letter', tone: 'cool',
+  },
+  film: 'off',
+  art: { 'table.jpg': '/paris/doors.jpg' },
+  focus: { 'table.jpg': { x: 20, y: 80 } },
+  // `add-smoke` alone is in the order: the template's own sections have to find
+  // their places around it.
+  order: ['add-smoke'],
+  added: [
+    { id: 'add-smoke', kind: 'quote', text: { ru: 'Проверка' }, label: { ru: 'Мы' } },
+    { id: 'add-faq', kind: 'faq', items: [{ q: { ru: 'Где?' }, a: { ru: 'Здесь' } }] },
+    { id: 'add-link', kind: 'button', label: { ru: 'Написать' }, url: 'javascript:alert(1)' },
+  ],
+  sections: { details: { back: { kind: 'dark' }, flip: true, frame: 'line', edge: 'wave' }, 'add-smoke': { frame: 'arch' } },
+  elements: [
+    { id: 'x-line', type: 'text', src: '', anchor: 'add-smoke', col: true, x: 50, y: 20, size: 8, font: 'marck', colour: 'accent', text: { ru: 'Навсегда' } },
+    { id: 'x-mark', type: 'sticker', src: '', anchor: 'add-smoke', col: true, x: 30, y: 60, w: 26, colour: 'accent', colour2: 'accent2', drawing: { w: 10, h: 10, parts: [{ d: 'M0 0h10v10z' }] } },
+  ],
+  opening: { kind: 'envelope', text: { ru: 'Вам письмо' } },
+  motion: 'lively',
+};
+
+function smoke(name, transform, layer) {
   const dir = path.join(TEMPLATES_DIR, name);
   const htmlPath = path.join(dir, 'template.html');
   const config = transform
     ? transform(readDefaultConfig(path.join(dir, 'definition.ts')))
     : readDefaultConfig(path.join(dir, 'definition.ts'));
 
+  if (layer) config.adminLayer = layer;
   const bootstrap =
     `<script>window.__CONFIG__=${JSON.stringify(config)};` +
     `window.__LANGS__=["ru","uz","en"];window.__ORIGIN__="https://v-invite.uz";</script>`;
-  const html = fs.readFileSync(htmlPath, 'utf8').replace('<!--__CONFIG__-->', bootstrap);
+  const source = fs.readFileSync(htmlPath, 'utf8');
+  const worn = layer ? dress(source, layer, false).replace('</body>', () => `<script>${ADMIN_RUNTIME}</script></body>`) : source;
+  const html = worn.replace('<!--__CONFIG__-->', bootstrap);
 
   const { window, document } = parseHTML(html);
   const errors = [];
@@ -133,6 +178,10 @@ function smoke(name, transform) {
   // Capture bridge messages the way RichRenderer would receive them.
   const posted = [];
   window.parent = { postMessage: (msg) => posted.push(msg) };
+  // What the page says to itself: our opening asks the template past its own.
+  window.postMessage = (data) => trap(() => {
+    const e = new window.Event('message'); e.data = data; window.dispatchEvent(e);
+  });
 
   const ctx = vm.createContext(window);
   for (const s of document.querySelectorAll('script')) {
@@ -140,6 +189,11 @@ function smoke(name, transform) {
     trap(() => vm.runInContext(s.textContent, ctx, { filename: `${name}/template.html` }));
   }
 
+  flushFrames();
+  // An opening of ours covers the page until it is tapped, then must be gone.
+  const cover = document.querySelector('#__vaOpen');
+  const opening = cover && { words: (cover.querySelector('b') || {}).textContent };
+  if (cover) { trap(() => cover.dispatchEvent(new window.Event('click'))); opening.left = !!document.querySelector('#__vaOpen'); }
   flushFrames();
   const el = document.querySelector('#envelopeWrap');
   if (el) trap(() => el.dispatchEvent(new window.Event('click')));
@@ -169,7 +223,7 @@ function smoke(name, transform) {
     }
   }
 
-  return { errors, document, config };
+  return { errors, document, config, opening };
 }
 
 /** Report one pass's runtime errors; true when it is clean. */
@@ -216,6 +270,38 @@ for (const name of names) {
     continue;
   }
   console.log(`✓ ${name}: no runtime errors, bindings applied`);
+
+  // ── The same design wearing a look, with no film and a borrowed picture ──
+  const worn = smoke(name, null, DRESSED);
+  if (!report(`${name} (in a look)`, worn.errors)) { failed = true; continue; }
+  // Line by line rather than as a whole: the template's own opening has been
+  // passed, and in some designs that takes it off the page.
+  const nameOf = (n) => n.getAttribute('data-bind') || n.getAttribute('data-t');
+  const saysOf = (d) => new Set([...d.querySelectorAll('[data-bind],[data-t]')].map((n) => `${nameOf(n)}=${n.textContent}`));
+  const plain = saysOf(document), dressed = saysOf(worn.document);
+  if (dressed.size < plain.size * 0.85 || [...dressed].some((x) => !plain.has(x))) {
+    failed = true;
+    console.error(`✗ ${name} (in a look): the words on the page changed with its colours`);
+    continue;
+  }
+  const sections = [...worn.document.querySelectorAll('section[id]')].map((n) => n.id);
+  const before = [...document.querySelectorAll('section[id]')].map((n) => n.id);
+  const lost = before.filter((id) => !sections.includes(id));
+  const link = worn.document.querySelector('#add-link a');
+  const wrong = [
+    lost.length && `sections lost: ${lost.join(', ')}`,
+    !sections.includes('add-smoke') && 'the added section is not on the page',
+    (worn.document.querySelector('#add-smoke blockquote') || {}).textContent !== 'Проверка' && 'the added section is empty',
+    !worn.document.querySelector('#add-smoke [data-va-frame]') && 'it has no frame',
+    (worn.document.querySelector('#add-smoke [data-va-id="x-line"]') || {}).textContent !== 'Навсегда' && 'the free line is missing',
+    !worn.document.querySelector('#add-smoke [data-va-id="x-mark"] svg path') && 'the sticker is missing',
+    (!worn.opening || worn.opening.words !== 'Вам письмо') && 'the opening is missing or says something else',
+    worn.opening && worn.opening.left && 'the opening stayed over the page after it was tapped',
+    (!link || link.getAttribute('href')) && 'a script address was let through',
+    before.filter((id) => /^final/.test(id)).some((id) => sections.indexOf(id) < sections.indexOf('add-faq')) && 'something was put after the closing scene',
+  ].filter(Boolean);
+  if (wrong.length) { failed = true; console.error(`✗ ${name} (sections): ${wrong.join('; ')}`); continue; }
+  console.log(`✓ ${name} (in a look): no runtime errors, same words, sections in place`);
 
   if (!/^wedding-/.test(name)) continue;
 

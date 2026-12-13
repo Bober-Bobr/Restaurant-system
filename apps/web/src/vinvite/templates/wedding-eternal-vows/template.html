@@ -110,7 +110,9 @@ button,input,textarea{font:inherit;color:inherit}
 .a-rise  {transform:translateY(40px) scale(.98);filter:blur(10px)}      /* card    */
 .a-settle{transform:perspective(1300px) rotateY(-9deg) translateY(34px);filter:blur(6px);transform-origin:0 50%}
 .a-pin   {transform:translateY(30px) scale(.94);filter:blur(7px)}       /* gallery */
-.a-tide  {clip-path:inset(100% 0 0 0);transform:translateY(20px)}       /* clock   */
+/* Never clipped to nothing: the observer that opens these sees a fully clipped
+   element as off the screen, and would wait for ever. */
+.a-tide  {clip-path:inset(70% 0 0 0);transform:translateY(20px)}       /* clock   */
 .a-bloom {transform:scale(.94);filter:blur(8px) brightness(1.14)}       /* reply   */
 .a-word  {transform:translateY(22px);filter:blur(5px)}                  /* text    */
 [data-run] > *{--d:calc(var(--i,0) * 120ms)}

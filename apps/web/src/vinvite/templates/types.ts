@@ -1,5 +1,6 @@
 import type { Locale } from '../../utils/translate';
 import type { ComponentType } from 'react';
+import type { LookChoice } from '../design/looks';
 
 // ── Rich (first-party) invitation templates ──────────────────────────────────
 // A rich template is a self-contained animated design (HTML/CSS/JS authored by
@@ -116,6 +117,26 @@ export type RichRendererProps = {
   // travels in, and a click inside the frame reports back out.
   adminSelected?: string | null;
   onAdminSelect?: (id: string | null) => void;
+  // The editor: what was pressed, where it is as the page scrolls under the
+  // toolbar, and which sections there are.
+  onPick?: (pick: Pick | null) => void;
+  onPickRect?: (rect: PickRect) => void;
+  onSections?: (sections: SectionInfo[]) => void;
+  /** A free element moved, resized or turned in the frame. */
+  onElement?: (id: string, patch: Partial<AdminElement> | null) => void;
+  /** What is in the middle of the screen: where a new extra should land. */
+  onView?: (at: { section: string; y: number }) => void;
+  /** Undo and redo pressed while the frame has the keyboard. */
+  onKey?: (key: string, shift: boolean) => void;
+  /** Counts up to clear the mark in the frame. */
+  unpick?: number;
+  /**
+   * The editor's script (`editRuntime.ts`). Handed in rather than imported by
+   * the renderer, so the page a guest opens does not carry it.
+   */
+  editRuntime?: string;
+  /** The language shown, when the host has its own switch for it. */
+  lang?: Locale;
   // Design+ editing: play motion-path animations in the editor preview
   // (paused by default so elements stay under the cursor while dragging).
   adminPlay?: boolean;
@@ -172,10 +193,46 @@ export type AdminKeyframe = {
   opacity?: number;
 };
 
+/**
+ * A drawing, as the page needs it: shapes, never markup. It is saved with the
+ * element, so a guest's phone is sent the one sticker that is used and not the
+ * drawer it came from — and so nothing a user can send is ever read as HTML.
+ */
+export type DrawnPart = {
+  d: string;
+  /** Painted in the second colour instead of the first. */
+  b?: 1;
+  /** Drawn as a line this wide rather than filled. */
+  s?: number;
+  /** Opacity. */
+  o?: number;
+};
+export type Drawing = { w: number; h: number; parts: DrawnPart[] };
+
+/** The look's own colours, so an extra changes with it; or a hex of one's own. */
+export const ROLE_COLOURS = ['accent', 'ink', 'paper', 'deep', 'accent2'] as const;
+export const PHOTO_SHAPES = ['round', 'circle', 'arch', 'heart', 'polaroid'] as const;
+
 export type AdminElement = {
   id: string;
-  type: 'photo' | 'video';
+  type: 'photo' | 'video' | 'text' | 'sticker';
   src: string;
+  /**
+   * Placed in a phone-wide column in the middle of the section instead of across
+   * all of it. Everything the Add panel makes is; what Design+ made before it is
+   * not, and stays where it was put.
+   */
+  col?: boolean;
+  text?: LocalizedText;
+  /** text: height of a letter, in hundredths of the column's width. */
+  size?: number;
+  /** text: 'display' | 'body' for the invitation's own, or a key of FACES. */
+  font?: string;
+  align?: 'left' | 'center' | 'right';
+  colour?: string;
+  colour2?: string;
+  drawing?: Drawing;
+  shape?: (typeof PHOTO_SHAPES)[number];
   // Section element id to anchor into, or 'fixed' for viewport-fixed.
   anchor: string;
   // Percent-based placement (center point) and width; ignored when `cover`.
@@ -288,7 +345,105 @@ export type AdminTrail = {
   color?: string;
 };
 
+/** What the reader of the editor pressed on, as the frame reports it. */
+export type Pick = {
+  /** `text` is a config slot, `word` a fixed label, `photo` a picture. */
+  kind: 'text' | 'word' | 'photo' | 'section' | 'added' | 'element';
+  /** Slot name, label key, artwork file name, or section id. */
+  id: string;
+  /** For a picture the honoree's own form already has a field for. */
+  path?: string;
+  section?: string;
+  /** What a label says right now — the template's own wording. */
+  text?: string;
+  rect: PickRect;
+};
+export type PickRect = { x: number; y: number; w: number; h: number };
+/** A section as the frame sees it, with its own heading for a name. */
+export type SectionInfo = {
+  id: string; title: string; opt?: string; hidden: boolean;
+  /** False for the first screen and the last: they are where they are. */
+  movable: boolean;
+  /** Light lettering on a dark ground, as the TEMPLATE draws it. */
+  dark: boolean;
+};
+
+// ── One section, styled ──────────────────────────────────────────────────────
+export const SECTION_ALIGN = ['left', 'center', 'right'] as const;
+export const SECTION_SPACE = ['tight', 'airy'] as const;
+export const SECTION_FRAME = ['line', 'double', 'corners', 'arch'] as const;
+export const SECTION_EDGE = ['wave', 'arch', 'slant', 'torn', 'scallop'] as const;
+export const SECTION_PATTERN = ['dots', 'lines', 'grid', 'petals', 'stars'] as const;
+
+export type SectionBack =
+  | { kind: 'light' | 'soft' | 'dark' | 'gradient' }
+  | { kind: 'colour'; colour: string }
+  | { kind: 'pattern'; pattern: (typeof SECTION_PATTERN)[number]; dark?: boolean }
+  | { kind: 'photo'; url: string; dark?: boolean }
+  | { kind: 'video'; url: string; dark?: boolean };
+
+export type SectionDesign = {
+  align?: (typeof SECTION_ALIGN)[number];
+  space?: (typeof SECTION_SPACE)[number];
+  frame?: (typeof SECTION_FRAME)[number];
+  edge?: (typeof SECTION_EDGE)[number];
+  back?: SectionBack;
+  /**
+   * Whether the new ground is the other side of the section's own — dark under
+   * a section drawn light, or the reverse — so its lettering has to change
+   * sides too. Decided in the editor, which can see the page, and saved,
+   * because a guest's phone should not have to work it out.
+   */
+  flip?: boolean;
+};
+
+// ── Sections somebody added ──────────────────────────────────────────────────
+export const ADDED_KINDS = ['text', 'photo', 'quote', 'gallery', 'video', 'button', 'divider', 'faq'] as const;
+export type AddedKind = (typeof ADDED_KINDS)[number];
+export type AddedSection = {
+  /** Also the element id on the page, so it starts with "add-". */
+  id: string;
+  kind: AddedKind;
+  title?: LocalizedText;
+  text?: LocalizedText;
+  /** Who said the quote; the words on the button. */
+  label?: LocalizedText;
+  url?: string;
+  images?: string[];
+  items?: { q: LocalizedText; a: LocalizedText }[];
+  /** photo: which side the picture takes on a wide screen. */
+  side?: 'left' | 'right';
+  ornament?: 'line' | 'star' | 'heart' | 'leaf';
+};
+
+export const OPENINGS = ['none', 'envelope', 'curtain', 'doors', 'seal', 'fade'] as const;
+
+// The design of one invitation, over and above its template. Every field is
+// optional and an absent one changes nothing: an invitation saved before it
+// existed must render exactly as it did.
 export type AdminLayer = {
+  // Colours, type and picture mood together — see design/looks.ts.
+  look?: LookChoice;
+  // Pictures put in place of the template's own, keyed by the artwork's file
+  // name ("doors.jpg"). A path under our own site or an upload.
+  art?: Record<string, string>;
+  // Which part of a picture stays in view when its frame crops it, in percent.
+  focus?: Record<string, { x: number; y: number }>;
+  // 'off' opens on the still picture instead of the film.
+  film?: 'off';
+  // The template's fixed labels ("Programme", "Open"), reworded. Keyed by the
+  // template's own data-t key; a language left out keeps the original.
+  words?: Record<string, LocalizedText>;
+  // The sections in the order they are read, added ones among them. Only those
+  // that may move; one that is missing here stays beside its old neighbour, so
+  // a section a template gains later is not lost.
+  order?: string[];
+  sections?: Record<string, SectionDesign>;
+  added?: AddedSection[];
+  /** How the invitation opens. Absent is the template's own way. */
+  opening?: { kind: (typeof OPENINGS)[number]; text?: LocalizedText };
+  /** 'calm' is the template's own quiet mode; 'lively' sets its pictures moving. */
+  motion?: 'calm' | 'lively';
   elements?: AdminElement[];
   styles?: AdminSectionStyle[];
   particles?: AdminParticles;

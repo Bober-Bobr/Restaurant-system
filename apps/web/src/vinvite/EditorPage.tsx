@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -12,8 +12,8 @@ import { vinviteService } from './api';
 import { useVInviteStore } from './store';
 import { useViT } from './i18n';
 import { LinkQrButton } from '../components/LinkQrButton';
-import { readRichDesign } from './templates';
-import { RichDesignEditor } from './RichEditorPage';
+import { readRichDesign } from './templates/richDesign';
+import { EditorShell } from './editor/EditorShell';
 
 type TFn = (k: Parameters<typeof translate>[0], p?: Record<string, string | number>) => string;
 type SaveState = 'idle' | 'saving' | 'saved';
@@ -36,7 +36,6 @@ function errMessage(e: unknown): string {
 export const ViEditorPage = () => {
   const { id = '' } = useParams();
   const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') === 'rsvp' ? 'rsvp' : undefined;
   const t = useViT();
   const locale = useVInviteStore((s) => s.locale);
   const bt: TFn = (k, p) => translate(k, locale, p);
@@ -124,6 +123,8 @@ export const ViEditorPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSig, initialized]);
 
+  const onDesign = useCallback((next: unknown) => setTheme(next as DesignTheme), []);
+
   const remove = async () => {
     if (!window.confirm(t('confirm_delete'))) return;
     await vinviteService.removeProject(id);
@@ -144,6 +145,25 @@ export const ViEditorPage = () => {
       setTimeout(() => setCopied(false), 1500);
     } catch { /* clipboard unavailable */ }
   };
+
+  // Rich (first-party template) designs store { templateId, languages, config }
+  // in `theme` and have an editor of their own; block designs use the shared
+  // WYSIWYG block editor, under the bar below.
+  const rich = readRichDesign(theme);
+  if (rich) {
+    return (
+      <EditorShell
+        key={id}
+        design={rich} onChange={onDesign} projectId={id}
+        name={name} setName={setName} backTo="/"
+        status={error ? { text: error, bad: true } : { text: saveState === 'saving' ? t('saving') : saveState === 'saved' ? `✓ ${t('saved')}` : '' }}
+        publish={{ slug, setSlug, finalSlug, slugFree, isPublished, setPublished: setIsPublished }}
+        onDelete={() => void remove()}
+        start={searchParams.get('start') === '1'}
+        openGuests={searchParams.get('tab') === 'rsvp'}
+      />
+    );
+  }
 
   return (
     <div className="adm-bg" style={{ minHeight: '100vh' }}>
@@ -205,17 +225,7 @@ export const ViEditorPage = () => {
 
       {error && <div style={{ maxWidth: 1180, margin: '12px auto 0', padding: 12, borderRadius: 10, background: 'rgba(220,38,38,0.15)', border: '1px solid rgba(220,38,38,0.35)', color: '#fca5a5', fontSize: 13 }}>{error}</div>}
 
-      {(() => {
-        // Rich (first-party template) designs store { templateId, languages,
-        // config } in `theme` and use the form editor; block designs use the
-        // shared WYSIWYG block editor.
-        const rich = readRichDesign(theme);
-        return rich ? (
-          <RichDesignEditor design={rich} projectId={id} initialTab={initialTab} onChange={(next) => setTheme(next as unknown as DesignTheme)} />
-        ) : (
-          <BlockEditor kind="invitation" blocks={blocks} theme={theme} onBlocksChange={setBlocks} onThemeChange={setTheme} t={bt} restaurantId="" showTrail />
-        );
-      })()}
+      <BlockEditor kind="invitation" blocks={blocks} theme={theme} onBlocksChange={setBlocks} onThemeChange={setTheme} t={bt} restaurantId="" showTrail />
     </div>
   );
 };

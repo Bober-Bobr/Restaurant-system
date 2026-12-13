@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { RichRendererProps, RsvpPayload } from './types';
+import type { AdminElement, AdminLayer, Pick, PickRect, RichRendererProps, RsvpPayload, SectionInfo } from './types';
+import { absoluteLayer, artOf, dressHtml, dressPatch } from '../design/dress';
 import { ADMIN_RUNTIME } from './adminRuntime';
+import { UZ_DATES } from './uzDates';
 
 // Hosts a rich template inside a sandboxed iframe. The template's HTML/CSS/JS is
 // injected via `srcdoc` together with a `window.__CONFIG__` object. The iframe
@@ -16,7 +18,13 @@ type InMsg =
   | { type: 'vinvite:rsvp'; payload: RsvpPayload }
   | { type: 'vinvite:height'; height: number }
   | { type: 'vinvite:admin-move'; id: string; x: number; y: number; kf?: number }
-  | { type: 'vinvite:admin-select'; id: string | null };
+  | { type: 'vinvite:admin-select'; id: string | null }
+  | { type: 'vinvite:pick'; pick: Pick | null }
+  | { type: 'vinvite:pick-rect'; rect: PickRect }
+  | { type: 'vinvite:sections'; sections: SectionInfo[] }
+  | { type: 'vinvite:key'; key: string; shift: boolean }
+  | { type: 'vinvite:element'; id: string; patch: Partial<AdminElement> | null }
+  | { type: 'vinvite:view'; section: string; y: number };
 
 /**
  * Makes the template believe the reader asked for no motion.
@@ -28,9 +36,31 @@ type InMsg =
  * opening film. Shimming the query therefore buys the entire still mode with no
  * change to any template, and no second code path to keep in step.
  *
+ * The editor's own frame uses it too: the opening, the film and the reveals are
+ * what the Preview button is for, and a page that is still arriving is a page
+ * whose words cannot be pressed.
+ *
  * `(prefers-reduced-motion: no-preference)` must answer FALSE, hence testing the
  * query text rather than returning `matches: true` for anything.
  */
+const QUIET_MOTION = `
+  (function () {
+    var real = window.matchMedia ? window.matchMedia.bind(window) : null;
+    function fake(q) {
+      return {
+        matches: /reduce/.test(q), media: q, onchange: null,
+        addListener: function () {}, removeListener: function () {},
+        addEventListener: function () {}, removeEventListener: function () {},
+        dispatchEvent: function () { return false; },
+      };
+    }
+    window.matchMedia = function (q) {
+      if (/prefers-reduced-motion/.test(String(q))) return fake(String(q));
+      return real ? real(q) : fake(String(q));
+    };
+  })();
+`;
+
 const STILL_SHIM = `
   (function () {
     /**
@@ -57,22 +87,7 @@ const STILL_SHIM = `
       };
     }
   })();
-  (function () {
-    var real = window.matchMedia ? window.matchMedia.bind(window) : null;
-    function fake(q) {
-      return {
-        matches: /reduce/.test(q), media: q, onchange: null,
-        addListener: function () {}, removeListener: function () {},
-        addEventListener: function () {}, removeEventListener: function () {},
-        dispatchEvent: function () { return false; },
-      };
-    }
-    window.matchMedia = function (q) {
-      if (/prefers-reduced-motion/.test(String(q))) return fake(String(q));
-      return real ? real(q) : fake(String(q));
-    };
-  })();
-`;
+${QUIET_MOTION}`;
 
 /**
  * Music starts on the guest's first tap — on a PHONE as well as a desktop.
@@ -174,14 +189,22 @@ const STILL_CSS = `
   html, body { overflow: hidden !important; }
 `;
 
-export function buildSrcDoc(html: string, config: Record<string, unknown>, languages: string[], adminEdit?: boolean, adminPlay?: boolean, contacts?: { phone: string; telegram: string; instagram: string }, adminSelected?: string | null, still?: boolean): string {
+export function buildSrcDoc(html: string, config: Record<string, unknown>, languages: string[], adminEdit?: boolean, adminPlay?: boolean, contacts?: { phone: string; telegram: string; instagram: string }, adminSelected?: string | null, still?: boolean, editRuntime = ''): string {
   // The template runs on the opaque `about:srcdoc` origin, so it can't read the
   // host origin itself. Inject it so templates can resolve their own bundled
   // default assets (served from the web origin, e.g. `${__ORIGIN__}/tuscan/…`).
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const layer = config.adminLayer as AdminLayer | undefined;
   const bootstrap = `<script>
     ${still ? STILL_SHIM : MUSIC_SHIM}
-    window.__CONFIG__ = ${JSON.stringify(config)};
+    ${adminEdit && !still ? STILL_SHIM : ''}
+    ${!adminEdit && !still && layer?.motion === 'calm' ? QUIET_MOTION : ''}
+    ${UZ_DATES}
+    window.__ART__ = ${JSON.stringify(artOf(layer, origin))};
+    // Registered here to run BEFORE the template's own listener, which redraws
+    // its pictures from whatever this holds.
+    window.addEventListener('message', function(e){ if (e.data && e.data.type === 'vinvite:config' && e.data.art) window.__ART__ = e.data.art; });
+    window.__CONFIG__ = ${JSON.stringify(layer ? { ...config, adminLayer: absoluteLayer(layer, origin) } : config)};
     window.__LANGS__ = ${JSON.stringify(languages)};
     window.__ORIGIN__ = ${JSON.stringify(origin)};
     window.__ADMIN_EDIT__ = ${adminEdit ? 'true' : 'false'};
@@ -191,62 +214,81 @@ export function buildSrcDoc(html: string, config: Record<string, unknown>, langu
   </script>`;
   // The Design+ overlay runtime (system-admin custom elements / palettes)
   // rides along in every template, after the template's own script.
-  const adminScript = `<script>${ADMIN_RUNTIME}</script>${still ? `<style>${STILL_CSS}</style>` : ''}`;
+  const adminScript = `${adminEdit ? `<script>${editRuntime}</script>` : ''}<script>${ADMIN_RUNTIME}</script>${still ? `<style>${STILL_CSS}</style>` : ''}`;
   // Templates include the marker <!--__CONFIG__--> in <head>; fall back to
   // prepending into <head> if absent.
-  const withBootstrap = html.includes('<!--__CONFIG__-->')
-    ? html.replace('<!--__CONFIG__-->', bootstrap)
-    : html.replace('<head>', `<head>${bootstrap}`);
+  const dressed = dressHtml(html, layer, !!adminEdit, origin);
+  // A function, not a string: in a replacement string `$&` and its relatives
+  // mean something, and a guest's message is free to contain them.
+  const withBootstrap = dressed.includes('<!--__CONFIG__-->')
+    ? dressed.replace('<!--__CONFIG__-->', () => bootstrap)
+    : dressed.replace('<head>', () => `<head>${bootstrap}`);
   return withBootstrap.includes('</body>')
-    ? withBootstrap.replace('</body>', `${adminScript}</body>`)
+    ? withBootstrap.replace('</body>', () => `${adminScript}</body>`)
     : withBootstrap + adminScript;
 }
 
-export function RichRenderer({ html, config, languages, contacts, onRsvp, onAdminMove, onAdminSelect, adminSelected, adminEdit, adminPlay, interactive, focusSection, still }: RichRendererProps) {
+export function RichRenderer({
+  html, config, languages, contacts, onRsvp, onAdminMove, onAdminSelect, adminSelected, adminEdit, adminPlay,
+  interactive, focusSection, still, onPick, onPickRect, onSections, onKey, onElement, onView, unpick, lang, editRuntime,
+}: RichRendererProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const loadedRef = useRef(false);
 
   // Built once per mounted template — later prop changes go via postMessage.
-  const [doc, setDoc] = useState(() => buildSrcDoc(html, config, languages, adminEdit, adminPlay, contacts, adminSelected, still));
+  const [doc, setDoc] = useState(() => buildSrcDoc(html, config, languages, adminEdit, adminPlay, contacts, adminSelected, still, editRuntime));
   const htmlRef = useRef(html);
   useEffect(() => {
     if (htmlRef.current === html) return;
     // A different template was swapped in — a real reload is required.
     htmlRef.current = html;
     loadedRef.current = false;
-    setDoc(buildSrcDoc(html, config, languages, adminEdit, adminPlay, contacts, adminSelected, still));
+    setDoc(buildSrcDoc(html, config, languages, adminEdit, adminPlay, contacts, adminSelected, still, editRuntime));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html]);
 
-  // Receive messages from the sandboxed template (RSVP submissions, drags).
+  // Receive messages from the sandboxed template (RSVP submissions, presses,
+  // drags). Read through a ref: the editor hands in new functions on every
+  // render, and re-subscribing for each would drop whatever arrives in between.
+  const handlers = useRef({ onRsvp, onAdminMove, onAdminSelect, onPick, onPickRect, onSections, onKey, onElement, onView });
+  handlers.current = { onRsvp, onAdminMove, onAdminSelect, onPick, onPickRect, onSections, onKey, onElement, onView };
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== iframeRef.current?.contentWindow) return;
       const data = e.data as InMsg | undefined;
       if (!data || typeof data !== 'object') return;
-      if (data.type === 'vinvite:rsvp' && onRsvp) {
-        void onRsvp(data.payload).then(
-          () => iframeRef.current?.contentWindow?.postMessage({ type: 'vinvite:rsvp-ok' }, '*'),
-          () => iframeRef.current?.contentWindow?.postMessage({ type: 'vinvite:rsvp-err' }, '*'),
-        );
-      }
-      if (data.type === 'vinvite:admin-move' && onAdminMove) {
-        onAdminMove(data.id, data.x, data.y, data.kf);
-      }
-      if (data.type === 'vinvite:admin-select' && onAdminSelect) {
-        onAdminSelect(data.id);
+      const on = handlers.current;
+      switch (data.type) {
+        case 'vinvite:rsvp':
+          if (!on.onRsvp) return;
+          void on.onRsvp(data.payload).then(
+            () => iframeRef.current?.contentWindow?.postMessage({ type: 'vinvite:rsvp-ok' }, '*'),
+            () => iframeRef.current?.contentWindow?.postMessage({ type: 'vinvite:rsvp-err' }, '*'),
+          );
+          return;
+        case 'vinvite:admin-move': on.onAdminMove?.(data.id, data.x, data.y, data.kf); return;
+        case 'vinvite:admin-select': on.onAdminSelect?.(data.id); return;
+        case 'vinvite:pick': on.onPick?.(data.pick); return;
+        case 'vinvite:pick-rect': on.onPickRect?.(data.rect); return;
+        case 'vinvite:sections': on.onSections?.(data.sections); return;
+        case 'vinvite:key': on.onKey?.(data.key, data.shift); return;
+        case 'vinvite:element': on.onElement?.(data.id, data.patch); return;
+        case 'vinvite:view': on.onView?.({ section: data.section, y: data.y }); return;
+        default:
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [onRsvp, onAdminMove, onAdminSelect]);
+  }, []);
 
   // Push the current state into the frame without reloading it (which would
   // replay every animation). The initial values are baked into srcdoc above.
   const pushState = useCallback(() => {
     iframeRef.current?.contentWindow?.postMessage(
       {
-        type: 'vinvite:config', config, languages, contacts,
+        type: 'vinvite:config', languages, contacts,
+        config: { ...config, adminLayer: absoluteLayer(config.adminLayer as AdminLayer | undefined, window.location.origin) },
+        art: artOf(config.adminLayer as AdminLayer | undefined, window.location.origin),
         ...(adminEdit ? { adminPlay: !!adminPlay, adminSelected: adminSelected ?? null } : {}),
       },
       '*',
@@ -262,6 +304,30 @@ export function RichRenderer({ html, config, languages, contacts, onRsvp, onAdmi
     pushState();
   }, [pushState]);
 
+  // Editor: a change of look. Only when it really changed — this rewrites the
+  // template's whole stylesheet, which is nothing once and a stutter on every
+  // keystroke of somebody typing a name.
+  const layer = config.adminLayer as AdminLayer | undefined;
+  // Of an added section only that it exists: its words are the runtime's.
+  const lookKey = JSON.stringify([layer?.look?.palette, layer?.look?.fonts, layer?.sections, layer?.added?.map((s) => s.id), layer?.elements?.map((e) => [!!e.col, e.font])]);
+  const worn = useRef(lookKey);
+  const sendLook = () => {
+    // Before the frame has loaded there is nobody to hear it; onLoad asks again.
+    if (!adminEdit || !loadedRef.current || worn.current === lookKey) return;
+    worn.current = lookKey;
+    iframeRef.current?.contentWindow?.postMessage({ type: 'vinvite:dress', patch: dressPatch(html, layer, window.location.origin) }, '*');
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(sendLook, [lookKey, html, adminEdit]);
+
+  useEffect(() => {
+    if (unpick && loadedRef.current) iframeRef.current?.contentWindow?.postMessage({ type: 'vinvite:unpick' }, '*');
+  }, [unpick]);
+
+  useEffect(() => {
+    if (lang && loadedRef.current) iframeRef.current?.contentWindow?.postMessage({ type: 'vinvite:lang', lang }, '*');
+  }, [lang]);
+
   // Editor: scroll the preview to the section the honoree is editing. Skipped
   // until the frame has loaded — a fresh frame starts at the top anyway, and
   // the section elements do not exist yet.
@@ -274,9 +340,17 @@ export function RichRenderer({ html, config, languages, contacts, onRsvp, onAdmi
     <iframe
       ref={iframeRef}
       title="invitation"
-      onLoad={() => { loadedRef.current = true; pushState(); }}
+      onLoad={() => {
+        loadedRef.current = true;
+        pushState();
+        sendLook();
+        if (lang) iframeRef.current?.contentWindow?.postMessage({ type: 'vinvite:lang', lang }, '*');
+      }}
       // allow-scripts only: no same-origin access to the parent page.
-      sandbox="allow-scripts allow-popups allow-downloads"
+      // allow-forms or no guest can reply: without it Chrome drops the press on
+      // "Send" before the template hears of it. The template cancels the submit
+      // itself and posts the answer up here, so no form ever goes anywhere.
+      sandbox="allow-scripts allow-forms allow-popups allow-downloads"
       // The frame is cross-origin (no allow-same-origin), so audio playback is
       // blocked by Permissions Policy unless it is delegated explicitly — the
       // template starts the music on the envelope tap.

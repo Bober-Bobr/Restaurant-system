@@ -1511,7 +1511,9 @@ window.addEventListener('message', function(e){
      every entrance has already played, or the admin is looking at a blank page. */
   if (d.type === 'vinvite:focus') {
     enter(true);
-    revealEverything();
+    /* `open` is our own opening asking past this one: the guest still gets
+       the rest of the page as it was meant to arrive. */
+    if (!d.open) revealEverything();
   }
 });
 

@@ -10,6 +10,8 @@ type Props = {
   height?: number;
   // Localized "or drag & drop / paste" hint under the empty dropzone.
   hint?: string;
+  /** The button's own words, for a page that is translated. */
+  cta?: string;
 };
 
 // Pull the first video file out of a drag or paste payload.
@@ -32,7 +34,7 @@ function videoFromData(data: DataTransfer | null): File | null {
 // Upload a video from the device (drag & drop / paste supported) and preview it
 // playing live in the block. Mirrors PhotoUploadField; stores under the shared
 // `invitation` uploads folder via the video endpoint.
-export const VideoUploadField = ({ value, onChange, restaurantId, label, height = 150, hint = 'or drag & drop / paste' }: Props) => {
+export const VideoUploadField = ({ value, onChange, restaurantId, label, height = 150, hint = 'or drag & drop / paste', cta = 'Upload video from device' }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -143,7 +145,7 @@ export const VideoUploadField = ({ value, onChange, restaurantId, label, height 
             <rect x="2" y="5" width="14" height="14" rx="2" />
             <path d="m22 8-6 4 6 4V8Z" />
           </svg>
-          {dragOver ? 'Drop video' : uploading ? 'Uploading…' : 'Upload video from device'}
+          {dragOver ? '⬇' : uploading ? '…' : cta}
           <span style={{ fontSize: 10, fontWeight: 500, color: 'rgba(167,139,250,0.7)', textTransform: 'none', letterSpacing: 0 }}>{hint}</span>
         </button>
       )}

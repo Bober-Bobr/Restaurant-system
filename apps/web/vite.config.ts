@@ -57,8 +57,28 @@ function preloadRoot(): Plugin {
   };
 }
 
+/**
+ * Takes the comments and the indentation out of the scripts an invitation is
+ * sent with.
+ *
+ * Those scripts are STRINGS — they run inside a sandboxed frame — so the
+ * minifier leaves them exactly as written, and every guest was downloading our
+ * explanations of them along with the code.
+ */
+function trimFrameScripts(): Plugin {
+  return {
+    name: 'trim-frame-scripts',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/\/vinvite\/templates\/(adminRuntime|editRuntime|uzDates)\.ts$/.test(id)) return null;
+      return { code: code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s+/g, '\n'), map: null };
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), preloadRoot()],
+  plugins: [trimFrameScripts(), react(), preloadRoot()],
   server: {
     host: '0.0.0.0',       // listen on all interfaces so *.v-menu.local resolves
     port: 5173,

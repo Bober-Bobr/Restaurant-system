@@ -2010,7 +2010,9 @@ html.js .anor-divider.in-view svg { opacity: 1; transform: none; }
        blank page behind a closed envelope. */
     if (d.type === 'vinvite:focus') {
       finishGate();
-      revealEverything();
+      /* `open` is our own opening asking past this one: the guest still gets
+         the rest of the page as it was meant to arrive. */
+      if (!d.open) revealEverything();
     }
   });
 

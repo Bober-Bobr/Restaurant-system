@@ -38,7 +38,7 @@ import { ADMIN_FONTS } from './templates/types';
  */
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
 
-const EDITOR = strip(readFileSync(join(__dirname, 'RichEditorPage.tsx'), 'utf8'));
+const EDITOR = strip(readFileSync(join(__dirname, 'editor', 'AdvancedPanel.tsx'), 'utf8'));
 const RT = strip(ADMIN_RUNTIME);
 
 describe('the face table', () => {

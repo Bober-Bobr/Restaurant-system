@@ -1,0 +1,512 @@
+[
+ {
+  "template": "wedding-burgundy-roses",
+  "name": "arch.jpg",
+  "url": "/burgundy-roses/arch.jpg",
+  "thumb": "/art-thumbs/burgundy-roses-arch.webp"
+ },
+ {
+  "template": "wedding-burgundy-roses",
+  "name": "film-poster.jpg",
+  "url": "/burgundy-roses/film-poster.jpg",
+  "thumb": "/art-thumbs/burgundy-roses-film-poster.webp"
+ },
+ {
+  "template": "wedding-burgundy-roses",
+  "name": "garden.jpg",
+  "url": "/burgundy-roses/garden.jpg",
+  "thumb": "/art-thumbs/burgundy-roses-garden.webp"
+ },
+ {
+  "template": "wedding-burgundy-roses",
+  "name": "hall.jpg",
+  "url": "/burgundy-roses/hall.jpg",
+  "thumb": "/art-thumbs/burgundy-roses-hall.webp"
+ },
+ {
+  "template": "wedding-burgundy-roses",
+  "name": "hands.jpg",
+  "url": "/burgundy-roses/hands.jpg",
+  "thumb": "/art-thumbs/burgundy-roses-hands.webp"
+ },
+ {
+  "template": "wedding-burgundy-roses",
+  "name": "rings.jpg",
+  "url": "/burgundy-roses/rings.jpg",
+  "thumb": "/art-thumbs/burgundy-roses-rings.webp"
+ },
+ {
+  "template": "wedding-burgundy-roses",
+  "name": "stairs.jpg",
+  "url": "/burgundy-roses/stairs.jpg",
+  "thumb": "/art-thumbs/burgundy-roses-stairs.webp"
+ },
+ {
+  "template": "wedding-burgundy-roses",
+  "name": "terrace.jpg",
+  "url": "/burgundy-roses/terrace.jpg",
+  "thumb": "/art-thumbs/burgundy-roses-terrace.webp"
+ },
+ {
+  "template": "wedding-burgundy-roses",
+  "name": "urn.jpg",
+  "url": "/burgundy-roses/urn.jpg",
+  "thumb": "/art-thumbs/burgundy-roses-urn.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "arch.jpg",
+  "url": "/chateau/arch.jpg",
+  "thumb": "/art-thumbs/chateau-arch.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "ballroom.jpg",
+  "url": "/chateau/ballroom.jpg",
+  "thumb": "/art-thumbs/chateau-ballroom.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "couple.jpg",
+  "url": "/chateau/couple.jpg",
+  "thumb": "/art-thumbs/chateau-couple.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "drive.jpg",
+  "url": "/chateau/drive.jpg",
+  "thumb": "/art-thumbs/chateau-drive.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "dusk.jpg",
+  "url": "/chateau/dusk.jpg",
+  "thumb": "/art-thumbs/chateau-dusk.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "fountain.jpg",
+  "url": "/chateau/fountain.jpg",
+  "thumb": "/art-thumbs/chateau-fountain.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "gates.jpg",
+  "url": "/chateau/gates.jpg",
+  "thumb": "/art-thumbs/chateau-gates.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "lace.jpg",
+  "url": "/chateau/lace.jpg",
+  "thumb": "/art-thumbs/chateau-lace.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "staircase.jpg",
+  "url": "/chateau/staircase.jpg",
+  "thumb": "/art-thumbs/chateau-staircase.webp"
+ },
+ {
+  "template": "wedding-chateau",
+  "name": "table.jpg",
+  "url": "/chateau/table.jpg",
+  "thumb": "/art-thumbs/chateau-table.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "aisle.jpg",
+  "url": "/dolcevita/aisle.jpg",
+  "thumb": "/art-thumbs/dolcevita-aisle.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "balustrade.jpg",
+  "url": "/dolcevita/balustrade.jpg",
+  "thumb": "/art-thumbs/dolcevita-balustrade.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "cliff.jpg",
+  "url": "/dolcevita/cliff.jpg",
+  "thumb": "/art-thumbs/dolcevita-cliff.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "door.jpg",
+  "url": "/dolcevita/door.jpg",
+  "thumb": "/art-thumbs/dolcevita-door.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "evening.jpg",
+  "url": "/dolcevita/evening.jpg",
+  "thumb": "/art-thumbs/dolcevita-evening.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "hands.jpg",
+  "url": "/dolcevita/hands.jpg",
+  "thumb": "/art-thumbs/dolcevita-hands.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "lane.jpg",
+  "url": "/dolcevita/lane.jpg",
+  "thumb": "/art-thumbs/dolcevita-lane.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "roses.jpg",
+  "url": "/dolcevita/roses.jpg",
+  "thumb": "/art-thumbs/dolcevita-roses.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "stone.jpg",
+  "url": "/dolcevita/stone.jpg",
+  "thumb": "/art-thumbs/dolcevita-stone.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "table.jpg",
+  "url": "/dolcevita/table.jpg",
+  "thumb": "/art-thumbs/dolcevita-table.webp"
+ },
+ {
+  "template": "wedding-dolcevita",
+  "name": "villa.jpg",
+  "url": "/dolcevita/villa.jpg",
+  "thumb": "/art-thumbs/dolcevita-villa.webp"
+ },
+ {
+  "template": "wedding-golden-key",
+  "name": "couple.jpg",
+  "url": "/golden-key/couple.jpg",
+  "thumb": "/art-thumbs/golden-key-couple.webp"
+ },
+ {
+  "template": "wedding-golden-key",
+  "name": "orangery.jpg",
+  "url": "/golden-key/orangery.jpg",
+  "thumb": "/art-thumbs/golden-key-orangery.webp"
+ },
+ {
+  "template": "wedding-golden-key",
+  "name": "rings.jpg",
+  "url": "/golden-key/rings.jpg",
+  "thumb": "/art-thumbs/golden-key-rings.webp"
+ },
+ {
+  "template": "wedding-golden-key",
+  "name": "roses.jpg",
+  "url": "/golden-key/roses.jpg",
+  "thumb": "/art-thumbs/golden-key-roses.webp"
+ },
+ {
+  "template": "wedding-golden-key",
+  "name": "steps.jpg",
+  "url": "/golden-key/steps.jpg",
+  "thumb": "/art-thumbs/golden-key-steps.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "balcony.jpg",
+  "url": "/paris/balcony.jpg",
+  "thumb": "/art-thumbs/paris-balcony.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "ballroom.jpg",
+  "url": "/paris/ballroom.jpg",
+  "thumb": "/art-thumbs/paris-ballroom.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "doors.jpg",
+  "url": "/paris/doors.jpg",
+  "thumb": "/art-thumbs/paris-doors.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "dress.jpg",
+  "url": "/paris/dress.jpg",
+  "thumb": "/art-thumbs/paris-dress.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "garden.jpg",
+  "url": "/paris/garden.jpg",
+  "thumb": "/art-thumbs/paris-garden.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "roses.jpg",
+  "url": "/paris/roses.jpg",
+  "thumb": "/art-thumbs/paris-roses.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "seine.jpg",
+  "url": "/paris/seine.jpg",
+  "thumb": "/art-thumbs/paris-seine.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "street.jpg",
+  "url": "/paris/street.jpg",
+  "thumb": "/art-thumbs/paris-street.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "table.jpg",
+  "url": "/paris/table.jpg",
+  "thumb": "/art-thumbs/paris-table.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "terrace.jpg",
+  "url": "/paris/terrace.jpg",
+  "thumb": "/art-thumbs/paris-terrace.webp"
+ },
+ {
+  "template": "wedding-paris",
+  "name": "tower.jpg",
+  "url": "/paris/tower.jpg",
+  "thumb": "/art-thumbs/paris-tower.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "arch.jpg",
+  "url": "/samarkand/arch.jpg",
+  "thumb": "/art-thumbs/samarkand-arch.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "corridor.jpg",
+  "url": "/samarkand/corridor.jpg",
+  "thumb": "/art-thumbs/samarkand-corridor.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "courtyard.jpg",
+  "url": "/samarkand/courtyard.jpg",
+  "thumb": "/art-thumbs/samarkand-courtyard.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "dancing.jpg",
+  "url": "/samarkand/dancing.jpg",
+  "thumb": "/art-thumbs/samarkand-dancing.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "fountain.jpg",
+  "url": "/samarkand/fountain.jpg",
+  "thumb": "/art-thumbs/samarkand-fountain.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "garden.jpg",
+  "url": "/samarkand/garden.jpg",
+  "thumb": "/art-thumbs/samarkand-garden.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "lantern.jpg",
+  "url": "/samarkand/lantern.jpg",
+  "thumb": "/art-thumbs/samarkand-lantern.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "palace.jpg",
+  "url": "/samarkand/palace.jpg",
+  "thumb": "/art-thumbs/samarkand-palace.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "portal.jpg",
+  "url": "/samarkand/portal.jpg",
+  "thumb": "/art-thumbs/samarkand-portal.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "rooftop.jpg",
+  "url": "/samarkand/rooftop.jpg",
+  "thumb": "/art-thumbs/samarkand-rooftop.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "suzani.jpg",
+  "url": "/samarkand/suzani.jpg",
+  "thumb": "/art-thumbs/samarkand-suzani.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "table.jpg",
+  "url": "/samarkand/table.jpg",
+  "thumb": "/art-thumbs/samarkand-table.webp"
+ },
+ {
+  "template": "wedding-samarkand",
+  "name": "vault.jpg",
+  "url": "/samarkand/vault.jpg",
+  "thumb": "/art-thumbs/samarkand-vault.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "ceremony.jpg",
+  "url": "/stillvatn/ceremony.jpg",
+  "thumb": "/art-thumbs/stillvatn-ceremony.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "dew.jpg",
+  "url": "/stillvatn/dew.jpg",
+  "thumb": "/art-thumbs/stillvatn-dew.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "forest.jpg",
+  "url": "/stillvatn/forest.jpg",
+  "thumb": "/art-thumbs/stillvatn-forest.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "hilltop.jpg",
+  "url": "/stillvatn/hilltop.jpg",
+  "thumb": "/art-thumbs/stillvatn-hilltop.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "lake.jpg",
+  "url": "/stillvatn/lake.jpg",
+  "thumb": "/art-thumbs/stillvatn-lake.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "meadow.jpg",
+  "url": "/stillvatn/meadow.jpg",
+  "thumb": "/art-thumbs/stillvatn-meadow.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "rain.jpg",
+  "url": "/stillvatn/rain.jpg",
+  "thumb": "/art-thumbs/stillvatn-rain.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "rings.jpg",
+  "url": "/stillvatn/rings.jpg",
+  "thumb": "/art-thumbs/stillvatn-rings.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "river.jpg",
+  "url": "/stillvatn/river.jpg",
+  "thumb": "/art-thumbs/stillvatn-river.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "sunset.jpg",
+  "url": "/stillvatn/sunset.jpg",
+  "thumb": "/art-thumbs/stillvatn-sunset.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "table.jpg",
+  "url": "/stillvatn/table.jpg",
+  "thumb": "/art-thumbs/stillvatn-table.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "valley.jpg",
+  "url": "/stillvatn/valley.jpg",
+  "thumb": "/art-thumbs/stillvatn-valley.webp"
+ },
+ {
+  "template": "wedding-stillvatn",
+  "name": "waterfall.jpg",
+  "url": "/stillvatn/waterfall.jpg",
+  "thumb": "/art-thumbs/stillvatn-waterfall.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "aisle.jpg",
+  "url": "/zermatt/aisle.jpg",
+  "thumb": "/art-thumbs/zermatt-aisle.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "chalet.jpg",
+  "url": "/zermatt/chalet.jpg",
+  "thumb": "/art-thumbs/zermatt-chalet.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "dusk.jpg",
+  "url": "/zermatt/dusk.jpg",
+  "thumb": "/art-thumbs/zermatt-dusk.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "final.jpg",
+  "url": "/zermatt/final.jpg",
+  "thumb": "/art-thumbs/zermatt-final.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "golden.jpg",
+  "url": "/zermatt/golden.jpg",
+  "thumb": "/art-thumbs/zermatt-golden.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "lake.jpg",
+  "url": "/zermatt/lake.jpg",
+  "thumb": "/art-thumbs/zermatt-lake.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "meadow.jpg",
+  "url": "/zermatt/meadow.jpg",
+  "thumb": "/art-thumbs/zermatt-meadow.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "path.jpg",
+  "url": "/zermatt/path.jpg",
+  "thumb": "/art-thumbs/zermatt-path.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "poster.jpg",
+  "url": "/zermatt/poster.jpg",
+  "thumb": "/art-thumbs/zermatt-poster.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "rings.jpg",
+  "url": "/zermatt/rings.jpg",
+  "thumb": "/art-thumbs/zermatt-rings.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "table.jpg",
+  "url": "/zermatt/table.jpg",
+  "thumb": "/art-thumbs/zermatt-table.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "terrace.jpg",
+  "url": "/zermatt/terrace.jpg",
+  "thumb": "/art-thumbs/zermatt-terrace.webp"
+ },
+ {
+  "template": "wedding-zermatt",
+  "name": "veil.jpg",
+  "url": "/zermatt/veil.jpg",
+  "thumb": "/art-thumbs/zermatt-veil.webp"
+ }
+]
