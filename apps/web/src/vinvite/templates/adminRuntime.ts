@@ -1093,6 +1093,12 @@ export const ADMIN_RUNTIME = `(function(){
      Lively: every picture of the template breathes while it is on the screen,
      and only then. Scale is its own property and leaves alone whatever
      transform the template moves the picture with. */
+  /* A picture the template already animates is left to it. Read with care: a
+     browser always answers with a string, but this must never be what stops
+     the page. */
+  function movingAlready(el){
+    try { var n = getComputedStyle(el).animationName; return !!n && n !== 'none'; } catch (e) { return false; }
+  }
   function enliven(){
     if (EDIT || LAYER.motion !== 'lively' || !('IntersectionObserver' in window)) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1103,7 +1109,7 @@ export const ADMIN_RUNTIME = `(function(){
       es.forEach(function(e){ e.target.classList.toggle('va-alive', e.isIntersecting); });
     });
     var pics = document.querySelectorAll('section img');
-    for (var i = 0; i < pics.length; i++) if (!pics[i].closest('[data-va-el]') && !getComputedStyle(pics[i]).animationName.replace('none', '')) io.observe(pics[i]);
+    for (var i = 0; i < pics.length; i++) if (!pics[i].closest('[data-va-el]') && !movingAlready(pics[i])) io.observe(pics[i]);
   }
 
   /* Calm: whatever loops for ever is put down. The template's scripts are told

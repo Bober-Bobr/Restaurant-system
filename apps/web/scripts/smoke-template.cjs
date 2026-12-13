@@ -184,6 +184,17 @@ function smoke(name, transform, layer) {
   });
 
   const ctx = vm.createContext(window);
+  // The page's global is vm's wrapper round 'window', not 'window' itself.
+  // A plain name reaches the stubs above through it, but a test written as
+  // "'IntersectionObserver' in window" asks the wrapper and, depending on the
+  // Node and linkedom versions, sees nothing - so a script skipped the code
+  // under test here and ran it on the deploy server, which failed alone.
+  // The stubs go on the wrapper too, and both ways of asking agree.
+  const inner = vm.runInContext('this', ctx);
+  for (const k of ['matchMedia', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'scrollTo',
+    'IntersectionObserver', 'ResizeObserver', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'postMessage', 'parent']) {
+    try { inner[k] = window[k]; } catch { /* read-only in this version */ }
+  }
   for (const s of document.querySelectorAll('script')) {
     if (!s.textContent.trim()) continue;
     trap(() => vm.runInContext(s.textContent, ctx, { filename: `${name}/template.html` }));
