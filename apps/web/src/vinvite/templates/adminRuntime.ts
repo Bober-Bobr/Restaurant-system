@@ -1115,15 +1115,27 @@ export const ADMIN_RUNTIME = `(function(){
   /* Calm: whatever loops for ever is put down. The template's scripts are told
      separately that less motion is wanted, but its stylesheet asks the guest's
      own device and never hears of it. Something that plays once is left to
-     finish: that is how a section arrives, and stopped it would stay unseen. */
+     finish: that is how a section arrives, and stopped it would stay unseen.
+
+     A weak phone (__LITE__) gets the same sweep with one difference: the
+     OPENING keeps its motion. It is the part of the invitation people open it
+     for, so an overlay opening (data-vi-intro / data-vi-press) and anything on
+     the first screen are spared; the loops further down — the ones that run
+     for as long as somebody is reading — are what is put down. */
+  function onFirstScreen(el){
+    try { return el.getBoundingClientRect().top + (window.scrollY || 0) < (window.innerHeight || 800); }
+    catch (e) { return false; }
+  }
   function settle(){
-    if (EDIT || LAYER.motion !== 'calm' || !document.getAnimations) return;
+    var calm = LAYER.motion === 'calm';
+    if (EDIT || !(calm || window.__LITE__) || !document.getAnimations) return;
     var due = false;
     function sweep(){
       due = false;
       document.getAnimations().forEach(function(a){
         var fx = a.effect, at = fx && fx.target;
         if (!at || fx.getComputedTiming().iterations !== Infinity || (at.closest && at.closest('[data-va-el],#__vaOpen'))) return;
+        if (!calm && ((at.closest && at.closest('[data-vi-intro],[data-vi-press]')) || onFirstScreen(at))) return;
         a.cancel();
       });
     }

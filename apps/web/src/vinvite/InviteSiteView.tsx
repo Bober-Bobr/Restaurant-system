@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getPhotoUrl } from '../utils/photoUrl';
+import { getPhotoUrl, thumbUrl } from '../utils/photoUrl';
+import { loadPageFonts } from '../blocks/fonts';
 import { FingerTrail, type TrailTemplate } from '../components/FingerTrail';
 import { MusicPlayer } from '../components/MusicPlayer';
 import { BlockList, readableText, type RenderCtx } from '../blocks/BlockRenderer';
@@ -101,14 +102,22 @@ export function InviteSiteView({ site, contacts, onRsvp, chrome = true }: {
   chrome?: boolean;
 }) {
   const rich = readRichDesign(site.theme);
-  if (rich && isShippedTemplate(rich.templateId)) {
+  const isRich = !!(rich && isShippedTemplate(rich.templateId));
+  // A block invitation draws in this page, so it fetches the faces its blocks
+  // name (index.html no longer hands published pages the whole list). A rich
+  // one draws inside its own frame, which carries its own fonts.
+  useEffect(() => { if (!isRich) loadPageFonts(site.blocks ?? []); }, [isRich, site.blocks]);
+  if (rich && isRich) {
     return <RichSite rich={rich} contacts={contacts} onRsvp={onRsvp} />;
   }
 
   const theme = site.theme ?? {};
   const accent = theme.accentColor || '#d8b45f';
   const bgColor = theme.backgroundColor || '#fafaf7';
-  const bgImage = theme.backgroundImageUrl ? (getPhotoUrl(theme.backgroundImageUrl) ?? theme.backgroundImageUrl) : null;
+  // Tiled across the page: a copy resized to the screen, not the upload.
+  const bgImage = theme.backgroundImageUrl
+    ? (thumbUrl(theme.backgroundImageUrl, Math.round((window.innerWidth || 420) * Math.min(window.devicePixelRatio || 1, 2))) ?? theme.backgroundImageUrl)
+    : null;
   const musicSrc = theme.musicUrl ? (getPhotoUrl(theme.musicUrl) ?? theme.musicUrl) : null;
   const pageBackground = bgImage
     ? `${bgColor} url(${bgImage}) top center / contain repeat`

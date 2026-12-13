@@ -61,3 +61,39 @@ export const fontsHref = `https://fonts.googleapis.com/css2?${FONT_OPTIONS
   .filter((f) => f.google)
   .map((f) => `family=${encodeURIComponent(f.google!.name).replace(/%20/g, '+')}:${f.google!.weights}`)
   .join('&')}&display=swap`;
+
+/** The font keys a page's blocks actually name. */
+export function usedFontKeys(blocks: ReadonlyArray<{ props?: Record<string, unknown> }>): string[] {
+  const keys = new Set<string>();
+  for (const b of blocks) {
+    for (const k of [b.props?.headingFont, b.props?.bodyFont]) if (typeof k === 'string' && BY_KEY.get(k)?.google) keys.add(k);
+  }
+  return [...keys];
+}
+
+/** A Google Fonts address for these keys only; null when none needs fetching. */
+export function fontsHrefFor(keys: Iterable<string>): string | null {
+  const families = [...new Set(keys)].map((k) => BY_KEY.get(k)?.google).filter((g): g is NonNullable<FontOption['google']> => !!g);
+  if (!families.length) return null;
+  return `https://fonts.googleapis.com/css2?${families
+    .map((g) => `family=${encodeURIComponent(g.name).replace(/%20/g, '+')}:${g.weights}`)
+    .join('&')}&display=swap`;
+}
+
+/**
+ * Fetches only the faces a published page uses, WITHOUT holding up its first
+ * paint. index.html no longer hands published pages the designer's whole list
+ * (26 families, as a render-blocking stylesheet: nothing could be drawn until
+ * Google had answered). A stylesheet added from script never blocks rendering;
+ * the text is drawn in the fallback and swaps when the face arrives.
+ */
+export function loadPageFonts(blocks: ReadonlyArray<{ props?: Record<string, unknown> }>, always: string[] = ['playfair']): void {
+  if (typeof document === 'undefined') return;
+  const href = fontsHrefFor([...always, ...usedFontKeys(blocks)]);
+  if (!href || document.querySelector(`link[data-page-fonts="${CSS.escape(href)}"]`)) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = href;
+  link.dataset.pageFonts = href;
+  document.head.appendChild(link);
+}

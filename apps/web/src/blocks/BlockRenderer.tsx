@@ -4,8 +4,9 @@ import type { Block, BlockProps, ButtonAction, GalleryItem, MenuShowcaseItem, So
 import { str, bool, fontScale, elementScale, elementColor, BLOCK_DEFS } from './types';
 import { fontStack } from './fonts';
 import { AnimatedSection } from './AnimatedSection';
-import { getPhotoUrl } from '../utils/photoUrl';
-import { translate } from '../utils/translate';
+import { getPhotoUrl, thumbProps, thumbUrl } from '../utils/photoUrl';
+import { isLiteDevice, prefersReducedMotion } from '../utils/deviceTier';
+import { PUBLIC_RU } from './publicStrings';
 import networkingLogoSrc from '../assets/networking-logo.png';
 
 export type RenderCtx = {
@@ -32,7 +33,7 @@ const TEXT = '#1a1a1a';
 // Always-on "passive" animations shared by several blocks (shimmer sweep, a tiny
 // periodic twitch, a gentle bounce) + bold placeholders for the lead form.
 const PASSIVE_KEYFRAMES = `
-@keyframes blkShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes blkShimmer { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 @keyframes blkTwitch { 0%, 88%, 100% { transform: rotate(0deg); } 91% { transform: rotate(-2.2deg); } 94% { transform: rotate(2.2deg); } 97% { transform: rotate(-1deg); } }
 @keyframes blkBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes blkGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } 50% { box-shadow: 0 0 15px 1px var(--blk-glow); } }
@@ -42,9 +43,23 @@ const PASSIVE_KEYFRAMES = `
 .blk-form-field::placeholder { font-weight: 700; color: #9aa0a6; }
 `;
 
+// The always-on decorations (sweep, twitch, bounce, glow) are left off on a weak
+// phone and for a reader who asked for reduced motion. Each is a loop that
+// never ends, and removing one leaves its element standing in its ordinary
+// state — none of them is how anything becomes visible.
+const LOOPS = typeof window === 'undefined' || !(isLiteDevice() || prefersReducedMotion());
+const loop = (animation: string): string | undefined => (LOOPS ? animation : undefined);
+
 // Moving light sweep laid over a (relative, overflow-hidden) element.
+//
+// The band is a layer 2.5× the button's width MOVED with a transform, not a
+// gradient whose background-position is animated. The two look identical —
+// the band crosses the same distance in the same time — but a
+// background-position animation repaints the button on the main thread every
+// frame for as long as the page is open, which on a cheap phone is a steady
+// drain while somebody is only reading. A transform runs on the compositor.
 function Sheen({ opacity = 0.35, seconds = 2.8 }: { opacity?: number; seconds?: number }) {
-  return <span aria-hidden style={{ position: 'absolute', inset: 0, background: `linear-gradient(115deg, transparent 35%, rgba(255,255,255,${opacity}) 50%, transparent 65%)`, backgroundSize: '250% 100%', animation: `blkShimmer ${seconds}s linear infinite`, pointerEvents: 'none' }} />;
+  return <span aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '250%', background: `linear-gradient(115deg, transparent 35%, rgba(255,255,255,${opacity}) 50%, transparent 65%)`, animation: loop(`blkShimmer ${seconds}s linear infinite`), pointerEvents: 'none' }} />;
 }
 
 // Success confirmation modal with a green check inside a soft pale-green disc.
@@ -178,6 +193,21 @@ function pillSurface(
 // that has just been tapped against a tag — deferring the one picture the
 // visitor came to see is the wrong trade even though it is the largest.
 const img = (u?: string | null) => (u ? (getPhotoUrl(u) ?? u) : null);
+
+// Every picture asks for a copy RESIZED to the size it is drawn at (the API's
+// `?w=` thumbnails — WebP, cached on the server). A block is drawn inside a
+// 420px column, and these were the original uploads: a phone photo of 3–4 MB to
+// fill a box a few hundred pixels wide, which on mobile data is the difference
+// between a plaque that appears and one that is still arriving half a minute
+// later. A file that is not a stored photo (an outside link) is left as it is.
+const COLUMN = 420;
+const shot = (u: string | null | undefined, eager = false) => thumbProps(u, COLUMN, eager);
+// The hero is a cover-cropped background about 80vh tall, so a landscape photo
+// is drawn wider than the column; asked for at the screen's density, capped.
+const heroShot = (u: string | null | undefined) => {
+  const dpr = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, isLiteDevice() ? 1 : 2);
+  return thumbUrl(u, Math.round(900 * dpr));
+};
 const arr = <T,>(p: BlockProps, k: string): T[] => (Array.isArray(p[k]) ? (p[k] as T[]) : []);
 
 // ── One block → markup ───────────────────────────────────────────────────────
@@ -226,7 +256,7 @@ function BlockBody({ block, ctx }: { block: Block; ctx: RenderCtx }) {
   const fsH = useFsH();
   switch (block.type) {
     case 'hero': {
-      const src = img(str(p, 'imageUrl'));
+      const src = heroShot(str(p, 'imageUrl'));
       return (
         <section style={{ minHeight: `${es(80)}vh`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 24px', position: 'relative', background: src ? `linear-gradient(rgba(255,255,255,0.05),rgba(255,255,255,0.05)), url(${src}) center / cover` : 'transparent' }}>
           {str(p, 'title') && <h1 style={{ fontFamily: 'var(--blk-font-h, inherit)', margin: 0, fontSize: fsH(40), lineHeight: 1.15, fontWeight: 500, letterSpacing: '0.04em', color: 'inherit' }}>{str(p, 'title')}</h1>}
@@ -244,7 +274,7 @@ function BlockBody({ block, ctx }: { block: Block; ctx: RenderCtx }) {
       if (bool(p, 'useLogo')) {
         const logo = img(ctx.logoUrl);
         if (!logo) return <Placeholder label="Logo" />;
-        return <div style={{ padding: '16px 16px', textAlign: 'center' }}><img src={logo} alt="" loading="lazy" decoding="async" style={{ maxWidth: es(200), maxHeight: es(150), width: 'auto', height: 'auto', objectFit: 'contain', display: 'inline-block' }} /></div>;
+        return <div style={{ padding: '16px 16px', textAlign: 'center' }}><img {...thumbProps(ctx.logoUrl, es(200))} alt="" style={{ maxWidth: es(200), maxHeight: es(150), width: 'auto', height: 'auto', objectFit: 'contain', display: 'inline-block' }} /></div>;
       }
       const src = img(str(p, 'url'));
       if (!src) return <Placeholder label="Image" />;
@@ -257,7 +287,7 @@ function BlockBody({ block, ctx }: { block: Block; ctx: RenderCtx }) {
       if (showTimer) {
         return (
           <div style={{ position: 'relative', padding: rounded ? '12px 16px' : 0, width: mw, margin: '0 auto' }}>
-            <img src={src} alt="" decoding="async" style={{ width: '100%', display: 'block', borderRadius: rounded ? 16 : 0 }} />
+            <img {...shot(str(p, 'url'), true)} alt="" style={{ width: '100%', display: 'block', borderRadius: rounded ? 16 : 0 }} />
             <div style={{ position: 'absolute', left: rounded ? 16 : 0, right: rounded ? 16 : 0, bottom: rounded ? 12 : 0, paddingTop: 40, borderRadius: rounded ? '0 0 16px 16px' : 0, background: 'linear-gradient(to top, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.28) 55%, rgba(0,0,0,0) 100%)' }}>
               <CountdownView targetAt={timerAt} label={str(p, 'timerLabel')} accent={accent} light />
             </div>
@@ -265,8 +295,8 @@ function BlockBody({ block, ctx }: { block: Block; ctx: RenderCtx }) {
         );
       }
       return rounded
-        ? <div style={{ padding: '12px 16px', width: mw, margin: '0 auto' }}><img src={src} alt="" decoding="async" style={{ width: '100%', display: 'block', borderRadius: 16 }} /></div>
-        : <img src={src} alt="" decoding="async" style={{ width: mw, display: 'block', margin: '0 auto' }} />;
+        ? <div style={{ padding: '12px 16px', width: mw, margin: '0 auto' }}><img {...shot(str(p, 'url'), true)} alt="" style={{ width: '100%', display: 'block', borderRadius: 16 }} /></div>
+        : <img {...shot(str(p, 'url'), true)} alt="" style={{ width: mw, display: 'block', margin: '0 auto' }} />;
     }
     case 'video':
       return <VideoView p={p} />;
@@ -305,10 +335,10 @@ function BlockBody({ block, ctx }: { block: Block; ctx: RenderCtx }) {
       return (
         <VConnectContact
           phone={str(p, 'phone')} telegram={str(p, 'telegram')} instagram={str(p, 'instagram')}
-          title={translate('vc_contact_title', 'ru')}
-          callLabel={translate('vc_call', 'ru')}
-          telegramLabel={translate('vc_telegram', 'ru')}
-          instagramLabel={translate('vc_instagram', 'ru')}
+          title={PUBLIC_RU.vc_contact_title}
+          callLabel={PUBLIC_RU.vc_call}
+          telegramLabel={PUBLIC_RU.vc_telegram}
+          instagramLabel={PUBLIC_RU.vc_instagram}
           color={str(p, 'textColor') || ctx.text}
           element={element}
         />
@@ -577,7 +607,7 @@ function GalleryCarousel({ items, accent, ink, autoSlide, intervalMs = 4000 }: {
             return (
               <div key={i} onClick={() => video && window.open(video, '_blank', 'noopener,noreferrer')}
                 style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '3/4', cursor: video ? 'pointer' : 'default' }}>
-                {s && <img src={s} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                {s && <img {...shot(it.photoUrl)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                 {video && <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', width: 56, height: 56, borderRadius: '50%', background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 22, border: '2px solid rgba(255,255,255,0.85)' }}>▶</span>}
               </div>
             );
@@ -641,7 +671,7 @@ function SocialsView({ title, links, accent, ink, element }: { title: string; li
       {title && <h3 style={{ margin: '0 0 14px', textAlign: 'center', fontSize: fsH(17), fontWeight: 800, letterSpacing: '0.1em', fontFamily: 'var(--blk-font-h, system-ui, sans-serif)', color: 'inherit' }}>{title}</h3>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {links.map((l, i) => (
-          <a key={i} href={l.url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: es(12), padding: `${es(12)}px ${es(16)}px`, background: surface.bg, borderRadius: es(12), color: surface.fg, textDecoration: 'none', fontFamily: 'var(--blk-font-b, system-ui, sans-serif)', transformOrigin: 'left center', animation: `blkTwitch ${4 + (i % 3) * 0.6}s ease-in-out ${i * 0.5}s infinite` }}>
+          <a key={i} href={l.url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: es(12), padding: `${es(12)}px ${es(16)}px`, background: surface.bg, borderRadius: es(12), color: surface.fg, textDecoration: 'none', fontFamily: 'var(--blk-font-b, system-ui, sans-serif)', transformOrigin: 'left center', animation: loop(`blkTwitch ${4 + (i % 3) * 0.6}s ease-in-out ${i * 0.5}s infinite`) }}>
             <span style={{ width: es(34), height: es(34), borderRadius: es(8), background: accent, color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>@</span>
             <span style={{ fontSize: fs(13) }}>{l.label}</span>
           </a>
@@ -671,7 +701,7 @@ function IconLink({ href, children, delay = 0, element }: { href: string; childr
   const es = useEs();
   // The disc, and a glyph that stays legible on whatever colour it is given.
   const disc = element || '#0d0d0d';
-  return <a href={href} target="_blank" rel="noreferrer" style={{ width: es(52), height: es(52), borderRadius: '50%', background: disc, color: readableText(disc), display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', animation: `blkBounce 2.4s ease-in-out ${delay}s infinite` }}>{children}</a>;
+  return <a href={href} target="_blank" rel="noreferrer" style={{ width: es(52), height: es(52), borderRadius: '50%', background: disc, color: readableText(disc), display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', animation: loop(`blkBounce 2.4s ease-in-out ${delay}s infinite`) }}>{children}</a>;
 }
 function SvgTelegram() {
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.24 3.64 11.94c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3 10.55 18.28c-.24.24-.43.45-.85.45z"/></svg>;
@@ -691,7 +721,7 @@ function PromoCard({ p, accent }: { p: BlockProps; accent: string }) {
     <section style={{ padding: '16px', width: mw, margin: '0 auto' }}>
       <div style={{ borderRadius: 16, overflow: 'hidden', background: '#fdfcf8', boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}>
         <div style={{ position: 'relative' }}>
-          {src ? <img src={src} alt="" loading="lazy" decoding="async" style={{ width: '100%', display: 'block' }} /> : <div style={{ aspectRatio: '4/3', background: `linear-gradient(135deg, ${hexToRgba(accent, 0.25)} 0%, ${accent} 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 24, fontWeight: 800 }}>{str(p, 'title', 'Promo')}</div>}
+          {src ? <img {...shot(str(p, 'imageUrl'))} alt="" style={{ width: '100%', display: 'block' }} /> : <div style={{ aspectRatio: '4/3', background: `linear-gradient(135deg, ${hexToRgba(accent, 0.25)} 0%, ${accent} 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 24, fontWeight: 800 }}>{str(p, 'title', 'Promo')}</div>}
           {str(p, 'code') && <div style={{ position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)', background: accent, color: '#0f0f0f', padding: '6px 18px', borderRadius: 999, fontWeight: 800, fontSize: 14 }}>{str(p, 'code')}</div>}
         </div>
         {str(p, 'subtitle') && <p style={{ margin: 0, padding: '12px 16px', fontSize: fs(12), textAlign: 'center', fontWeight: 600, color: str(p, 'textColor') || 'inherit', fontFamily: 'var(--blk-font-b, system-ui, sans-serif)' }}>{str(p, 'subtitle')}</p>}
@@ -775,7 +805,7 @@ function LeadForm({ title, subtitle, buttonLabel, showMessage, accent, brandName
   // outer halo but the crisp white fill + border stay legible on their own.
   const glowBase: React.CSSProperties = {
     ['--blk-glow' as string]: hexToRgba(accent, 0.85),
-    animation: 'blkGlow 2.6s ease-in-out infinite',
+    animation: loop('blkGlow 2.6s ease-in-out infinite'),
     background: '#ffffff',
     border: '1.5px solid rgba(0,0,0,0.25)',
     borderRadius: 12,

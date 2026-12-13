@@ -56,7 +56,6 @@ import { PerformerProfilePage } from '../pages/PerformerProfilePage';
 import { PerformerCalendarPage } from '../pages/PerformerCalendarPage';
 import { PerformerBookingsPage } from '../pages/PerformerBookingsPage';
 import { VConnectLoginPage } from '../vconnect/VConnectLoginPage';
-import { PublicPlaquePage } from '../vconnect/PublicPlaquePage';
 import '../vconnect/vconnect.css';
 
 // ── Code splitting ───────────────────────────────────────────────────────────
@@ -69,9 +68,12 @@ import '../vconnect/vconnect.css';
 // component a host resolves to, so splitting here costs at most one extra
 // request on a path that was already fetching its own data.
 //
-// `PublicPlaquePage` is deliberately NOT split. It is the page behind an NFC
-// tag — the one load that has to be fast on a cold phone — so it stays in this
-// chunk, which index.html preloads, rather than paying another round trip.
+// The page behind an NFC tag is NOT served from here any more: index.html
+// recognises it and main.tsx gives it a root of its own (vconnect/PlaqueRoot),
+// so a tap no longer downloads this whole app. The branch below is the
+// fallback for an address that script did not recognise, and is lazy so the
+// page is not carried in this chunk for nothing.
+const PublicPlaquePage = lazy(() => import('../vconnect/PublicPlaquePage').then((m) => ({ default: m.PublicPlaquePage })));
 const NfcApp = lazy(() => import('../vconnect/NfcApp').then((m) => ({ default: m.NfcApp })));
 const FoodSiteApp = lazy(() => import('../foodsite/FoodSiteApp').then((m) => ({ default: m.FoodSiteApp })));
 const CateringSite = lazy(() => import('../pages/CateringSite').then((m) => ({ default: m.CateringSite })));
@@ -124,7 +126,7 @@ export const App = () => {
     if (isNfcBuilderHost()) return <Chunk><NfcApp /></Chunk>;
     const plaqueSlug = getPlaqueSlug();
     if (plaqueSlug) {
-      return <PublicPlaquePage slug={plaqueSlug} />;
+      return <Chunk><PublicPlaquePage slug={plaqueSlug} /></Chunk>;
     }
     // Bare v-connect.uz (or /login) → the sign-in page.
     return (

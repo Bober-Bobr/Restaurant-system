@@ -1,12 +1,16 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { publicNfcPlaqueService } from '../services/publicNfcPlaque.service';
 import { BlockList, VConnectFooter, VConnectContact, findVcContact, readableText, type RenderCtx } from '../blocks/BlockRenderer';
 import { ParticleField } from '../blocks/ParticleField';
+import { loadPageFonts } from '../blocks/fonts';
+import { PUBLIC_RU } from '../blocks/publicStrings';
 import { FingerTrail, type TrailTemplate } from '../components/FingerTrail';
 import { MusicPlayer } from '../components/MusicPlayer';
-import { getPhotoUrl } from '../utils/photoUrl';
-import { translate } from '../utils/translate';
+import { getPhotoUrl, thumbUrl } from '../utils/photoUrl';
+import { fetchPublished } from '../utils/published';
 import type { ParticleKind } from '../blocks/ParticleField';
+import type { NfcPlaque } from '../services/nfcPlaque.service';
 
 function hexToRgba(hex: string, alpha: number): string {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec((hex || '').trim());
@@ -14,16 +18,28 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${parseInt(m[1]!, 16)},${parseInt(m[2]!, 16)},${parseInt(m[3]!, 16)},${alpha})`;
 }
 
+/** The page's width in device pixels, for a background drawn across it. */
+export function pageWidth(): number {
+  if (typeof window === 'undefined') return 1024;
+  return Math.round((window.innerWidth || 420) * Math.min(window.devicePixelRatio || 1, 2));
+}
+
 // ── v-connect.uz/<slug> — the page behind an NFC tag ─────────────────────────
 // Renders the plaque's saved block layout with the shared renderer, exactly as
 // the flyer public page does. Unpublished or unknown slugs show a neutral
 // "not found" card rather than leaking whether the slug exists.
+//
+// This is the page a cold phone opens after tapping a tag, so it is built to be
+// small: its own root (PlaqueRoot.tsx — not the v-menu app it used to arrive
+// inside), the data request started by index.html, only the fonts its blocks
+// name, resized photos, and no endless effects on a weak phone.
 export const PublicPlaquePage = ({ slug }: { slug: string }) => {
   const { data: plaque, isLoading, isError } = useQuery({
     queryKey: ['public-plaque', slug],
-    queryFn: () => publicNfcPlaqueService.bySlug(slug),
+    queryFn: () => fetchPublished<NfcPlaque>('plaque', slug, () => publicNfcPlaqueService.bySlug(slug)),
     retry: false,
   });
+  useEffect(() => { if (plaque) loadPageFonts(plaque.blocks ?? []); }, [plaque]);
 
   if (isLoading) {
     return (
@@ -38,7 +54,7 @@ export const PublicPlaquePage = ({ slug }: { slug: string }) => {
       <main className="vc-root" style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 24 }}>
         <div className="vc-card" style={{ padding: '38px 30px', textAlign: 'center', maxWidth: 360 }}>
           <p className="vc-eyebrow" style={{ marginBottom: 12 }}>v-connect.uz</p>
-          <p className="vc-muted" style={{ margin: 0, fontSize: 15 }}>{translate('vc_plaque_not_found', 'ru')}</p>
+          <p className="vc-muted" style={{ margin: 0, fontSize: 15 }}>{PUBLIC_RU.vc_plaque_not_found}</p>
         </div>
       </main>
     );
@@ -46,7 +62,8 @@ export const PublicPlaquePage = ({ slug }: { slug: string }) => {
 
   const accent = plaque.accentColor || '#c8a97a';
   const bgColor = plaque.backgroundColor || '#faf7f0';
-  const bgImage = plaque.backgroundImageUrl ? (getPhotoUrl(plaque.backgroundImageUrl) ?? plaque.backgroundImageUrl) : null;
+  // Tiled across the page at the screen's width: a resized copy, not the upload.
+  const bgImage = plaque.backgroundImageUrl ? (thumbUrl(plaque.backgroundImageUrl, pageWidth()) ?? plaque.backgroundImageUrl) : null;
   const particlesImg = plaque.particlesImageUrl ? (getPhotoUrl(plaque.particlesImageUrl) ?? plaque.particlesImageUrl) : null;
   const trailImg = plaque.trailImageUrl ? (getPhotoUrl(plaque.trailImageUrl) ?? plaque.trailImageUrl) : null;
   const musicSrc = plaque.musicUrl ? (getPhotoUrl(plaque.musicUrl) ?? plaque.musicUrl) : null;
@@ -88,16 +105,16 @@ export const PublicPlaquePage = ({ slug }: { slug: string }) => {
 
       <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
         <BlockList blocks={blocks} ctx={ctx} />
-        <VConnectFooter label={translate('website_developed_by', 'ru')} color={ctx.text} />
+        <VConnectFooter label={PUBLIC_RU.website_developed_by} color={ctx.text} />
         {vc && (
           <VConnectContact
             phone={vc.phone}
             telegram={vc.telegram}
             instagram={vc.instagram}
-            title={translate('vc_contact_title', 'ru')}
-            callLabel={translate('vc_call', 'ru')}
-            telegramLabel={translate('vc_telegram', 'ru')}
-            instagramLabel={translate('vc_instagram', 'ru')}
+            title={PUBLIC_RU.vc_contact_title}
+            callLabel={PUBLIC_RU.vc_call}
+            telegramLabel={PUBLIC_RU.vc_telegram}
+            instagramLabel={PUBLIC_RU.vc_instagram}
             color={ctx.text}
           />
         )}

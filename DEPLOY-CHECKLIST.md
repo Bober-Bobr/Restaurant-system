@@ -4716,3 +4716,30 @@ No migration; everything is saved in the invitation's existing design JSON
   on the same design. "Back to the original design" removes it.
 - Check: style a couple's name and a fixed heading such as "Programme", switch the
   language, publish, open on a phone.
+
+## 105. Plaques and invitations: faster on cheap phones
+
+No migration, no new settings, nothing to configure. Web only (the API is
+unchanged; photos use its existing `?w=` thumbnails).
+
+- `v-connect.uz/<slug>` and `v-invite.uz/<slug>` are recognised by index.html
+  and load a small page of their own instead of a whole app (the plaque no
+  longer downloads the v-menu admin app). Their data is asked for at once, beside
+  the scripts.
+- They no longer wait for Google Fonts: only the faces the page uses are fetched,
+  and the page draws first. Invitations' own fonts don't block either.
+- Plaque and block-invitation photos are served resized (WebP), not as the
+  original upload.
+- On a page nobody is touching, nothing keeps running: the finger trail sleeps,
+  the light sweep on buttons is GPU-only.
+- A weak phone (under 4 GB of memory, Save-Data, or a 2G/3G connection): no
+  particles or finger trail on plaques and block pages; on an invitation the
+  opening scene and film play as usual, and only endless decorations below the
+  first screen are stopped. Strong phones see no change.
+- Chateau, Paris, Samarkand and Dolce Vita no longer download their opening film
+  in a browser that cannot play it (Chrome on Linux, Firefox).
+- Measured on an emulated cheap phone: a plaque's main picture 25.6 s → 2.1 s
+  (4.8 MB → 385 kB); Paris 9.4 s → 1.9 s (8.3 MB → 1.1 MB).
+- Check after deploy: open a plaque and an invitation from a phone on mobile data;
+  open `v-invite.uz/main`, `/login`, the dashboard and the editor (they must look
+  as before); open a plaque address with a typo (the "not available" card).

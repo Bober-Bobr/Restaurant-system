@@ -4,17 +4,26 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { getInviteSiteSlug, isInviteRootDomain, routerBasename } from './utils/subdomain';
 import { applyAppTitle } from './utils/applyAppTitle';
+import { publishedPage } from './utils/published';
 import './index.css';
 
 const queryClient = new QueryClient();
 
-// Two roots, and the hostname picks one before anything else is downloaded:
-// v-invite.uz shares no page with the rest. Neither costs an extra round trip —
+// Four roots, and the address picks one before anything else is downloaded:
+// v-invite.uz shares no page with the rest, and the two PUBLISHED pages — a
+// plaque, an invitation — are opened cold on guests' phones and get a root of
+// their own, so neither downloads a whole product to draw one page. index.html
+// recognises those two (utils/published.ts). None costs an extra round trip —
 // `preloadRoot` in vite.config.ts has index.html start fetching the right one
 // beside this file, not after it.
-const Root = isInviteRootDomain() || getInviteSiteSlug()
-  ? lazy(() => import('./vinvite/InviteRoot'))
-  : lazy(() => import('./app/App').then((m) => ({ default: m.App })));
+const published = publishedPage();
+const Root = published?.kind === 'plaque'
+  ? lazy(() => import('./vconnect/PlaqueRoot'))
+  : published?.kind === 'invite'
+    ? lazy(() => import('./vinvite/PublishedInviteRoot'))
+    : isInviteRootDomain() || getInviteSiteSlug()
+      ? lazy(() => import('./vinvite/InviteRoot'))
+      : lazy(() => import('./app/App').then((m) => ({ default: m.App })));
 
 // Before the first render, not in an effect: an effect runs after the first
 // paint, so the tab would briefly show whatever index.html shipped with. The

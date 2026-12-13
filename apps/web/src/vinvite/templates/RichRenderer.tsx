@@ -3,6 +3,8 @@ import type { AdminElement, AdminLayer, Pick, PickRect, RichRendererProps, RsvpP
 import { absoluteLayer, artOf, dressHtml, dressPatch } from '../design/dress';
 import { ADMIN_RUNTIME } from './adminRuntime';
 import { UZ_DATES } from './uzDates';
+import { unblockFonts } from './unblockFonts';
+import { isLiteDevice } from '../../utils/deviceTier';
 
 // Hosts a rich template inside a sandboxed iframe. The template's HTML/CSS/JS is
 // injected via `srcdoc` together with a `window.__CONFIG__` object. The iframe
@@ -195,10 +197,17 @@ export function buildSrcDoc(html: string, config: Record<string, unknown>, langu
   // default assets (served from the web origin, e.g. `${__ORIGIN__}/tuscan/…`).
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const layer = config.adminLayer as AdminLayer | undefined;
+  // A weak phone, Save-Data or a slow connection (utils/deviceTier.ts) keeps the
+  // whole invitation, opening scene and film included — the template is NOT told
+  // to reduce motion (it still skips its film by itself on Save-Data or 2G/3G).
+  // What the phone is spared is the endless CSS loops BELOW the first screen,
+  // put down by the runtime's `settle` when it sees `__LITE__`. Guests only.
+  const lite = !adminEdit && !still && isLiteDevice();
   const bootstrap = `<script>
     ${still ? STILL_SHIM : MUSIC_SHIM}
     ${adminEdit && !still ? STILL_SHIM : ''}
     ${!adminEdit && !still && layer?.motion === 'calm' ? QUIET_MOTION : ''}
+    window.__LITE__ = ${lite ? 'true' : 'false'};
     ${UZ_DATES}
     window.__ART__ = ${JSON.stringify(artOf(layer, origin))};
     // Registered here to run BEFORE the template's own listener, which redraws
@@ -217,7 +226,7 @@ export function buildSrcDoc(html: string, config: Record<string, unknown>, langu
   const adminScript = `${adminEdit ? `<script>${editRuntime}</script>` : ''}<script>${ADMIN_RUNTIME}</script>${still ? `<style>${STILL_CSS}</style>` : ''}`;
   // Templates include the marker <!--__CONFIG__--> in <head>; fall back to
   // prepending into <head> if absent.
-  const dressed = dressHtml(html, layer, !!adminEdit, origin);
+  const dressed = unblockFonts(dressHtml(html, layer, !!adminEdit, origin));
   // A function, not a string: in a replacement string `$&` and its relatives
   // mean something, and a guest's message is free to contain them.
   const withBootstrap = dressed.includes('<!--__CONFIG__-->')

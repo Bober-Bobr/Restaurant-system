@@ -8,16 +8,13 @@ import { loadAllFonts } from '../utils/allFonts';
 import { vinviteService } from './api';
 import { ViLoginPage } from './LoginPage';
 import { ViLandingPage } from './LandingPage';
+import { brandInviteTab, VI_MARK } from './brandTab';
 import './vinvite.css';
 
 // ── v-invite.uz application shell ─────────────────────────────────────────────
 // A separate product from v-menu: its own users, cream/blue shadcn-style look,
 // light/dark theme, and the shared block designer for building invitations.
-// Served from public/ rather than imported, so the sandboxed template iframe can
-// load the same file by absolute URL (see RichRenderer's __ORIGIN__).
-// The mark is drawn at 34px and as the tab icon; the 256px original behind it
-// (60 kB, still used inside the invitations) was being downloaded for both.
-export const VI_MARK = '/v-invite-mark-96.png';
+export { VI_MARK };
 
 
 // ── Code splitting ───────────────────────────────────────────────────────────
@@ -33,10 +30,10 @@ export const VI_MARK = '/v-invite-mark-96.png';
 // graph of every one of those. The marketing page was measured downloading it
 // in order to draw a list of names.
 //
-// The published invitation pays one extra round trip for this, and that is the
-// deliberate half of the trade: it is the load that matters most, but the chunk
-// it waits on is several hundred kB, so one RTT against it is small — and it is
-// the only page that actually needs the registry.
+// A guest opening a published invitation no longer comes through here at all:
+// index.html recognises the address and main.tsx gives it a root of its own
+// (PublishedInviteRoot). The `/:slug` route below is the fallback for an
+// address that script did not recognise.
 const PublicVInvitePage = lazy(() => import('./PublicVInvitePage').then((m) => ({ default: m.PublicVInvitePage })));
 const ViSettingsPage = lazy(() => import('./SettingsPage').then((m) => ({ default: m.ViSettingsPage })));
 const ViDashboardPage = lazy(() => import('./DashboardPage').then((m) => ({ default: m.ViDashboardPage })));
@@ -58,17 +55,7 @@ export const VInviteApp = () => {
   const accessToken = useVInviteStore((s) => s.accessToken);
 
   // index.html is shared with v-menu, so brand this tab as v-invite.
-  useEffect(() => {
-    document.title = 'v-invite.uz';
-    const rels = ['icon', 'shortcut icon', 'apple-touch-icon'];
-    document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach((l) => l.remove());
-    for (const rel of rels) {
-      const link = document.createElement('link');
-      link.rel = rel;
-      link.href = VI_MARK;
-      document.head.appendChild(link);
-    }
-  }, []);
+  useEffect(() => brandInviteTab(), []);
 
   // Leaving the marketing page for the app without a reload: it needs the faces
   // that page was spared.

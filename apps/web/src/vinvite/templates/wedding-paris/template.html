@@ -1599,6 +1599,17 @@ function saveData() {
   return !!(c && (c.saveData || /^([23]g|slow-2g)$/.test(c.effectiveType || '')));
 }
 
+/* The film is HEVC. Safari decodes it, and Chrome where the platform supplies
+   a decoder; plain Chrome on Linux and Firefox cannot, and would download all
+   of it only to show the poster. So it is asked BEFORE the source is set — the
+   poster is a frame of the same shot. Two-sided, as in wedding-zermatt: a flat
+   "" counts as a refusal only when plain mp4 is answered for. */
+function filmDecodable(el) {
+  if (!el || !el.canPlayType) return true;
+  if (el.canPlayType('video/mp4; codecs="hvc1"')) return true;
+  return !el.canPlayType('video/mp4');
+}
+
 /* ── How long the opening runs ────────────────────────────────────────────
    The film is 8 seconds, and for a guest that is 8 seconds of waiting before
    the invitation can be read — every time the link is opened, not only the
@@ -1618,7 +1629,7 @@ var INTRO_RATE = 1.6;
 
 function initFilm() {
   if (!film) { arrive(); return; }
-  if (reduced || saveData()) {
+  if (reduced || saveData() || !filmDecodable(film)) {
     // A <video> with no source is an empty black box in some browsers. The
     // poster is the same shot, so take the element out entirely.
     film.classList.add('hidden');

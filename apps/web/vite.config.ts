@@ -2,19 +2,30 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 /**
- * Has index.html start downloading the right product's root immediately.
+ * Has index.html start downloading the right root immediately.
  *
- * main.tsx picks one of two roots from the hostname and imports it, which on its
- * own would mean: fetch the entry, run it, and only then discover the second
- * file. On a phone that is another round trip before anything is drawn — on
- * every page of every product, the NFC tag's included. The hostname is already
- * known while the HTML is being read, so the choice is made there as well and
- * both files are fetched side by side.
+ * main.tsx picks one of four roots and imports it, which on its own would mean:
+ * fetch the entry, run it, and only then discover the second file. On a phone
+ * that is another round trip before anything is drawn — on every page of every
+ * product, the NFC tag's included. The choice is already known while the HTML
+ * is being read (the hostname, and `window.__PUBLISHED__`, which the script
+ * above this one sets for a plaque or an invitation), so it is made there as
+ * well and the files are fetched side by side.
  *
- * Only a hint: if the two ever disagreed, main.tsx still loads the right root.
+ * A published invitation goes one step further: once its data arrives — and
+ * index.html asked for it early — the DESIGN it names is known, so that one
+ * design's file is preloaded too, instead of waiting for the app to start and
+ * ask for it.
+ *
+ * Only hints: if they ever disagreed, main.tsx still loads the right root.
  */
 function preloadRoot(): Plugin {
-  const ROOTS = { invite: '/src/vinvite/InviteRoot.tsx', menu: '/src/app/App.tsx' };
+  const ROOTS = {
+    invite: '/src/vinvite/InviteRoot.tsx',
+    menu: '/src/app/App.tsx',
+    plaque: '/src/vconnect/PlaqueRoot.tsx',
+    published: '/src/vinvite/PublishedInviteRoot.tsx',
+  };
   return {
     name: 'preload-root',
     apply: 'build',
@@ -33,24 +44,40 @@ function preloadRoot(): Plugin {
         const entry = chunks.find((c) => c.isEntry);
         const already = entry ? closure(entry.fileName) : new Set<string>();
 
-        const filesOf = (root: string) => {
-          const chunk = chunks.find((c) => Object.keys(c.modules).some((id) => id.endsWith(root)));
+        const chunkOf = (moduleSuffix: string) => chunks.find((c) => Object.keys(c.modules).some((id) => id.endsWith(moduleSuffix)));
+        const filesOf = (root: string, skip = already) => {
+          const chunk = chunkOf(root);
           // Renaming a root would otherwise drop its preload without a word.
           if (!chunk) throw new Error(`preload-root: ${root} is not in the bundle`);
-          const js = [...closure(chunk.fileName)].filter((f) => !already.has(f));
+          const js = [...closure(chunk.fileName)].filter((f) => !skip.has(f));
           const css = js.flatMap((f) => [...(byName.get(f)?.viteMetadata?.importedCss ?? [])]);
           return [...js, ...css].map((f) => `/${f}`);
         };
 
+        // Each design's own files, past what the published page already has.
+        const pubChunk = chunkOf(ROOTS.published);
+        const pubHas = new Set([...already, ...(pubChunk ? closure(pubChunk.fileName) : [])]);
+        const designs: Record<string, string[]> = {};
+        for (const c of chunks) {
+          for (const id of Object.keys(c.modules)) {
+            const m = /\/vinvite\/templates\/([^/]+)\/definition\.ts$/.exec(id);
+            if (m) designs[m[1]] = [...closure(c.fileName)].filter((f) => !pubHas.has(f)).map((f) => `/${f}`);
+          }
+        }
+        if (Object.keys(designs).length < 10) throw new Error('preload-root: the designs were not found in the bundle');
+
         return [{
           tag: 'script',
           injectTo: 'head',
-          children: `(function(){var f=/(^|\\.)v-invite\\./.test(location.hostname)`
-            + `?${JSON.stringify(filesOf(ROOTS.invite))}:${JSON.stringify(filesOf(ROOTS.menu))};`
-            + `f.forEach(function(u){var l=document.createElement('link');`
+          children: `(function(){var P=window.__PUBLISHED__;`
+            + `function add(f){f.forEach(function(u){var l=document.createElement('link');`
             + `if(/\\.css$/.test(u)){l.rel='preload';l.as='style'}else{l.rel='modulepreload'}`
             // Matches how the browser will ask for a module, or it is fetched twice.
-            + `l.crossOrigin='';l.href=u;document.head.appendChild(l)})})()`,
+            + `l.crossOrigin='';l.href=u;document.head.appendChild(l)})}`
+            + `add(P?(P.kind==='plaque'?${JSON.stringify(filesOf(ROOTS.plaque))}:${JSON.stringify(filesOf(ROOTS.published))})`
+            + `:/(^|\\.)v-invite\\./.test(location.hostname)?${JSON.stringify(filesOf(ROOTS.invite))}:${JSON.stringify(filesOf(ROOTS.menu))});`
+            + `if(P&&P.kind==='invite'&&P.data){var D=${JSON.stringify(designs)};`
+            + `P.data.then(function(d){var t=d&&d.theme&&D[d.theme.templateId];if(t)add(t)},function(){})}})()`,
         }];
       },
     },

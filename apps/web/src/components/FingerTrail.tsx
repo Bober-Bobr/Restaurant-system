@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isLiteDevice, prefersReducedMotion } from '../utils/deviceTier';
 
 export type TrailTemplate = 'sparkle' | 'hearts' | 'candy' | 'custom';
 
@@ -10,10 +11,20 @@ export type TrailTemplate = 'sparkle' | 'hearts' | 'candy' | 'custom';
 //   hearts  — little hearts that float gently upward
 //   candy   — twisted candy-wrapper shapes that drift and spin
 //   custom  — an uploaded image (imageUrl) drawn at each trail point
+//
+// It draws ONLY while there is something to draw. It used to run a frame loop
+// from mount to unmount, clearing a full-screen canvas sixty times a second on
+// a page nobody was touching — the single largest steady cost of a plaque on a
+// cheap phone. Now a touch starts the loop and the last spark fading stops it.
+// A weak device (see utils/deviceTier.ts) and a reader who asked for reduced
+// motion get no trail at all: it is drawn during the scroll, which is exactly
+// when such a phone has nothing to spare.
 export function FingerTrail({ accent, template = 'sparkle', imageUrl }: { accent: string; template?: TrailTemplate; imageUrl?: string | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const off = isLiteDevice() || prefersReducedMotion();
 
   useEffect(() => {
+    if (off) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -93,6 +104,7 @@ export function FingerTrail({ accent, template = 'sparkle', imageUrl }: { accent
       const max = glyph === 'sparkle' ? 400 : 160;
       if (particles.length > max) particles = particles.slice(-max);
       lastX = x; lastY = y; hasLast = true;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
     const onMouse = (e: MouseEvent) => emit(e.clientX, e.clientY);
@@ -144,9 +156,10 @@ export function FingerTrail({ accent, template = 'sparkle', imageUrl }: { accent
         }
       }
       particles = particles.filter((p) => p.life > 0);
-      raf = requestAnimationFrame(tick);
+      // Nothing left to fade: the canvas is clear and stays clear until the
+      // next touch, so the loop stops rather than redrawing an empty frame.
+      raf = particles.length ? requestAnimationFrame(tick) : 0;
     };
-    tick();
 
     return () => {
       cancelAnimationFrame(raf);
@@ -154,8 +167,9 @@ export function FingerTrail({ accent, template = 'sparkle', imageUrl }: { accent
       window.removeEventListener('mousemove', onMouse);
       window.removeEventListener('touchmove', onTouch);
     };
-  }, [accent, template, imageUrl]);
+  }, [accent, template, imageUrl, off]);
 
+  if (off) return null;
   return (
     <canvas
       ref={canvasRef}

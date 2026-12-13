@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { isLiteDevice, prefersReducedMotion } from '../utils/deviceTier';
 
 export type ParticleKind = 'none' | 'confetti' | 'birthday' | 'snow' | 'candy' | 'hearts' | 'custom';
 
@@ -76,17 +77,22 @@ type P = {
   size: number; ratio: number; spin: number; color: string; round: boolean;
 };
 
+// A weak phone draws a third as many, flat: no drop-shadow filters and no 3D
+// tumble, which are what a cheap GPU spends its frames on. Read once per page.
+const LITE = typeof window !== 'undefined' && isLiteDevice();
+const shadow = (f: string) => (LITE ? undefined : f);
+
 function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
 
 // A single flat confetti piece that tumbles in 3D. Slight inset shadow + a
 // diagonal sheen make the flat rectangle read as a real foil/paper flake.
 function ConfettiPiece({ p }: { p: P }) {
   return (
-    <div style={{ animation: `pfTumble ${p.spin}s linear infinite`, transformStyle: 'preserve-3d', willChange: 'transform' }}>
+    <div style={LITE ? undefined : { animation: `pfTumble ${p.spin}s linear infinite`, transformStyle: 'preserve-3d', willChange: 'transform' }}>
       <span style={{
         display: 'block', width: p.size, height: Math.round(p.size * p.ratio), borderRadius: p.round ? '50%' : 1,
         background: `linear-gradient(135deg, ${p.color} 0%, ${p.color} 45%, rgba(255,255,255,0.55) 50%, ${p.color} 55%, ${p.color} 100%)`,
-        boxShadow: 'inset 0 -2px 3px rgba(0,0,0,0.22)',
+        boxShadow: shadow('inset 0 -2px 3px rgba(0,0,0,0.22)'),
       }} />
     </div>
   );
@@ -95,7 +101,7 @@ function ConfettiPiece({ p }: { p: P }) {
 // Six-fold crystalline snowflake drawn with SVG (one arm rotated at 60° steps).
 function SnowflakeSvg({ size, opacity }: { size: number; opacity: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" style={{ display: 'block', color: '#eaf6ff', opacity, filter: 'drop-shadow(0 0 3px rgba(255,255,255,0.75))' }}>
+    <svg width={size} height={size} viewBox="0 0 100 100" style={{ display: 'block', color: '#eaf6ff', opacity, filter: shadow('drop-shadow(0 0 3px rgba(255,255,255,0.75))') }}>
       {[0, 60, 120, 180, 240, 300].map((a) => (
         <g key={a} transform={`rotate(${a} 50 50)`} stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" fill="none">
           <line x1="50" y1="50" x2="50" y2="8" />
@@ -113,7 +119,7 @@ function SnowflakeSvg({ size, opacity }: { size: number; opacity: number }) {
 // body and a bright highlight so it reads as a real sweet rather than a flat dot.
 function CandySvg({ size, color }: { size: number; color: string }) {
   return (
-    <svg width={size * 1.5} height={size} viewBox="0 0 120 80" style={{ display: 'block', opacity: 0.7, filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.3))' }}>
+    <svg width={size * 1.5} height={size} viewBox="0 0 120 80" style={{ display: 'block', opacity: 0.7, filter: shadow('drop-shadow(0 2px 2px rgba(0,0,0,0.3))') }}>
       <path d="M34 40 L6 18 Q1 40 6 62 Z" fill={color} opacity="0.92" />
       <path d="M86 40 L114 18 Q119 40 114 62 Z" fill={color} opacity="0.92" />
       <path d="M14 28 L20 40 L14 52" fill="none" stroke="rgba(0,0,0,0.28)" strokeWidth="2" />
@@ -129,7 +135,7 @@ function CandySvg({ size, color }: { size: number; color: string }) {
 // Heart with a soft highlight (not an emoji); tinted with the particle colour.
 function HeartSvg({ size, color }: { size: number; color: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" style={{ display: 'block', opacity: 0.8, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.35))' }}>
+    <svg width={size} height={size} viewBox="0 0 32 32" style={{ display: 'block', opacity: 0.8, filter: shadow('drop-shadow(0 1px 2px rgba(0,0,0,0.35))') }}>
       <path d="M16 28.7C16 28.7 2.7 20.3 2.7 11.2 2.7 7.1 6 4 9.8 4 12.3 4 14.6 5.6 16 7.9 17.4 5.6 19.7 4 22.2 4 26 4 29.3 7.1 29.3 11.2 29.3 20.3 16 28.7 16 28.7Z" fill={color} />
       <ellipse cx="11" cy="11" rx="3.2" ry="2.1" fill="rgba(255,255,255,0.35)" />
     </svg>
@@ -166,7 +172,10 @@ export function ParticleField({ kind, count = 80, fixed = false, imageUrl, color
   const base = color || '#d8b45f';
   // Candies, hearts and custom images are larger — fewer of them read as
   // scattered accents rather than a dense, cluttered overlay.
-  const n = (k === 'candy' || k === 'hearts' || k === 'custom') ? Math.round(count * 0.35) : count;
+  const full = (k === 'candy' || k === 'hearts' || k === 'custom') ? Math.round(count * 0.35) : count;
+  const n = LITE ? Math.max(6, Math.round(full * 0.35)) : full;
+  // Asked for no motion: falling things are nothing but motion.
+  const still = useMemo(() => prefersReducedMotion(), []);
   const particles = useMemo<P[]>(() => {
     const palette = paletteFromBase(base);
     return Array.from({ length: n }, () => ({
@@ -183,7 +192,7 @@ export function ParticleField({ kind, count = 80, fixed = false, imageUrl, color
     }));
   }, [n, k, base]);
 
-  if (!k || k === 'none') return null;
+  if (!k || k === 'none' || still) return null;
   if (k === 'custom' && !imageUrl) return null;
 
   return (

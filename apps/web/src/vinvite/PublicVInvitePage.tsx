@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { vinviteService, type PublicInviteSite, type RsvpSubmission } from './api';
 import { InviteSiteView, isFullBleed } from './InviteSiteView';
 import { usePlatformContacts } from '../hooks/usePlatformContacts';
+import { fetchPublished } from '../utils/published';
 
 // ── Published invitation site: v-invite.uz/<slug> ─────────────────────────────
 // (also usable via a host prop should wildcard subdomains become available)
@@ -17,7 +18,8 @@ export const PublicVInvitePage = ({ slug: slugProp }: { slug?: string }) => {
   const slug = slugProp || pathSlug;
   const { data: site, isLoading, isError } = useQuery<PublicInviteSite>({
     queryKey: ['vi-public', slug],
-    queryFn: () => vinviteService.publicBySlug(slug),
+    // index.html has usually asked for it already, beside the scripts.
+    queryFn: () => fetchPublished<PublicInviteSite>('invite', slug, () => vinviteService.publicBySlug(slug)),
     enabled: !!slug,
   });
 
