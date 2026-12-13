@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AdminEventsPage } from '../pages/AdminEventsPage';
 import { FloorMapPage } from '../pages/FloorMapPage';
 import { BookingWizardPage } from '../pages/BookingWizardPage';
@@ -24,7 +24,6 @@ import { InvitationBuilderPage } from '../pages/InvitationBuilderPage';
 import { FlyerRequestsPage } from '../pages/FlyerRequestsPage';
 import { TemplateEditorPage } from '../pages/TemplateEditorPage';
 import { InvitationSubdomainDispatcher } from '../pages/PublicGuestInvitationPage';
-import { PublicInvitationPage } from '../pages/PublicInvitationPage';
 import { EmployeeEventsPage } from '../pages/EmployeeEventsPage';
 import { EmployeeLayout } from './EmployeeLayout';
 import { CalendarPage } from '../pages/CalendarPage';
@@ -74,6 +73,14 @@ import '../vconnect/vconnect.css';
 // fallback for an address that script did not recognise, and is lazy so the
 // page is not carried in this chunk for nothing.
 const PublicPlaquePage = lazy(() => import('../vconnect/PublicPlaquePage').then((m) => ({ default: m.PublicPlaquePage })));
+// Flyers, likewise: index.html recognises event.v-menu.uz/<name> and main.tsx
+// mounts it through pages/FlyerRoot.tsx. These routes are the fallback (the old
+// <name>.event.v-menu.uz form, an address with extra segments).
+const PublicInvitationPage = lazy(() => import('../pages/PublicInvitationPage').then((m) => ({ default: m.PublicInvitationPage })));
+function SlugFlyer() {
+  const { slug = '' } = useParams();
+  return <PublicInvitationPage slug={slug} />;
+}
 const NfcApp = lazy(() => import('../vconnect/NfcApp').then((m) => ({ default: m.NfcApp })));
 const FoodSiteApp = lazy(() => import('../foodsite/FoodSiteApp').then((m) => ({ default: m.FoodSiteApp })));
 const CateringSite = lazy(() => import('../pages/CateringSite').then((m) => ({ default: m.CateringSite })));
@@ -157,9 +164,9 @@ export const App = () => {
   if (isEventSubdomain()) {
     return (
       <Routes>
-        <Route path="/:slug" element={<PublicInvitationPage />} />
-        <Route path="/" element={<PublicInvitationPage />} />
-        <Route path="*" element={<PublicInvitationPage />} />
+        <Route path="/:slug" element={<Chunk><SlugFlyer /></Chunk>} />
+        <Route path="/" element={<Chunk><SlugFlyer /></Chunk>} />
+        <Route path="*" element={<Chunk><SlugFlyer /></Chunk>} />
       </Routes>
     );
   }

@@ -87,13 +87,8 @@ const apiRoot = (): string =>
   (import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api').replace(/\/$/, '');
 
 // Normalize gallery entries (legacy strings or objects) to a consistent shape.
-export function normalizeGalleryItems(
-  items: Array<string | InvitationGalleryItem> | null | undefined
-): InvitationGalleryItem[] {
-  return (items ?? []).map((it) =>
-    typeof it === 'string' ? { photoUrl: it, videoUrl: null } : { photoUrl: it.photoUrl, videoUrl: it.videoUrl ?? null }
-  );
-}
+// Lives in its own module so the published flyer can use it without this one.
+export { normalizeGalleryItems } from './invitationGallery';
 
 export const invitationService = {
   async listByRestaurant(restaurantId: string): Promise<Invitation[]> {

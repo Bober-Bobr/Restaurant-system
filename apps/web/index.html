@@ -21,8 +21,9 @@
          cannot even be made until the bundle has run. -->
     <link rel="preconnect" href="%VITE_API_URL%" crossorigin />
     <script>
-      // A PUBLISHED page — a plaque (v-connect.uz/<slug>) or an invitation
-      // (v-invite.uz/<slug>) — is opened cold on a guest's phone, and is
+      // A PUBLISHED page — a plaque (v-connect.uz/<slug>), a flyer
+      // (event.v-menu.uz/<name>) or an invitation (v-invite.uz/<slug>) — is
+      // opened cold on a guest's phone, and is
       // recognised here, before anything else is downloaded. The answer is left
       // on window.__PUBLISHED__ for main.tsx and the pages (utils/published.ts);
       // this is the only copy of the rule. An invitation's address is any ONE
@@ -35,6 +36,8 @@
           var slug = segs.length === 1 ? decodeURIComponent(segs[0]) : '';
           if (slug && /^(www\.)?v-connect\.(uz|local)$/.test(host) && slug !== 'login') {
             page = { kind: 'plaque', slug: slug, path: '/public/nfc-plaques/' };
+          } else if (slug && /^event\.v-menu\.(uz|local)$/.test(host)) {
+            page = { kind: 'flyer', slug: slug, path: '/public/invitations/' };
           } else if (slug && /^(www\.)?v-invite\.(uz|local)$/.test(host)
             && !/^(login|main|pricing|templates|notifications|devices|profile|settings)$/.test(slug)) {
             page = { kind: 'invite', slug: slug, path: '/vinvite/public/' };
@@ -51,6 +54,15 @@
         }
         if (page) delete page.path;
         window.__PUBLISHED__ = page;
+      })();
+    </script>
+    <!-- preload-root: vite.config.ts puts the script that preloads this page's
+         own files HERE — after the page is recognised, and before anything
+         that could hold a script up (a stylesheet, the font list below). -->
+    <script>
+      (function () {
+        var host = location.hostname;
+        var page = window.__PUBLISHED__;
 
         // The full list is every face the designers offer, and it is a
         // RENDER-BLOCKING stylesheet: nothing is drawn until Google answers.

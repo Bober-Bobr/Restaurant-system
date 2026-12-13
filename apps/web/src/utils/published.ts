@@ -1,6 +1,6 @@
 // ── A published page, recognised before anything is downloaded ──────────────
-// A plaque (v-connect.uz/<slug>) and an invitation (v-invite.uz/<slug>) are the
-// two pages opened cold on a guest's phone. index.html recognises them while
+// A plaque (v-connect.uz/<slug>), a flyer (event.v-menu.uz/<name>) and an
+// invitation (v-invite.uz/<slug>) are the pages opened cold on a guest's phone. index.html recognises them while
 // the HTML is still being read and does three things the bundle cannot do as
 // early: it skips the designer's 26-family font stylesheet, preloads this
 // page's own small root instead of a whole product, and STARTS THE REQUEST FOR
@@ -12,7 +12,7 @@
 // copy in TypeScript would be a second answer to the same question.
 // `published.test.ts` runs that script against a list of addresses.
 
-export type PublishedKind = 'plaque' | 'invite';
+export type PublishedKind = 'plaque' | 'invite' | 'flyer';
 
 export type PublishedPage = {
   kind: PublishedKind;

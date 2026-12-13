@@ -1,10 +1,9 @@
 import { useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
-import { vinviteService, type PublicInviteSite, type RsvpSubmission } from './api';
+import type { PublicInviteSite, RsvpSubmission } from './api';
 import { InviteSiteView, isFullBleed } from './InviteSiteView';
-import { usePlatformContacts } from '../hooks/usePlatformContacts';
-import { fetchPublished } from '../utils/published';
+import { usePublicContacts } from '../hooks/usePublicContacts';
+import { getPublic, postPublic } from '../services/publicApi';
+import { usePublishedData } from '../utils/usePublishedData';
 
 // ── Published invitation site: v-invite.uz/<slug> ─────────────────────────────
 // (also usable via a host prop should wildcard subdomains become available)
@@ -13,20 +12,20 @@ import { fetchPublished } from '../utils/published';
 // site's showcase cards. This page owns only what is specific to a guest
 // arriving at a real invitation: fetching it, the RSVP bridge, and the loading
 // and not-found screens.
-export const PublicVInvitePage = ({ slug: slugProp }: { slug?: string }) => {
-  const { slug: pathSlug = '' } = useParams();
-  const slug = slugProp || pathSlug;
-  const { data: site, isLoading, isError } = useQuery<PublicInviteSite>({
-    queryKey: ['vi-public', slug],
-    // index.html has usually asked for it already, beside the scripts.
-    queryFn: () => fetchPublished<PublicInviteSite>('invite', slug, () => vinviteService.publicBySlug(slug)),
-    enabled: !!slug,
-  });
+//
+// It is mounted with React alone (publishedMount.tsx) — no router, no React
+// Query, no axios — so it takes its slug as a prop and talks to the API with
+// fetch (services/publicApi.ts). index.html has usually asked for the
+// invitation already, beside the scripts.
+export const PublicVInvitePage = ({ slug }: { slug: string }) => {
+  const { data: site, isLoading, isError } = usePublishedData<PublicInviteSite>(
+    'invite', slug, () => getPublic<PublicInviteSite>(`/vinvite/public/${encodeURIComponent(slug)}`),
+  );
 
-  const contactFor = usePlatformContacts();
+  const contactFor = usePublicContacts();
 
   const submitRsvp = useCallback(
-    (payload: RsvpSubmission) => vinviteService.publicRsvp(slug, payload),
+    (payload: RsvpSubmission) => postPublic(`/vinvite/public/${encodeURIComponent(slug)}/rsvp`, payload),
     [slug],
   );
 

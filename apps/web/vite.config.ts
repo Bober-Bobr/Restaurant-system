@@ -21,18 +21,23 @@ import { defineConfig, type Plugin } from 'vite';
  */
 function preloadRoot(): Plugin {
   const ROOTS = {
-    invite: '/src/vinvite/InviteRoot.tsx',
-    menu: '/src/app/App.tsx',
-    plaque: '/src/vconnect/PlaqueRoot.tsx',
-    published: '/src/vinvite/PublishedInviteRoot.tsx',
+    // The products start in appMain (providers, router, index.css), then their root.
+    invite: ['/src/appMain.tsx', '/src/vinvite/InviteRoot.tsx'],
+    menu: ['/src/appMain.tsx', '/src/app/App.tsx'],
+    // Published pages: each module mounts itself with React alone.
+    plaque: ['/src/vconnect/PlaqueRoot.tsx'],
+    flyer: ['/src/pages/FlyerRoot.tsx'],
+    published: ['/src/vinvite/PublishedInviteRoot.tsx'],
   };
+  const MARKER = /<!-- preload-root:[\s\S]*?-->/;
   return {
     name: 'preload-root',
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
-      handler(_html, { bundle }) {
-        if (!bundle) return [];
+      handler(html, { bundle }) {
+        if (!bundle) return html;
+        if (!MARKER.test(html)) throw new Error('preload-root: index.html lost its <!-- preload-root: --> marker');
         const chunks = Object.values(bundle).filter((f) => f.type === 'chunk');
         const byName = new Map(chunks.map((c) => [c.fileName, c]));
         const closure = (start: string, seen = new Set<string>()): Set<string> => {
@@ -45,17 +50,19 @@ function preloadRoot(): Plugin {
         const already = entry ? closure(entry.fileName) : new Set<string>();
 
         const chunkOf = (moduleSuffix: string) => chunks.find((c) => Object.keys(c.modules).some((id) => id.endsWith(moduleSuffix)));
-        const filesOf = (root: string, skip = already) => {
-          const chunk = chunkOf(root);
-          // Renaming a root would otherwise drop its preload without a word.
-          if (!chunk) throw new Error(`preload-root: ${root} is not in the bundle`);
-          const js = [...closure(chunk.fileName)].filter((f) => !skip.has(f));
+        const filesOf = (roots: string[], skip = already) => {
+          const js = [...new Set(roots.flatMap((root) => {
+            const chunk = chunkOf(root);
+            // Renaming a root would otherwise drop its preload without a word.
+            if (!chunk) throw new Error(`preload-root: ${root} is not in the bundle`);
+            return [...closure(chunk.fileName)];
+          }))].filter((f) => !skip.has(f));
           const css = js.flatMap((f) => [...(byName.get(f)?.viteMetadata?.importedCss ?? [])]);
           return [...js, ...css].map((f) => `/${f}`);
         };
 
         // Each design's own files, past what the published page already has.
-        const pubChunk = chunkOf(ROOTS.published);
+        const pubChunk = chunkOf(ROOTS.published[0]);
         const pubHas = new Set([...already, ...(pubChunk ? closure(pubChunk.fileName) : [])]);
         const designs: Record<string, string[]> = {};
         for (const c of chunks) {
@@ -66,19 +73,21 @@ function preloadRoot(): Plugin {
         }
         if (Object.keys(designs).length < 10) throw new Error('preload-root: the designs were not found in the bundle');
 
-        return [{
-          tag: 'script',
-          injectTo: 'head',
-          children: `(function(){var P=window.__PUBLISHED__;`
-            + `function add(f){f.forEach(function(u){var l=document.createElement('link');`
-            + `if(/\\.css$/.test(u)){l.rel='preload';l.as='style'}else{l.rel='modulepreload'}`
-            // Matches how the browser will ask for a module, or it is fetched twice.
-            + `l.crossOrigin='';l.href=u;document.head.appendChild(l)})}`
-            + `add(P?(P.kind==='plaque'?${JSON.stringify(filesOf(ROOTS.plaque))}:${JSON.stringify(filesOf(ROOTS.published))})`
-            + `:/(^|\\.)v-invite\\./.test(location.hostname)?${JSON.stringify(filesOf(ROOTS.invite))}:${JSON.stringify(filesOf(ROOTS.menu))});`
-            + `if(P&&P.kind==='invite'&&P.data){var D=${JSON.stringify(designs)};`
-            + `P.data.then(function(d){var t=d&&d.theme&&D[d.theme.templateId];if(t)add(t)},function(){})}})()`,
-        }];
+        const script = `(function(){var P=window.__PUBLISHED__;`
+          + `function add(f){f.forEach(function(u){var l=document.createElement('link');`
+          + `if(/\\.css$/.test(u)){l.rel='preload';l.as='style'}else{l.rel='modulepreload'}`
+          // Matches how the browser will ask for a module, or it is fetched twice.
+          + `l.crossOrigin='';l.href=u;document.head.appendChild(l)})}`
+          + `add(P?(P.kind==='plaque'?${JSON.stringify(filesOf(ROOTS.plaque))}`
+          + `:P.kind==='flyer'?${JSON.stringify(filesOf(ROOTS.flyer))}:${JSON.stringify(filesOf(ROOTS.published))})`
+          + `:/(^|\\.)v-invite\\./.test(location.hostname)?${JSON.stringify(filesOf(ROOTS.invite))}:${JSON.stringify(filesOf(ROOTS.menu))});`
+          + `if(P&&P.kind==='invite'&&P.data){var D=${JSON.stringify(designs)};`
+          + `P.data.then(function(d){var t=d&&d.theme&&D[d.theme.templateId];if(t)add(t)},function(){})}})()`;
+        // Written in at the marker rather than appended to <head>: an inline
+        // script waits for every stylesheet ABOVE it, and at the end of <head>
+        // that meant the designers' font list from Google — measured, the
+        // page's own files started 340 ms late for it.
+        return html.replace(MARKER, () => `<script>${script}</script>`);
       },
     },
   };

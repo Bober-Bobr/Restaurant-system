@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { publicNfcPlaqueService } from '../services/publicNfcPlaque.service';
 import { BlockList, VConnectFooter, VConnectContact, findVcContact, readableText, type RenderCtx } from '../blocks/BlockRenderer';
 import { ParticleField } from '../blocks/ParticleField';
@@ -8,7 +7,7 @@ import { PUBLIC_RU } from '../blocks/publicStrings';
 import { FingerTrail, type TrailTemplate } from '../components/FingerTrail';
 import { MusicPlayer } from '../components/MusicPlayer';
 import { getPhotoUrl, thumbUrl } from '../utils/photoUrl';
-import { fetchPublished } from '../utils/published';
+import { usePublishedData } from '../utils/usePublishedData';
 import type { ParticleKind } from '../blocks/ParticleField';
 import type { NfcPlaque } from '../services/nfcPlaque.service';
 
@@ -17,6 +16,12 @@ function hexToRgba(hex: string, alpha: number): string {
   if (!m) return `rgba(200,169,122,${alpha})`;
   return `rgba(${parseInt(m[1]!, 16)},${parseInt(m[2]!, 16)},${parseInt(m[3]!, 16)},${alpha})`;
 }
+
+const VC_SCREEN: React.CSSProperties = {
+  display: 'grid', placeItems: 'center', minHeight: '100vh',
+  background: '#0a0908', color: '#efe4d2', fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+};
+const VC_MUTED: React.CSSProperties = { color: 'rgba(239, 228, 210, 0.55)' };
 
 /** The page's width in device pixels, for a background drawn across it. */
 export function pageWidth(): number {
@@ -34,27 +39,25 @@ export function pageWidth(): number {
 // inside), the data request started by index.html, only the fonts its blocks
 // name, resized photos, and no endless effects on a weak phone.
 export const PublicPlaquePage = ({ slug }: { slug: string }) => {
-  const { data: plaque, isLoading, isError } = useQuery({
-    queryKey: ['public-plaque', slug],
-    queryFn: () => fetchPublished<NfcPlaque>('plaque', slug, () => publicNfcPlaqueService.bySlug(slug)),
-    retry: false,
-  });
+  const { data: plaque, isLoading, isError } = usePublishedData<NfcPlaque>('plaque', slug, () => publicNfcPlaqueService.bySlug(slug));
   useEffect(() => { if (plaque) loadPageFonts(plaque.blocks ?? []); }, [plaque]);
 
+  // The two states before a plaque exists are drawn in v-connect's own black and
+  // beige, inline: the page does not load vconnect.css (the builder's sheet).
   if (isLoading) {
     return (
-      <main className="vc-root" style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
-        <span className="vc-muted" style={{ fontSize: 13, letterSpacing: '0.2em', textTransform: 'uppercase' }}>…</span>
+      <main style={VC_SCREEN}>
+        <span style={{ ...VC_MUTED, fontSize: 13, letterSpacing: '0.2em', textTransform: 'uppercase' }}>…</span>
       </main>
     );
   }
 
   if (isError || !plaque) {
     return (
-      <main className="vc-root" style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 24 }}>
-        <div className="vc-card" style={{ padding: '38px 30px', textAlign: 'center', maxWidth: 360 }}>
-          <p className="vc-eyebrow" style={{ marginBottom: 12 }}>v-connect.uz</p>
-          <p className="vc-muted" style={{ margin: 0, fontSize: 15 }}>{PUBLIC_RU.vc_plaque_not_found}</p>
+      <main style={{ ...VC_SCREEN, padding: 24 }}>
+        <div style={{ padding: '38px 30px', textAlign: 'center', maxWidth: 360, background: '#1c1917', border: '1px solid rgba(239,228,210,0.15)', borderRadius: 18 }}>
+          <p style={{ margin: '0 0 12px', fontSize: 11, letterSpacing: '0.3em', textTransform: 'uppercase', color: '#d2b184' }}>v-connect.uz</p>
+          <p style={{ ...VC_MUTED, margin: 0, fontSize: 15 }}>{PUBLIC_RU.vc_plaque_not_found}</p>
         </div>
       </main>
     );

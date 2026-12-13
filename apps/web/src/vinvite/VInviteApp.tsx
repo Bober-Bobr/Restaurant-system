@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { NavLink, Navigate, Outlet, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, Navigate, Outlet, Route, Routes, useNavigate, useLocation, useParams } from 'react-router-dom';
 import type { Locale } from '../utils/translate';
 import { useVInviteStore } from './store';
 import { useViT } from './i18n';
@@ -84,7 +84,7 @@ export const VInviteApp = () => {
         {/* Published invitation: v-invite.uz/<slug> (path-based — no wildcard
             DNS available on .uz). Static app routes above/below always win over
             this dynamic segment. */}
-        <Route path="/:slug" element={<Chunk><PublicVInvitePage /></Chunk>} />
+        <Route path="/:slug" element={<Chunk><SlugInvite /></Chunk>} />
         {accessToken ? (
           <>
             {/* The editor is full-bleed (its own top bar), outside the tabbed layout. */}
@@ -113,6 +113,12 @@ export const VInviteApp = () => {
     </div>
   );
 };
+
+/** The fallback route: the page takes its slug as a prop (it has no router of its own). */
+function SlugInvite() {
+  const { slug = '' } = useParams();
+  return <PublicVInvitePage slug={slug} />;
+}
 
 /** `/pricing?template=x` → `/main?template=x#pricing`, preserving the choice. */
 function PricingRedirect() {

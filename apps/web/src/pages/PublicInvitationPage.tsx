@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
-import { invitationService, normalizeGalleryItems, type Invitation, type InvitationGalleryItem } from '../services/invitation.service';
-import { getPhotoUrl } from '../utils/photoUrl';
+import type { Invitation, InvitationGalleryItem } from '../services/invitation.service';
+import { normalizeGalleryItems } from '../services/invitationGallery';
+import { getPublic, postPublic } from '../services/publicApi';
+import { getPhotoUrl, thumbProps, thumbUrl } from '../utils/photoUrl';
+import { usePublishedData } from '../utils/usePublishedData';
+import { loadPageFonts } from '../blocks/fonts';
+import { PUBLIC_RU } from '../blocks/publicStrings';
 import { getEventSubdomainSlug } from '../utils/subdomain';
 import { useScrollReveal } from '../utils/useScrollReveal';
 import { FingerTrail, type TrailTemplate } from '../components/FingerTrail';
@@ -10,7 +13,6 @@ import { MusicPlayer } from '../components/MusicPlayer';
 import { BlockList, VConnectFooter, VConnectContact, readableText, type RenderCtx } from '../blocks/BlockRenderer';
 import { useFlyerContact } from '../hooks/useFlyerContact';
 import { ParticleField } from '../blocks/ParticleField';
-import { translate } from '../utils/translate';
 
 const ACCENT = '#d8b45f';
 const PAGE_BG = `
@@ -57,16 +59,19 @@ function Block({ children, padded = true }: { children: React.ReactNode; padded?
   );
 }
 
-export const PublicInvitationPage = () => {
-  // Flyers publish at <slug>.event.v-menu.uz — the slug is the subdomain label.
-  // A path slug (event.v-menu.uz/<slug>) still works as a fallback.
-  const { slug: pathSlug = '' } = useParams();
-  const slug = getEventSubdomainSlug() || pathSlug;
-  const { data: invitation, isLoading, isError } = useQuery<Invitation>({
-    queryKey: ['public-invitation', slug],
-    queryFn: () => invitationService.publicBySlug(slug),
-    enabled: !!slug,
-  });
+// ── event.v-menu.uz/<name> — a published flyer ──────────────────────────────
+// Built like the page behind an NFC tag: index.html recognises it and asks for
+// its data at once, main.tsx mounts it with React alone (FlyerRoot.tsx) — no
+// router, no React Query, no axios, no admin stylesheet — photos come resized,
+// and only the fonts its blocks name are fetched. So the slug is a prop.
+export const PublicInvitationPage = ({ slug: slugProp }: { slug: string }) => {
+  // The old <slug>.event.v-menu.uz form names the flyer in the host.
+  const slug = getEventSubdomainSlug() || slugProp;
+  const { data: invitation, isLoading, isError } = usePublishedData<Invitation>(
+    'flyer', slug, () => getPublic<Invitation>(`/public/invitations/${encodeURIComponent(slug)}`),
+  );
+  // Playfair always (the older fixed layout is set in it), plus whatever the blocks name.
+  useEffect(() => { if (invitation) loadPageFonts(invitation.blocks ?? []); }, [invitation]);
 
   const cd = useCountdown(invitation?.countdownAt);
   const revealRef = useScrollReveal<HTMLDivElement>([invitation]);
@@ -80,14 +85,17 @@ export const PublicInvitationPage = () => {
     return <main style={{ minHeight: '100vh', background: PAGE_BG, display: 'flex', alignItems: 'center', justifyContent: 'center', color: TEXT, fontFamily: 'serif' }}>Invitation not found</main>;
   }
 
-  const promoImg = invitation.promoImageUrl ? (getPhotoUrl(invitation.promoImageUrl) ?? invitation.promoImageUrl) : null;
-  const welcomeImg = invitation.welcomeImageUrl ? (getPhotoUrl(invitation.welcomeImageUrl) ?? invitation.welcomeImageUrl) : null;
-  const restaurantLogo = invitation.restaurant?.logoUrl ? (getPhotoUrl(invitation.restaurant.logoUrl) ?? invitation.restaurant.logoUrl) : null;
+  const promoImg = invitation.promoImageUrl || null;
+  const welcomeImg = invitation.welcomeImageUrl || null;
+  const restaurantLogo = invitation.restaurant?.logoUrl || null;
 
   // ── Theme from the invitation ──
   const accent = invitation.accentColor || ACCENT;
   const bgColor = invitation.backgroundColor || '#fafaf7';
-  const bgImage = invitation.backgroundImageUrl ? (getPhotoUrl(invitation.backgroundImageUrl) ?? invitation.backgroundImageUrl) : null;
+  // Tiled across the page: a copy resized to the screen, not the upload.
+  const bgImage = invitation.backgroundImageUrl
+    ? (thumbUrl(invitation.backgroundImageUrl, Math.round((window.innerWidth || 420) * Math.min(window.devicePixelRatio || 1, 2))) ?? invitation.backgroundImageUrl)
+    : null;
   const galleryItems = normalizeGalleryItems(invitation.galleryPhotos);
   const musicSrc = invitation.musicUrl ? (getPhotoUrl(invitation.musicUrl) ?? invitation.musicUrl) : null;
   // Cursor/finger trail + falling-particle custom images.
@@ -105,7 +113,7 @@ export const PublicInvitationPage = () => {
       accent,
       text: invitation.textColor || (bgImage ? '#f5f5f5' : readableText(bgColor)),
       textScale: invitation.textScale ?? 1,
-      submitLead: (p) => invitationService.submitRequest(slug, p),
+      submitLead: (p) => postPublic(`/public/invitations/${encodeURIComponent(slug)}/requests`, p),
       eventDate: invitation.event?.eventDate ?? null,
       logoUrl: invitation.restaurant?.logoUrl ?? invitation.restaurant?.company?.logoUrl ?? null,
       brandName: invitation.restaurant?.name ?? null,
@@ -117,16 +125,16 @@ export const PublicInvitationPage = () => {
         {musicSrc && <MusicPlayer src={musicSrc} accent={accent} />}
         <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
           <BlockList blocks={invitation.blocks} ctx={ctx} />
-          <VConnectFooter label={translate('website_developed_by', 'ru')} color={ctx.text} />
+          <VConnectFooter label={PUBLIC_RU.website_developed_by} color={ctx.text} />
           {/* Shown on every flyer, directly under the credit. Values come from
               the platform-wide v-connect details unless this flyer carries its
               own vccontact block. */}
           <VConnectContact
             phone={flyerContact.phone} telegram={flyerContact.telegram} instagram={flyerContact.instagram}
-            title={translate('vc_contact_title', 'ru')}
-            callLabel={translate('vc_call', 'ru')}
-            telegramLabel={translate('vc_telegram', 'ru')}
-            instagramLabel={translate('vc_instagram', 'ru')}
+            title={PUBLIC_RU.vc_contact_title}
+            callLabel={PUBLIC_RU.vc_call}
+            telegramLabel={PUBLIC_RU.vc_telegram}
+            instagramLabel={PUBLIC_RU.vc_instagram}
             color={ctx.text}
           />
         </div>
@@ -152,7 +160,7 @@ export const PublicInvitationPage = () => {
         <Block padded={false}>
           <div style={{ position: 'relative' }}>
             {promoImg ? (
-              <img src={promoImg} alt="" style={{ width: '100%', height: 'auto', display: 'block' }} />
+              <img {...thumbProps(promoImg, 420, true)} alt="" style={{ width: '100%', height: 'auto', display: 'block' }} />
             ) : (
               <div style={{ aspectRatio: '4 / 3', background: `linear-gradient(135deg, ${hexToRgba(accent, 0.25)} 0%, ${accent} 100%)`, position: 'relative' }}>
                 <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 800, color: '#fff', letterSpacing: '0.05em' }}>
@@ -220,14 +228,14 @@ export const PublicInvitationPage = () => {
         <Block padded={false}>
           {welcomeImg && (
             <div style={{ position: 'relative' }}>
-              <img src={welcomeImg} alt="" style={{ width: '100%', display: 'block' }} />
+              <img {...thumbProps(welcomeImg, 420)} alt="" style={{ width: '100%', display: 'block' }} />
             </div>
           )}
           <div style={{ padding: '22px 20px', textAlign: 'center' }}>
             {/* Restaurant logo above the congratulatory text */}
             {restaurantLogo && (
               <img
-                src={restaurantLogo}
+                {...thumbProps(restaurantLogo, 150)}
                 alt={invitation.restaurant?.name ?? ''}
                 style={{ maxWidth: 150, maxHeight: 110, height: 'auto', width: 'auto', objectFit: 'contain', margin: '0 auto 16px', display: 'block' }}
               />
@@ -290,7 +298,8 @@ export const PublicInvitationPage = () => {
             <div style={{ padding: '18px 16px', display: 'flex', flexDirection: 'column', gap: 18 }}>
               {invitation.menuItems.map((item, i) => {
                 const left = i % 2 === 0;
-                const imgSrc = item.photoUrl ? (getPhotoUrl(item.photoUrl) ?? item.photoUrl) : null;
+                // A 130px disc: a 320px copy covers it on a sharp screen.
+                const imgSrc = item.photoUrl ? (thumbUrl(item.photoUrl, 320) ?? item.photoUrl) : null;
                 return (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 14, flexDirection: left ? 'row' : 'row-reverse' }}>
                     <div style={{ position: 'relative', width: 130, height: 130, flexShrink: 0 }}>
@@ -366,7 +375,7 @@ export const PublicInvitationPage = () => {
           {invitation.restaurant?.name ?? ''}
         </p>
 
-        <VConnectFooter label={translate('website_developed_by', 'ru')} />
+        <VConnectFooter label={PUBLIC_RU.website_developed_by} />
       </div>
     </main>
   );
@@ -389,7 +398,7 @@ function GalleryCarousel({ items, accent }: { items: InvitationGalleryItem[]; ac
   const prev = () => setIdx((i) => (i - 1 + items.length) % items.length);
   const next = () => setIdx((i) => (i + 1) % items.length);
   const current = items[idx];
-  const src = getPhotoUrl(current.photoUrl) ?? current.photoUrl;
+  const src = current.photoUrl;
   const video = current.videoUrl || null;
 
   const openVideo = () => { if (video) window.open(video, '_blank', 'noopener,noreferrer'); };
@@ -400,7 +409,7 @@ function GalleryCarousel({ items, accent }: { items: InvitationGalleryItem[]; ac
         onClick={openVideo}
         style={{ aspectRatio: '4 / 3', background: '#000', position: 'relative', overflow: 'hidden', cursor: video ? 'pointer' : 'default' }}
       >
-        <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        <img {...thumbProps(src, 420)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         {video && (
           // Play badge signalling this still opens an Instagram video
           <span style={{

@@ -7,7 +7,9 @@ import { AnimatedSection } from './AnimatedSection';
 import { getPhotoUrl, thumbProps, thumbUrl } from '../utils/photoUrl';
 import { isLiteDevice, prefersReducedMotion } from '../utils/deviceTier';
 import { PUBLIC_RU } from './publicStrings';
-import networkingLogoSrc from '../assets/networking-logo.png';
+// The credit mark is drawn 60px tall; this is it at 2x, as WebP (~4 kB). The
+// 512px PNG the admin layouts use was 59 kB on every published page.
+import networkingLogoSrc from '../assets/networking-logo-120.webp';
 
 export type RenderCtx = {
   accent: string;

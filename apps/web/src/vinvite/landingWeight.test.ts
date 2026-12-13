@@ -132,7 +132,8 @@ describe('vinvite.css', () => {
 });
 
 describe('the two roots', () => {
-  const main = read('../main.tsx');
+  // Chosen in appMain.tsx: main.tsx only dispatches published pages away first.
+  const main = read('../appMain.tsx');
   const app = read('../app/App.tsx');
 
   it('keeps v-invite.uz out of the restaurant app, and the reverse', () => {

@@ -1,3 +1,5 @@
+@import './styles/reveal.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -146,32 +148,6 @@
 
 .scale-in {
   animation: scaleIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-/* ── Reveal-on-scroll (see utils/useScrollReveal.ts) ── */
-@keyframes revealUp {
-  from { opacity: 0; transform: translateY(30px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.reveal {
-  opacity: 0;
-}
-
-/* Only while waiting to animate. Left on permanently it asks the browser to
-   hold a composited layer for every card on the page for the whole visit,
-   which on a phone shows up as correctly-sized but blank areas. */
-.reveal:not(.is-visible) {
-  will-change: opacity, transform;
-}
-
-.reveal.is-visible {
-  animation: revealUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; }
-  .reveal.is-visible { animation: none; }
 }
 
 /* ── Shell settings: "block appearance animations" switched off ──

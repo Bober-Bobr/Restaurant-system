@@ -4738,8 +4738,13 @@ unchanged; photos use its existing `?w=` thumbnails).
   first screen are stopped. Strong phones see no change.
 - Chateau, Paris, Samarkand and Dolce Vita no longer download their opening film
   in a browser that cannot play it (Chrome on Linux, Firefox).
-- Measured on an emulated cheap phone: a plaque's main picture 25.6 s → 2.1 s
-  (4.8 MB → 385 kB); Paris 9.4 s → 1.9 s (8.3 MB → 1.1 MB).
-- Check after deploy: open a plaque and an invitation from a phone on mobile data;
+- Flyers (`event.v-menu.uz/<name>`) are built the same way as plaques now.
+- Published pages load React alone: no router, React Query, admin stylesheet
+  or sign-in code. The rest of the product loads exactly as before.
+- Measured on an emulated cheap phone (before → after): plaque first text
+  2.8 → 0.9 s, main picture 25.7 → 1.3 s, 4.8 MB → 295 kB; flyer first text
+  2.8 → 1.2 s, main picture 25.4 → 2.4 s, 4.8 MB → 523 kB; Paris main picture
+  9.4 → 1.5 s, 8.3 MB → 1.0 MB.
+- Check after deploy: open a plaque, a flyer and an invitation from a phone on mobile data;
   open `v-invite.uz/main`, `/login`, the dashboard and the editor (they must look
   as before); open a plaque address with a typo (the "not available" card).
