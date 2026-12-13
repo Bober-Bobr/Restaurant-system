@@ -345,6 +345,22 @@ export type AdminTrail = {
   color?: string;
 };
 
+/** How one line of the template is drawn. Absent fields are the template's own. */
+export type TextLook = {
+  /** A role of the look ('accent', 'ink' …) or a #rrggbb of one's own. */
+  colour?: string;
+  /** A key of FACES, or 'display' / 'body' for the look's own two faces. */
+  font?: string;
+  /** A share of the template's own size. */
+  size?: number;
+  weight?: 'bold' | 'normal';
+  italic?: boolean;
+  upper?: boolean;
+  align?: 'left' | 'center' | 'right';
+  /** Letter spacing, in em. */
+  spacing?: number;
+};
+
 /** What the reader of the editor pressed on, as the frame reports it. */
 export type Pick = {
   /** `text` is a config slot, `word` a fixed label, `photo` a picture. */
@@ -445,6 +461,9 @@ export type AdminLayer = {
   /** 'calm' is the template's own quiet mode; 'lively' sets its pictures moving. */
   motion?: 'calm' | 'lively';
   elements?: AdminElement[];
+  // One line of the template restyled, keyed by its mark and section — see
+  // design/textLooks.ts.
+  texts?: Record<string, TextLook>;
   styles?: AdminSectionStyle[];
   particles?: AdminParticles;
   trail?: AdminTrail;

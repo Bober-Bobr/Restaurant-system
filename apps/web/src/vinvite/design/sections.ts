@@ -4,6 +4,7 @@ import { clamp, lchToHex, lchToRgb, parseHex, rgbToLch, type Lch, type Rgb } fro
 import { jobOfFontVar, type FontJob } from './fontPairs';
 import { coverCss, openingCss } from './opening';
 import { anchorsOf, jobOf } from './recolor';
+import { stylesTexts, textsCss } from './textLooks';
 
 // ── One section apart from the rest ──────────────────────────────────────────
 // The order of the sections and the added ones are put on the page by the
@@ -287,7 +288,8 @@ export function sectionsCss(html: string, layer: AdminLayer | undefined, origin:
   const designs = Object.entries(layer?.sections ?? {});
   const added = layer?.added ?? [];
   const opening = layer?.opening && layer.opening.kind !== 'none' ? layer.opening.kind : null;
-  const extras = !!opening || (layer?.elements ?? []).some((e) => e.col);
+  const texts = stylesTexts(layer);
+  const extras = !!opening || texts || (layer?.elements ?? []).some((e) => e.col);
   if (!designs.length && !added.length && !extras) return '';
   const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
   const a = anchorsOf(html);
@@ -299,6 +301,7 @@ export function sectionsCss(html: string, layer: AdminLayer | undefined, origin:
     : '';
   const base = names + (opening ? openingCss(a, opening) : '') + (added.length ? addedCss(css, a) : '');
   const isAdded = new Set(added.map((s) => s.id));
+  // Last, so a line's own style wins over its section's.
   return base + designs.map(([id, d]) => {
     if (!isAdded.has(id)) return sectionCss(id, d, css, a, origin);
     // An added section is drawn from five values, so changing sides is three of
@@ -308,7 +311,7 @@ export function sectionsCss(html: string, layer: AdminLayer | undefined, origin:
       ? `#${id}{--va-ink:${dark ? lchToHex({ l: 0.95, c: 0.014, h: a.paper.h }) : lchToHex({ ...a.ink, l: 0.3 })};--va-accent:${lchToHex({ ...a.accent, l: dark ? Math.max(a.accent.l, 0.74) : Math.min(a.accent.l, 0.58) })}}`
       : '';
     return sectionCss(id, { ...d, flip: false }, css, a, origin) + swap;
-  }).join('');
+  }).join('') + (texts ? textsCss(layer) : '');
 }
 
 /** The ground a replaced opening starts from; it has to be in the <head>. */

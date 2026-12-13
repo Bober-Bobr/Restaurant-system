@@ -15,6 +15,9 @@ import { Switch } from './fields';
 const panelInput: React.CSSProperties = {
   background: 'var(--vi-card)', border: '1px solid var(--vi-border)', borderRadius: 10,
   color: 'var(--vi-text)', padding: '9px 12px', fontSize: 13, fontFamily: 'inherit', outline: 'none', width: '100%',
+  // A select is as wide as its longest option, and a section is named by its
+  // own heading: without these one long title pushed the panel sideways.
+  maxWidth: '100%', minWidth: 0, boxSizing: 'border-box', textOverflow: 'ellipsis',
 };
 const panelLabel: React.CSSProperties = { fontSize: 12.5, color: 'var(--vi-muted)', fontWeight: 650 };
 
@@ -140,7 +143,7 @@ export function AdvancedPanel({ selectedId, onSelect, play, onPlay, names }: {
 
                   {selected && (
                   <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <select value={el.anchor} onChange={(e) => setElement(el.id, { anchor: e.target.value })} style={{ ...panelInput, width: 'auto', padding: '6px 8px', fontSize: 12 }}>
                       {sections.map((sec) => <option key={sec} value={sec}>{names(sec)}</option>)}
                       <option value="fixed">{t('adm_fixed')}</option>
@@ -163,7 +166,7 @@ export function AdvancedPanel({ selectedId, onSelect, play, onPlay, names }: {
                   )}
 
                   {!el.cover && (
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 12px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '4px 12px' }}>
                       <p style={{ gridColumn: '1 / -1', margin: 0, fontSize: 11, color: 'var(--vi-accent)' }}>↔ {t('adm_drag_hint')}</p>
                       {slider(el, 'w', 'W %', 4, 100, 30)}
                       {slider(el, 'rotate', '°', -180, 180, 0)}
@@ -201,7 +204,7 @@ export function AdvancedPanel({ selectedId, onSelect, play, onPlay, names }: {
                 );
               })}
             </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
               <button type="button" className="vi-btn vi-btn-ghost" style={{ fontSize: 12 }} onClick={() => addElement('photo')}>＋ {t('adm_add_photo')}</button>
               <button type="button" className="vi-btn vi-btn-ghost" style={{ fontSize: 12 }} onClick={() => addElement('video')}>＋ {t('adm_add_video')}</button>
             </div>
@@ -315,7 +318,7 @@ function PathEditor({ el, setElement }: {
 
   return (
     <div style={{ display: 'grid', gap: 8, padding: 10, borderRadius: 10, background: 'var(--vi-accent-soft)', border: '1px dashed var(--vi-ring)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--vi-accent)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>🎞 {t('adm_path')}</span>
         <button type="button" className="vi-btn vi-btn-ghost" style={{ fontSize: 11, padding: '3px 10px', marginLeft: 'auto' }} onClick={addKf}>＋ {t('adm_add_kf')}</button>
       </div>

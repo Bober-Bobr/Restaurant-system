@@ -94,6 +94,15 @@ input.ed-name:focus { outline: none; border-color: var(--vi-ring); background: v
   grid-column: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); width: 348px; min-height: 0;
   background: var(--vi-card); border-right: 1px solid var(--vi-border);
 }
+.ed-panel { position: relative; width: var(--ed-panel-w, 420px); }
+/* The panel's right edge, dragged to resize it. Wider than it looks, so it can be found. */
+.ed-grip { position: absolute; top: 0; bottom: 0; right: -6px; width: 12px; z-index: 6; cursor: col-resize; touch-action: none; }
+.ed-grip::after { content: ''; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; background: transparent; transition: background .15s; }
+.ed-grip:hover::after, .ed-grip:focus-visible::after, body.ed-resizing .ed-grip::after { background: var(--vi-accent); }
+.ed-grip:focus-visible { outline: none; }
+body.ed-resizing { cursor: col-resize; user-select: none; }
+/* The invitation's frame would take the pointer from the drag. */
+body.ed-resizing iframe { pointer-events: none; }
 .ed-start { grid-column: 1 / 3; width: 420px; }
 .ed-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 10px 18px; }
 .ed-panel-head h2 { margin: 0; font-size: 18px; font-weight: 750; letter-spacing: -.01em; }
@@ -107,7 +116,7 @@ input.ed-name:focus { outline: none; border-color: var(--vi-ring); background: v
 
 /* ── The box beside what was pressed ── */
 .ed-pop {
-  position: absolute; z-index: 20; width: 288px; max-height: min(70%, 460px); overflow-y: auto;
+  position: absolute; z-index: 20; width: 312px; max-height: min(70%, 460px); overflow-y: auto;
   border-radius: 16px; background: var(--vi-card); border: 1px solid var(--vi-border); box-shadow: var(--vi-shadow-lg);
 }
 .ed-pop-in { position: relative; display: grid; gap: 14px; padding: 14px 16px 18px; }
@@ -340,7 +349,6 @@ input.ed-name:focus { outline: none; border-color: var(--vi-ring); background: v
 /* ── Narrow screens: the invitation fills the screen, tools along the bottom ── */
 @media (max-width: 1100px) {
   .ed-wide, .ed-bar .ed-devices { display: none; }
-  .ed-panel { width: 320px; }
 }
 @media (max-width: 860px) {
   /* Two short rows: what it is and what to do with it, then how to edit it. */
@@ -366,9 +374,25 @@ input.ed-name:focus { outline: none; border-color: var(--vi-ring); background: v
   .ed-start-body h2 { padding: 6px 18px 10px; font-size: 20px; }
   .ed-start-fields, .ed-start-foot { padding-inline: 18px; }
   .ed-panel-head { padding: 8px 8px 4px 18px; }
+  .ed-grip { display: none; }
   .ed-updown button { width: 42px; height: 27px; font-size: 12px; }
   .ed-pop.is-docked { left: 0; right: 0; bottom: 0; width: auto; max-height: 56%; border-radius: 18px 18px 0 0; border-width: 1px 0 0; }
   /* 16px or iOS zooms the page in when a field is pressed. */
   .ed .vi-input, .ed-name, .ed-address input { font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .ed-switch i, .ed-switch i::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ed-switch i, .ed-switch i::after, .ed-grip::after { transition: none; } }
+
+/* ── The style of a pressed line ── */
+.ed-tstyle { display: grid; border: 1px solid var(--vi-border); border-radius: 12px; }
+.ed-tstyle-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 0; background: transparent; color: inherit; font-family: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; text-align: left; border-radius: 12px; }
+.ed-tstyle-head:hover { background: var(--vi-bg-soft); }
+.ed-tstyle-head i { font-style: normal; color: var(--vi-accent); }
+.ed-tstyle-head b { color: var(--vi-muted); font-weight: 400; }
+.ed-tstyle-body { display: grid; gap: 9px; padding: 2px 12px 12px; min-width: 0; }
+.ed-tstyle-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ed-tstyle-marks button { display: grid; place-items: center; min-width: 38px; height: 36px; padding: 0 8px; border: 1px solid var(--vi-border); border-radius: 9px; background: transparent; color: inherit; font-family: inherit; font-size: 14px; cursor: pointer; }
+.ed-tstyle-marks button:hover { border-color: var(--vi-ring); }
+.ed-tstyle-marks button[aria-pressed='true'] { border-color: var(--vi-accent); background: var(--vi-accent-soft); color: var(--vi-accent); }
+/* Switched OFF on purpose — a bold heading made plain — reads differently from "as designed". */
+.ed-tstyle-marks button[aria-pressed='mixed'] { border-style: dashed; border-color: var(--vi-accent); text-decoration: line-through; color: var(--vi-muted); }
+.ed-tstyle-gap { flex: 1 1 4px; }

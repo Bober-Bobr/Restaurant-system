@@ -1,12 +1,15 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { FACES, getFontPair } from '../design/fontPairs';
 import { fieldsForSlot } from '../design/slots';
-import type { LocalizedText, Pick, TemplateField } from '../templates/types';
+import { isPlain, patchText, textKey, TEXT_SIZE, TEXT_SPACING } from '../design/textLooks';
+import type { LocalizedText, Pick, TemplateField, TextLook } from '../templates/types';
 import { getPath } from '../templates/utils';
 import { useEditor } from './context';
-import { ExtraEditor } from './ExtrasPanel';
+import { Colours, ExtraEditor } from './ExtrasPanel';
 import { FieldEditor, Labelled } from './fields';
 import { asText } from './languages';
-import { useEd } from './strings';
+import { Slider, usePairFaces } from './panels';
+import { useEd, type EdKey } from './strings';
 
 // ── What opens beside the thing that was pressed ─────────────────────────────
 // The words change on the invitation as they are typed here. Typing INTO the
@@ -57,6 +60,7 @@ export function SelectionEditor({ onExtra, pick, fields, onClose, onEditTexts, o
       {pick.kind === 'text' && fields.map((f, i) => <FieldEditor key={f.key} field={f} autoFocus={i === 0 && f.type !== 'datetime'} />)}
       {pick.kind === 'word' && <WordEditor word={pick.id} now={pick.text ?? ''} />}
       {pick.kind === 'element' && <ExtraEditor id={pick.id} onGone={onClose} onChoose={onExtra} />}
+      {(pick.kind === 'text' || pick.kind === 'word') && <TextStyle pick={pick} />}
       {(pick.kind === 'text' || pick.kind === 'word') && pick.section && (
         <button type="button" className="ed-link" onClick={() => onStyle(pick.section!)}>🎨 {e('style_section')}</button>
       )}
@@ -93,5 +97,92 @@ function WordEditor({ word, now }: { word: string; now: string }) {
       <input className="vi-input" autoFocus value={value ?? now} onChange={(ev) => write(ev.target.value)} aria-label={e('label_title')} />
       <span className="ed-hint">{e('label_hint')}</span>
     </Labelled>
+  );
+}
+
+// ── How the pressed line is drawn ────────────────────────────────────────────
+// Folded by default: most presses are to change the words. Once somebody opens
+// it, it stays open from one line to the next, since they are styling lines.
+let styleOpen = false;
+type Tri = boolean | undefined;
+/** As designed → on → off → as designed. "Off" is how a bold heading is made plain. */
+const nextTri = (v: Tri): Tri => (v === undefined ? true : v ? false : undefined);
+
+function TextStyle({ pick }: { pick: Pick }) {
+  const e = useEd();
+  const { layer, setLayer } = useEditor();
+  const [open, setOpen] = useState(styleOpen);
+  usePairFaces();
+  const pair = getFontPair(layer.look?.fonts);
+  const faces = { display: pair?.display ?? "'Playfair Display', Georgia, serif", body: pair?.body ?? 'inherit' };
+  const key = textKey(pick);
+  if (!key) return null;
+  const now: TextLook = layer.texts?.[key] ?? {};
+  const put = (patch: Partial<TextLook> | null, tag?: string) => setLayer((l) => patchText(l, key, patch), tag && `text.${key}.${tag}`);
+  const toggle = (open: boolean) => { styleOpen = open; setOpen(open); };
+  const state = (v: Tri) => e(v === undefined ? 'ts_state_own' : v ? 'ts_state_on' : 'ts_state_off');
+  const tri = (k: 'italic' | 'upper', label: EdKey, face: React.CSSProperties, sign: string) => (
+    <button
+      type="button" aria-pressed={now[k] === true ? 'true' : now[k] === false ? 'mixed' : 'false'} style={face}
+      title={`${e(label)}: ${state(now[k])}`} aria-label={`${e(label)}: ${state(now[k])}`}
+      onClick={() => put({ [k]: nextTri(now[k]) })}
+    >{sign}</button>
+  );
+  const bold: Tri = now.weight === 'bold' ? true : now.weight === 'normal' ? false : undefined;
+
+  return (
+    <div className="ed-tstyle">
+      <button type="button" className="ed-tstyle-head" aria-expanded={open} onClick={() => toggle(!open)}>
+        <span>🅰 {e('text_style')}{!isPlain(now) && <i aria-hidden> •</i>}</span><b aria-hidden>{open ? '▴' : '▾'}</b>
+      </button>
+      {open && (
+        <div className="ed-tstyle-body">
+          <span className="ed-label">{e('ts_colour')}</span>
+          <Colours value={now.colour} onChange={(colour, dragging) => put({ colour }, dragging ? 'colour' : undefined)} />
+          <span className="ed-label">{e('ts_font')}</span>
+          <div className="ed-faces">
+            <button type="button" aria-pressed={!now.font} onClick={() => put({ font: undefined })}>{e('ts_font_own')}</button>
+            <button type="button" aria-pressed={now.font === 'display'} onClick={() => put({ font: 'display' })} style={{ fontFamily: faces.display }}>{e('face_own')}</button>
+            <button type="button" aria-pressed={now.font === 'body'} onClick={() => put({ font: 'body' })} style={{ fontFamily: faces.body }}>{e('face_body')}</button>
+            {FACES.map((f) => <button key={f.key} type="button" aria-pressed={now.font === f.key} onClick={() => put({ font: f.key })} style={{ fontFamily: f.stack }}>{f.label}</button>)}
+          </div>
+          <div className="ed-tstyle-marks">
+            <button
+              type="button" aria-pressed={bold === true ? 'true' : bold === false ? 'mixed' : 'false'} style={{ fontWeight: 800 }}
+              title={`${e('ts_bold')}: ${state(bold)}`} aria-label={`${e('ts_bold')}: ${state(bold)}`}
+              onClick={() => { const n = nextTri(bold); put({ weight: n === undefined ? undefined : n ? 'bold' : 'normal' }); }}
+            >B</button>
+            {tri('italic', 'ts_italic', { fontStyle: 'italic', fontFamily: 'Georgia, serif' }, 'I')}
+            {tri('upper', 'ts_caps', { letterSpacing: '.04em' }, 'AA')}
+            <span className="ed-tstyle-gap" />
+            {(['left', 'center', 'right'] as const).map((a) => (
+              <button
+                key={a} type="button" aria-pressed={now.align === a} title={`${e('ts_align')}: ${e(`al_${a}` as EdKey)}`} aria-label={`${e('ts_align')}: ${e(`al_${a}` as EdKey)}`}
+                onClick={() => put({ align: now.align === a ? undefined : a })}
+              ><Lines align={a} /></button>
+            ))}
+          </div>
+          <Slider
+            label={e('ts_size')} min={TEXT_SIZE.min} max={TEXT_SIZE.max} step={0.05} value={now.size ?? 1}
+            show={(v) => `${Math.round(v * 100)}%`} onChange={(size) => put({ size: Math.abs(size - 1) < 0.001 ? undefined : size }, 'size')}
+          />
+          <Slider
+            label={e('ts_spacing')} min={TEXT_SPACING.min} max={TEXT_SPACING.max} step={0.01} value={now.spacing ?? 0}
+            show={(v) => (now.spacing == null ? e('ts_state_own') : `${Math.round(v * 100) / 100} em`)} onChange={(spacing) => put({ spacing }, 'spacing')}
+          />
+          {!isPlain(now) && <button type="button" className="ed-link" onClick={() => put(null)}>↺ {e('ts_reset')}</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Three lines laid as the alignment they stand for. */
+function Lines({ align }: { align: 'left' | 'center' | 'right' }) {
+  const x = (w: number) => (align === 'left' ? 2 : align === 'right' ? 16 - w : (18 - w) / 2);
+  return (
+    <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden>
+      {[14, 9, 12].map((w, i) => <rect key={i} x={x(w)} y={1 + i * 5} width={w} height="2" rx="1" fill="currentColor" />)}
+    </svg>
   );
 }

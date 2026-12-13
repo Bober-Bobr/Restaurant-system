@@ -4,6 +4,7 @@ import { facesHref, fontHref, getFontPair, refont } from './fontPairs';
 import type { LookChoice } from './looks';
 import { makeRecolor } from './recolor';
 import { openingCover, sectionsCss } from './sections';
+import { textFonts } from './textLooks';
 
 // ── Putting a look on a template ─────────────────────────────────────────────
 // A template's document is dressed BEFORE it reaches the frame: its stylesheet,
@@ -105,7 +106,7 @@ export function dressHtml(html: string, layer: AdminLayer | undefined, edit: boo
   if (sections || edit) out = out.replace('</body>', () => `<style id="__lkSections">${sections}</style></body>`);
 
   if (paint.pair) out = out.replace('</head>', `<link rel="stylesheet" id="__lkFonts" href="${fontHref(paint.pair)}"></head>`);
-  const faces = facesHref((layer?.elements ?? []).map((e) => e.font));
+  const faces = facesHref([...(layer?.elements ?? []).map((e) => e.font), ...textFonts(layer)]);
   const cover = edit ? '' : openingCover(out, layer);
   if (faces || cover) out = out.replace('</head>', () => `${faces ? `<link rel="stylesheet" id="__lkFaces" href="${faces}">` : ''}${cover ? `<style>${cover}</style>` : ''}</head>`);
   // Every template that carries artwork resolves it in one small function, so
@@ -157,6 +158,6 @@ export function dressPatch(html: string, layer: AdminLayer | undefined, origin =
   return {
     css, paint, fonts: p.pair ? fontHref(p.pair) : null,
     sections: sectionsCss(css.map((c) => `<style>${c}</style>`).join(''), layer, origin),
-    faces: facesHref((layer?.elements ?? []).map((e) => e.font)),
+    faces: facesHref([...(layer?.elements ?? []).map((e) => e.font), ...textFonts(layer)]),
   };
 }

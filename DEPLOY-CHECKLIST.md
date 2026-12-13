@@ -4698,3 +4698,21 @@ No migration, web only.
   from any of the 17 animated invitations — pressing "Send" did nothing. After the
   deploy open a published invitation on an Android phone, reply, and see it under Guests.
   Replies that were tried before are not stored anywhere and cannot be recovered.
+
+## 104. v-invite.uz editor: a wider panel you can resize, and styling one line
+
+No migration; everything is saved in the invitation's existing design JSON
+(`adminLayer.texts`).
+
+- The editing panel is wider (420px, was 348) and its right edge can be dragged
+  (300–820px, always leaving the invitation room). Remembered per browser;
+  double-click the edge for the usual width; arrow keys work on it too. On a phone
+  it is still the sheet along the bottom.
+- The Pro panel no longer scrolls sideways (long section names in its lists).
+- Press any line on the invitation → "🅰 Text style": colour (the look's colours or
+  your own), font, bold / italic / capitals (press again to switch them off, a third
+  time for "as designed"), alignment, size and letter spacing, and "Reset this line".
+  It is kept per line and per section, in every language, and is kept in "My looks"
+  on the same design. "Back to the original design" removes it.
+- Check: style a couple's name and a fixed heading such as "Programme", switch the
+  language, publish, open on a phone.

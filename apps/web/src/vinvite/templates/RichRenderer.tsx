@@ -309,7 +309,7 @@ export function RichRenderer({
   // keystroke of somebody typing a name.
   const layer = config.adminLayer as AdminLayer | undefined;
   // Of an added section only that it exists: its words are the runtime's.
-  const lookKey = JSON.stringify([layer?.look?.palette, layer?.look?.fonts, layer?.sections, layer?.added?.map((s) => s.id), layer?.elements?.map((e) => [!!e.col, e.font])]);
+  const lookKey = JSON.stringify([layer?.look?.palette, layer?.look?.fonts, layer?.sections, layer?.added?.map((s) => s.id), layer?.elements?.map((e) => [!!e.col, e.font]), layer?.texts]);
   const worn = useRef(lookKey);
   const sendLook = () => {
     // Before the frame has loaded there is nobody to hear it; onLoad asks again.

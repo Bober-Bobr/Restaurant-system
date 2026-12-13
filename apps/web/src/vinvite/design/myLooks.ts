@@ -64,6 +64,7 @@ export function takeLook(layer: AdminLayer, template: { id: string; html: string
       sections: pick(sections, (_, d) => Object.keys(d).length > 0),
       styles: layer.styles?.filter((s) => !isAdded(s.section)),
       elements: layer.elements?.filter(isDecor),
+      texts: layer.texts,
     })),
   };
 }
@@ -112,6 +113,8 @@ export function putOnLook(now: AdminLayer, saved: Pick<SavedLook, 'templateId' |
     sections,
     styles: [...(from.styles ?? []), ...(now.styles ?? []).filter((s) => isAdded(s.section))],
     elements: [...(now.elements ?? []).filter((e) => !isDecor(e)), ...(from.elements ?? [])],
+    // A line's style is the design of that line; the words in it stay.
+    texts: from.texts,
   });
 }
 

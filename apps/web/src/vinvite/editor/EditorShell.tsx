@@ -26,6 +26,7 @@ import { PublishMenu, type PublishState } from './PublishMenu';
 import { LANGUAGE_NAMES, QuickStart } from './QuickStart';
 import { SelectionEditor, useSlotFields } from './Selection';
 import { useEd, type EdKey } from './strings';
+import { clampPanel, PANEL_W } from './panelWidth';
 import './editor.css';
 
 // ── The invitation editor ────────────────────────────────────────────────────
@@ -53,7 +54,18 @@ const RAIL: { key: Tab; icon: string; short?: EdKey; admin?: boolean }[] = [
 /** The phone every template is drawn for, and an ordinary laptop. */
 const DEVICE = { phone: 390, computer: 1280 };
 /** Room the box beside a picked line needs before it has to go elsewhere. */
-const POP_W = 288;
+const POP_W = 312;
+
+const PANEL_KEY = 'vi-editor-panel-w';
+function readPanelW(): number {
+  try {
+    const v = Number(window.localStorage.getItem(PANEL_KEY));
+    return v > 0 ? v : PANEL_W.normal;
+  } catch { return PANEL_W.normal; } // a private window may refuse storage
+}
+function keepPanelW(w: number) {
+  try { window.localStorage.setItem(PANEL_KEY, String(w)); } catch { /* nothing to keep it in */ }
+}
 
 export function EditorShell({ design: initial, onChange, projectId, name, setName, status, publish, backTo, onDelete, start, openGuests, action }: {
   /** Read once. The editor is mounted again for another invitation. */
@@ -119,6 +131,36 @@ export function EditorShell({ design: initial, onChange, projectId, name, setNam
   const [focus, setFocus] = useState<string | undefined>();
   const [element, setElement] = useState<string | null>(null);
   const [play, setPlay] = useState(false);
+  const [panelW, setPanelW] = useState(readPanelW);
+  const [screenW, setScreenW] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const on = () => setScreenW(window.innerWidth);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const shownW = clampPanel(panelW, screenW);
+  const sizePanel = (w: number) => { const n = clampPanel(w, window.innerWidth); setPanelW(n); keepPanelW(n); };
+  const grip = (ev: React.PointerEvent<HTMLDivElement>) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    const x0 = ev.clientX;
+    const w0 = shownW;
+    const el = ev.currentTarget;
+    el.setPointerCapture(ev.pointerId);
+    // The frame under the pointer would swallow the moves; the class stops it.
+    document.body.classList.add('ed-resizing');
+    const move = (m: PointerEvent) => setPanelW(clampPanel(w0 + m.clientX - x0, window.innerWidth));
+    const up = (m: PointerEvent) => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      document.body.classList.remove('ed-resizing');
+      sizePanel(w0 + m.clientX - x0);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  };
   // Where an extra would land. A ref: it changes on every scroll and nothing is drawn from it.
   const view = useRef({ section: '', y: 50 });
 
@@ -272,7 +314,7 @@ export function EditorShell({ design: initial, onChange, projectId, name, setNam
         {guests && projectId ? (
           <main className="ed-guestpage"><GuestsPanel projectId={projectId} /></main>
         ) : (
-          <div className="ed-work" data-panel={starting || tab ? 'open' : undefined}>
+          <div className="ed-work" data-panel={starting || tab ? 'open' : undefined} style={{ '--ed-panel-w': `${shownW}px` } as React.CSSProperties}>
             {starting ? (
               <QuickStart
                 setLanguages={setLanguages}
@@ -315,6 +357,20 @@ export function EditorShell({ design: initial, onChange, projectId, name, setNam
                       {tab === 'effects' && <EffectsPanel />}
                       {tab === 'advanced' && isAdmin && <AdvancedPanel selectedId={element} onSelect={setElement} play={play} onPlay={setPlay} names={nameOf} />}
                     </div>
+                    <div
+                      className="ed-grip" role="separator" aria-orientation="vertical" tabIndex={0}
+                      aria-label={e('panel_width')} title={e('panel_width_hint')}
+                      aria-valuemin={PANEL_W.min} aria-valuemax={PANEL_W.max} aria-valuenow={shownW}
+                      onPointerDown={grip}
+                      onDoubleClick={() => sizePanel(PANEL_W.normal)}
+                      onKeyDown={(ev) => {
+                        const by = ev.shiftKey ? 60 : 20;
+                        if (ev.key === 'ArrowRight') { ev.preventDefault(); sizePanel(shownW + by); }
+                        else if (ev.key === 'ArrowLeft') { ev.preventDefault(); sizePanel(shownW - by); }
+                        else if (ev.key === 'Home') { ev.preventDefault(); sizePanel(PANEL_W.min); }
+                        else if (ev.key === 'End') { ev.preventDefault(); sizePanel(PANEL_W.max); }
+                      }}
+                    />
                   </aside>
                 )}
               </>

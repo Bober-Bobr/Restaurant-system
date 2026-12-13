@@ -124,6 +124,11 @@ const DRESSED = {
   ],
   opening: { kind: 'envelope', text: { ru: 'Вам письмо' } },
   motion: 'lively',
+  // Lines restyled one by one, a name among them.
+  texts: {
+    'hero|bind=couple.groom': { colour: 'accent', font: 'marck', size: 1.3, italic: true },
+    '|t=rsvp_title': { colour: '#7a2233', weight: 'bold', upper: true, spacing: 0.1, align: 'left' },
+  },
 };
 
 function smoke(name, transform, layer) {

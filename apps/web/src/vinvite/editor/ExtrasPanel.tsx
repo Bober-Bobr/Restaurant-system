@@ -157,7 +157,7 @@ export function ExtraEditor({ id, onGone, onChoose }: { id: string; onGone: () =
   );
 }
 
-function Colours({ value, onChange }: { value: string | undefined; onChange: (v: string, dragging?: boolean) => void }) {
+export function Colours({ value, onChange }: { value: string | undefined; onChange: (v: string, dragging?: boolean) => void }) {
   const e = useEd();
   const { template, layer } = useEditor();
   const own = value?.startsWith('#') ? value : undefined;
