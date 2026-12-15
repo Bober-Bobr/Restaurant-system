@@ -217,8 +217,11 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
       { key: 'instagramUrl', labelKey: 'bf_instagram', type: 'text' },
     ],
   },
-  // Contact card for reaching V-connect. Rendered below the flyer's mandatory
-  // attribution footer, not in the normal block flow.
+  // The page's CLOSING SECTION: the mandatory "developed by" credit, the logo,
+  // and the card for reaching V-connect. Never drawn in the normal block flow —
+  // every page draws it last (VConnectCredit), and this block carries its
+  // contacts and its look: text colour, chip colour (`elementColor`), the
+  // section's own background (`bandColor`) and its fonts.
   vccontact: {
     type: 'vccontact', icon: '🛠', labelKey: 'bl_vccontact',
     defaultProps: { phone: '', telegram: '', instagram: '' },
@@ -227,6 +230,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
       { key: 'phone', labelKey: 'bf_vc_phone', type: 'text' },
       { key: 'telegram', labelKey: 'bf_vc_telegram', type: 'text' },
       { key: 'instagram', labelKey: 'bf_vc_instagram', type: 'text' },
+      { key: 'bandColor', labelKey: 'bf_band_color', type: 'color' },
     ],
   },
   rsvp: {

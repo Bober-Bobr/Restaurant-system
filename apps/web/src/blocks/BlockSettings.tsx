@@ -7,6 +7,7 @@ import { PhotoUploadField } from '../components/PhotoUploadField';
 import { NumberField } from '../components/ui/NumberField';
 import { VideoUploadField } from '../components/VideoUploadField';
 import { getPhotoUrl } from '../utils/photoUrl';
+import { ColorField } from './ColorField';
 
 type T = (k: TranslationKey) => string;
 
@@ -18,25 +19,40 @@ const label: React.CSSProperties = { fontSize: 11, color: 'rgba(226,232,240,0.6)
 
 const ANIMATION_TYPES: AnimationType[] = ['none', 'fade', 'slide-up', 'slide-down', 'slide-left', 'slide-right', 'zoom', 'blur', 'flip'];
 
-export function BlockSettings({ block, onChange, t, restaurantId }: {
+/**
+ * The colours a block shows when its own colour fields are empty, keyed by the
+ * prop. The panel draws these in the swatches, so an empty field reads as the
+ * colour actually on the page rather than as black.
+ */
+export type AutoColors = Partial<Record<'textColor' | 'elementColor' | 'bandColor', string>>;
+
+export function BlockSettings({ block, onChange, t, restaurantId, auto = {} }: {
   block: Block;
   onChange: (b: Block) => void;
   t: T;
   restaurantId: string;
+  auto?: AutoColors;
 }) {
   const def = BLOCK_DEFS[block.type];
   const setProp = (k: string, v: unknown) => onChange({ ...block, props: { ...block.props, [k]: v } });
   const setAnim = (a: SectionAnimation) => onChange({ ...block, anim: a });
+  // The closing section is drawn outside the block flow, so the controls that
+  // act on a block's place in it — its entrance animation, the per-block size
+  // sliders — do nothing there and are not offered.
+  const credit = block.type === 'vccontact';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {credit && (
+        <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: 'rgba(226,232,240,0.75)', padding: '10px 12px', borderRadius: 10, background: 'rgba(var(--adm-accent-rgb),0.08)', border: '1px solid rgba(var(--adm-accent-rgb),0.25)' }}>{t('vc_credit_hint')}</p>
+      )}
       {/* Hide this block from the published page (still editable here). */}
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#e2e8f0', padding: '8px 10px', borderRadius: 10, background: 'rgba(var(--adm-bg-rgb),0.5)', border: '1px solid rgba(255,255,255,0.08)' }}>
         <input type="checkbox" checked={block.hidden === true} onChange={(e) => onChange({ ...block, hidden: e.target.checked })} />
         {t('hide_block')}
       </label>
       {def.fields.map((f) => (
-        <FieldEditor key={f.key} field={f} value={block.props[f.key]} onChange={(v) => setProp(f.key, v)} t={t} restaurantId={restaurantId} />
+        <FieldEditor key={f.key} field={f} value={block.props[f.key]} onChange={(v) => setProp(f.key, v)} t={t} restaurantId={restaurantId} autoColor={auto[f.key as keyof AutoColors]} />
       ))}
       {/* Per-block text color — available on every block (empty = inherit the
           page-wide theme color). */}
@@ -46,10 +62,8 @@ export function BlockSettings({ block, onChange, t, restaurantId }: {
         onChange={(v) => setProp('textColor', v)}
         t={t}
         restaurantId={restaurantId}
+        autoColor={auto.textColor}
       />
-      {block.props.textColor ? (
-        <button type="button" onClick={() => setProp('textColor', '')} style={{ justifySelf: 'start', marginTop: -6, background: 'none', border: 'none', color: 'rgba(226,232,240,0.55)', fontSize: 11, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>{t('reset_auto')}</button>
-      ) : null}
       {/* Per-block ELEMENT colour — the block's own surfaces: the gallery's
           arrow discs, the menu badge, the social chips, the contact circles,
           the button pill, the divider glyph. Independent of the text colour
@@ -63,20 +77,18 @@ export function BlockSettings({ block, onChange, t, restaurantId }: {
             onChange={(v) => setProp('elementColor', v)}
             t={t}
             restaurantId={restaurantId}
+            autoColor={auto.elementColor}
           />
-          {block.props.elementColor ? (
-            <button type="button" onClick={() => setProp('elementColor', '')} style={{ justifySelf: 'start', marginTop: -6, background: 'none', border: 'none', color: 'rgba(226,232,240,0.55)', fontSize: 11, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>{t('reset_auto')}</button>
-          ) : null}
         </>
       )}
       {/* Per-block font size — headings and body text, available on every block. */}
-      <FontSizeControls
+      {!credit && <FontSizeControls
         heading={typeof block.props.headingScale === 'number' ? block.props.headingScale : 1}
         body={typeof block.props.bodyScale === 'number' ? block.props.bodyScale : 1}
         onHeading={(v) => setProp('headingScale', v)}
         onBody={(v) => setProp('bodyScale', v)}
         t={t}
-      />
+      />}
       {/* Per-block element size — photos, videos, icons, buttons, the divider's
           gap. Only shown for blocks that actually draw something non-text: on a
           heading or a paragraph the slider would have nothing to move. */}
@@ -95,7 +107,7 @@ export function BlockSettings({ block, onChange, t, restaurantId }: {
         onBody={(v) => setProp('bodyFont', v)}
         t={t}
       />
-      <AnimationControls value={block.anim} onChange={setAnim} t={t} />
+      {!credit && <AnimationControls value={block.anim} onChange={setAnim} t={t} />}
     </div>
   );
 }
@@ -200,12 +212,13 @@ function FontSizeControls({ heading, body, onHeading, onBody, t }: {
   );
 }
 
-function FieldEditor({ field, value, onChange, t, restaurantId }: {
+function FieldEditor({ field, value, onChange, t, restaurantId, autoColor }: {
   field: BlockFieldDef;
   value: unknown;
   onChange: (v: unknown) => void;
   t: T;
   restaurantId: string;
+  autoColor?: string;
 }) {
   const txt = typeof value === 'string' ? value : '';
   switch (field.type) {
@@ -217,12 +230,12 @@ function FieldEditor({ field, value, onChange, t, restaurantId }: {
       return <Labeled text={t(field.labelKey)}><textarea spellCheck={false} placeholder="<div>…</div>" style={{ ...input, minHeight: 160, resize: 'vertical', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 12, whiteSpace: 'pre' }} value={txt} onChange={(e) => onChange(e.target.value)} /></Labeled>;
     case 'color':
       return (
-        <Labeled text={t(field.labelKey)}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input type="color" value={txt || '#000000'} onChange={(e) => onChange(e.target.value)} style={{ width: 42, height: 36, borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)', background: 'transparent', cursor: 'pointer' }} />
-            <input style={input} value={txt} onChange={(e) => onChange(e.target.value)} />
-          </div>
-        </Labeled>
+        // A <div>, not the <label> Labeled renders: a label holding the swatch
+        // and the hex box hands every click on its caption to the swatch.
+        <div style={{ display: 'grid', gap: 5 }}>
+          <span style={label}>{t(field.labelKey)}</span>
+          <ColorField value={txt} auto={autoColor ?? '#000000'} onChange={onChange} resetLabel={t('reset_auto')} inputStyle={input} />
+        </div>
       );
     case 'datetime':
       return <DateTimeField label={t(field.labelKey)} value={txt} onChange={onChange} t={t} />;
@@ -328,8 +341,8 @@ function ActionEditor({ value, onChange, t }: { value?: ButtonAction; onChange: 
   );
 }
 
-function rowBox(children: React.ReactNode) {
-  return <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 8, borderRadius: 10, background: 'rgba(var(--adm-bg-rgb),0.5)', border: '1px solid rgba(255,255,255,0.08)' }}>{children}</div>;
+function rowBox(key: number, children: React.ReactNode) {
+  return <div key={key} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 8, borderRadius: 10, background: 'rgba(var(--adm-bg-rgb),0.5)', border: '1px solid rgba(255,255,255,0.08)' }}>{children}</div>;
 }
 function delBtn(onClick: () => void) {
   return <button type="button" onClick={onClick} style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(220,38,38,0.85)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 14, lineHeight: 1, flexShrink: 0 }}>×</button>;
@@ -351,7 +364,7 @@ function GalleryItemsEditor({ items, onChange, t, restaurantId }: { items: Galle
     <Labeled text={t('bf_gallery')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {items.map((it, i) => (
-          rowBox(<>
+          rowBox(i, <>
             <img src={getPhotoUrl(it.photoUrl) ?? it.photoUrl} alt="" style={{ width: 54, height: 42, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
             <input style={{ ...input, flex: 1 }} placeholder="https://instagram.com/reel/..." value={it.videoUrl ?? ''} onChange={(e) => onChange(items.map((x, j) => j === i ? { ...x, videoUrl: e.target.value || null } : x))} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
@@ -380,7 +393,7 @@ function MenuItemsEditor({ items, onChange, t, restaurantId, labelText }: { item
     <Labeled text={labelText ?? t('bf_menu')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {items.map((it, i) => (
-          rowBox(<>
+          rowBox(i, <>
             <span style={{ width: 22, textAlign: 'center', color: 'var(--adm-accent)', fontWeight: 700 }}>{it.number}</span>
             {it.photoUrl
               ? <img src={getPhotoUrl(it.photoUrl) ?? it.photoUrl} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
@@ -401,7 +414,7 @@ function SocialsEditor({ items, onChange, t }: { items: SocialLink[]; onChange: 
     <Labeled text={t('bf_socials')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {items.map((it, i) => (
-          rowBox(<>
+          rowBox(i, <>
             <input style={{ ...input, width: 120 }} placeholder="@label" value={it.label} onChange={(e) => onChange(items.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} />
             <input style={{ ...input, flex: 1 }} placeholder="https://..." value={it.url} onChange={(e) => onChange(items.map((x, j) => j === i ? { ...x, url: e.target.value } : x))} />
             {delBtn(() => onChange(items.filter((_, j) => j !== i)))}
@@ -418,7 +431,7 @@ function TimingEditor({ items, onChange, t }: { items: TimingItem[]; onChange: (
     <Labeled text={t('bf_timing')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {items.map((it, i) => (
-          rowBox(<>
+          rowBox(i, <>
             <input style={{ ...input, width: 80 }} placeholder="18:40" value={it.time} onChange={(e) => onChange(items.map((x, j) => j === i ? { ...x, time: e.target.value } : x))} />
             <input style={{ ...input, flex: 1 }} placeholder="СБОР ГОСТЕЙ" value={it.label} onChange={(e) => onChange(items.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} />
             {delBtn(() => onChange(items.filter((_, j) => j !== i)))}

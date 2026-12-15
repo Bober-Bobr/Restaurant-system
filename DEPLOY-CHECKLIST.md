@@ -4748,3 +4748,35 @@ unchanged; photos use its existing `?w=` thumbnails).
 - Check after deploy: open a plaque, a flyer and an invitation from a phone on mobile data;
   open `v-invite.uz/main`, `/login`, the dashboard and the editor (they must look
   as before); open a plaque address with a typo (the "not available" card).
+
+## 106. Plaque editor: colours that stick, and a closing section that can be read and edited
+
+No migration, no new settings. Web only.
+
+- **The closing section** ("Website developed by", the V-connect logo, the studio
+  contacts) is no longer drawn in the page's text colour. It checks that colour
+  against the background it actually sits on and switches to dark or light
+  lettering when it would not read. Over a background photo it sits on a solid
+  band of the page colour. On flyers too.
+- **It can be edited.** In the plaque (and flyer) editor, click the section at
+  the bottom of the page: phone, Telegram, Instagram, text colour, chip colour,
+  a new "Section background", and fonts. Before, its block was invisible in the
+  editor whenever its contacts were empty (every built-in plaque ships that way)
+  and could not be opened at all.
+- **Published plaques now show the studio contacts** when the plaque has none of
+  its own, exactly as the editor's preview already showed and as flyers do. A
+  plaque that was published from a built-in design will gain a "Связаться с
+  нами" card with the studio-wide details (Manager portal → V-connect contacts).
+- The studio card's own colours now reach the published plaque (they were shown
+  in the editor only).
+- Colour fields: the swatch shows the colour the page is really using, not
+  black; a half-typed hex is no longer saved; every colour has "Reset to
+  automatic". The theme panel warns when the page text colour is hard to read on
+  the background. The trail colour shows the accent it falls back to.
+- Fixed unreadable text: a dark accent on the black button / save-contact / menu
+  pill now gets light lettering; the promo card's caption is dark on its white
+  card; the image block's countdown caption follows the block's text colour.
+- Check after deploy: open a plaque made from "Кафе · Тёмный" and one from
+  "Бизнес · Беж" in the editor, click the closing section, change its colours,
+  open the published page; set a light page with white text and check the
+  credit is still readable.

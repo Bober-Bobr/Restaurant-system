@@ -10,7 +10,7 @@ import { getEventSubdomainSlug } from '../utils/subdomain';
 import { useScrollReveal } from '../utils/useScrollReveal';
 import { FingerTrail, type TrailTemplate } from '../components/FingerTrail';
 import { MusicPlayer } from '../components/MusicPlayer';
-import { BlockList, VConnectFooter, VConnectContact, readableText, type RenderCtx } from '../blocks/BlockRenderer';
+import { BlockList, VConnectCredit, VConnectFooter, findVcBlock, readableText, type RenderCtx } from '../blocks/BlockRenderer';
 import { useFlyerContact } from '../hooks/useFlyerContact';
 import { ParticleField } from '../blocks/ParticleField';
 
@@ -125,17 +125,18 @@ export const PublicInvitationPage = ({ slug: slugProp }: { slug: string }) => {
         {musicSrc && <MusicPlayer src={musicSrc} accent={accent} />}
         <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
           <BlockList blocks={invitation.blocks} ctx={ctx} />
-          <VConnectFooter label={PUBLIC_RU.website_developed_by} color={ctx.text} />
-          {/* Shown on every flyer, directly under the credit. Values come from
-              the platform-wide v-connect details unless this flyer carries its
-              own vccontact block. */}
-          <VConnectContact
-            phone={flyerContact.phone} telegram={flyerContact.telegram} instagram={flyerContact.instagram}
-            title={PUBLIC_RU.vc_contact_title}
-            callLabel={PUBLIC_RU.vc_call}
-            telegramLabel={PUBLIC_RU.vc_telegram}
-            instagramLabel={PUBLIC_RU.vc_instagram}
-            color={ctx.text}
+          {/* The credit, then the contact card — shown on every flyer. The
+              contacts come from the platform-wide v-connect details unless this
+              flyer carries its own vccontact block, which also sets the
+              section's colours. */}
+          <VConnectCredit
+            label={PUBLIC_RU.website_developed_by}
+            contact={flyerContact}
+            block={findVcBlock(invitation.blocks)}
+            pageText={ctx.text}
+            pageBg={bgColor}
+            hasBgImage={!!bgImage}
+            strings={{ title: PUBLIC_RU.vc_contact_title, call: PUBLIC_RU.vc_call, telegram: PUBLIC_RU.vc_telegram, instagram: PUBLIC_RU.vc_instagram }}
           />
         </div>
       </main>

@@ -7,6 +7,7 @@ import { AnimatedSection } from './AnimatedSection';
 import { getPhotoUrl, thumbProps, thumbUrl } from '../utils/photoUrl';
 import { isLiteDevice, prefersReducedMotion } from '../utils/deviceTier';
 import { PUBLIC_RU } from './publicStrings';
+import { isHexColor, legibleOn } from './contrast';
 // The credit mark is drawn 60px tall; this is it at 2x, as WebP (~4 kB). The
 // 512px PNG the admin layouts use was 59 kB on every published page.
 import networkingLogoSrc from '../assets/networking-logo-120.webp';
@@ -180,8 +181,11 @@ function pillSurface(
   // behaviour (the fixed base, lightened if a dark ink would vanish on it).
   const bg = element ?? (ink ? (readableText(ink) === TEXT ? base : '#f4f2ee') : base);
   // The label: the block's own text colour when set, otherwise something
-  // legible on whatever surface we ended up with.
-  const fg = ink ?? (element ? readableText(element) : defaultFg);
+  // legible on whatever surface we ended up with. The default label is often
+  // the page ACCENT on a fixed black pill, and a dark accent (a brown, a navy)
+  // wrote an unreadable label there; it is kept wherever it reads (3:1), which
+  // is every accent this product ships with.
+  const fg = ink ?? (element ? readableText(element) : legibleOn(bg, defaultFg));
   return { bg, fg };
 }
 
@@ -291,7 +295,7 @@ function BlockBody({ block, ctx }: { block: Block; ctx: RenderCtx }) {
           <div style={{ position: 'relative', padding: rounded ? '12px 16px' : 0, width: mw, margin: '0 auto' }}>
             <img {...shot(str(p, 'url'), true)} alt="" style={{ width: '100%', display: 'block', borderRadius: rounded ? 16 : 0 }} />
             <div style={{ position: 'absolute', left: rounded ? 16 : 0, right: rounded ? 16 : 0, bottom: rounded ? 12 : 0, paddingTop: 40, borderRadius: rounded ? '0 0 16px 16px' : 0, background: 'linear-gradient(to top, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.28) 55%, rgba(0,0,0,0) 100%)' }}>
-              <CountdownView targetAt={timerAt} label={str(p, 'timerLabel')} accent={accent} light />
+              <CountdownView targetAt={timerAt} label={str(p, 'timerLabel')} accent={accent} light lightInk={ink} />
             </div>
           </div>
         );
@@ -510,8 +514,10 @@ function CdColon({ accent }: { accent: string }) {
 }
 
 // `light` = rendered over a photo (e.g. the image block's bottom timer): text is
-// forced white and padding tightened; otherwise it inherits the page text color.
-function CountdownView({ targetAt, label, accent, light }: { targetAt: string | null; label: string; accent: string; light?: boolean }) {
+// white over the photo's dark scrim, unless the block names its own text colour
+// (`lightInk`) — that field is offered on the image block and used to do
+// nothing; otherwise it inherits the page text color.
+function CountdownView({ targetAt, label, accent, light, lightInk }: { targetAt: string | null; label: string; accent: string; light?: boolean; lightInk?: string | null }) {
   const fs = useFs();
   const fsH = useFsH();
   const cd = useCountdown(targetAt);
@@ -521,7 +527,7 @@ function CountdownView({ targetAt, label, accent, light }: { targetAt: string | 
     { v: cd?.minutes ?? 0, l: 'Минуты' },
     { v: cd?.seconds ?? 0, l: 'Секунды' },
   ];
-  const labelColor = light ? '#fff' : 'inherit';
+  const labelColor = light ? (lightInk || '#fff') : 'inherit';
   return (
     <section style={{ padding: light ? '8px 12px 12px' : '28px 12px', textAlign: 'center' }}>
       <style>{CD_KEYFRAMES}</style>
@@ -726,7 +732,10 @@ function PromoCard({ p, accent }: { p: BlockProps; accent: string }) {
           {src ? <img {...shot(str(p, 'imageUrl'))} alt="" style={{ width: '100%', display: 'block' }} /> : <div style={{ aspectRatio: '4/3', background: `linear-gradient(135deg, ${hexToRgba(accent, 0.25)} 0%, ${accent} 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 24, fontWeight: 800 }}>{str(p, 'title', 'Promo')}</div>}
           {str(p, 'code') && <div style={{ position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)', background: accent, color: '#0f0f0f', padding: '6px 18px', borderRadius: 999, fontWeight: 800, fontSize: 14 }}>{str(p, 'code')}</div>}
         </div>
-        {str(p, 'subtitle') && <p style={{ margin: 0, padding: '12px 16px', fontSize: fs(12), textAlign: 'center', fontWeight: 600, color: str(p, 'textColor') || 'inherit', fontFamily: 'var(--blk-font-b, system-ui, sans-serif)' }}>{str(p, 'subtitle')}</p>}
+        {/* The card is always the near-white #fdfcf8, so its caption is dark by
+            default. It inherited the page's text colour, which on any dark
+            theme is a light one: cream on white, unreadable. */}
+        {str(p, 'subtitle') && <p style={{ margin: 0, padding: '12px 16px', fontSize: fs(12), textAlign: 'center', fontWeight: 600, color: str(p, 'textColor') || TEXT, fontFamily: 'var(--blk-font-b, system-ui, sans-serif)' }}>{str(p, 'subtitle')}</p>}
       </div>
     </section>
   );
@@ -1015,19 +1024,96 @@ export function BlockList({ blocks, ctx }: { blocks: Block[]; ctx: RenderCtx }) 
   );
 }
 
+/** The page's closing-section block — the first `vccontact` that is not hidden. */
+export function findVcBlock(blocks: Block[]): Block | null {
+  return blocks.find((x) => x.type === 'vccontact' && !x.hidden) ?? null;
+}
+
 // The V-connect contact info a flyer carries (in its single `vccontact` block),
 // used to render the contact card beneath the attribution footer.
 export function findVcContact(blocks: Block[]): { phone: string; telegram: string; instagram: string } | null {
-  const b = blocks.find((x) => x.type === 'vccontact' && !x.hidden);
+  const b = findVcBlock(blocks);
   if (!b) return null;
   return { phone: str(b.props, 'phone'), telegram: str(b.props, 'telegram'), instagram: str(b.props, 'instagram') };
+}
+
+// ── The closing section: credit + studio contacts ───────────────────────────
+// Every flyer and plaque ends with "Website developed by", the V-connect mark
+// and the card for reaching the studio. It used to be drawn in the PAGE's text
+// colour, which the maker picks for the blocks — and the blocks often sit on a
+// photo, so the colour chosen for them (white over a hero, say) was then written
+// across a pale page background and the credit vanished. Nothing measured it
+// against the ground it actually lands on.
+//
+// `creditColors` is that measurement, and the `vccontact` block is where the
+// maker overrides it: its text colour, chip colour and `bandColor` (the
+// section's own background). The rule:
+//
+//  · the section's ground is the maker's `bandColor`; otherwise, over a page
+//    background PHOTO, a solid band of the page colour (nothing can be
+//    promised on top of an arbitrary photograph); otherwise the page colour.
+//  · an explicit text colour is honoured exactly — two colours the maker chose
+//    are a decision, not an accident (the pillSurface rule);
+//  · otherwise the page's text colour if it reads on that ground, else dark or
+//    light ink, whichever does.
+export type CreditLook = { band: string | null; ink: string; chip: string };
+
+export function creditColors({ pageText, pageBg, hasBgImage, props }: {
+  pageText: string | null | undefined;
+  pageBg: string | null | undefined;
+  hasBgImage: boolean;
+  props?: BlockProps | null;
+}): CreditLook {
+  const own = (k: string) => {
+    const v = props ? str(props, k).trim() : '';
+    return isHexColor(v) ? v : null;
+  };
+  const band = own('bandColor') ?? (hasBgImage && isHexColor(pageBg) ? pageBg! : null);
+  const ground = band ?? pageBg ?? '#ffffff';
+  const ink = own('textColor') ?? legibleOn(ground, pageText);
+  return { band, ink, chip: own('elementColor') ?? ink };
+}
+
+/**
+ * The whole closing section, in the order every page shows it. `block` is the
+ * page's `vccontact` block when it has one (its look); `contact` is what the
+ * card lists, which may come from the studio-wide details instead.
+ */
+export function VConnectCredit({ label, contact, block, pageText, pageBg, hasBgImage, strings }: {
+  label: string;
+  contact: { phone: string; telegram: string; instagram: string } | null;
+  block?: Block | null;
+  pageText: string | null | undefined;
+  pageBg: string | null | undefined;
+  hasBgImage: boolean;
+  strings: { title: string; call: string; telegram: string; instagram: string };
+}) {
+  const look = creditColors({ pageText, pageBg, hasBgImage, props: block?.props });
+  const vars: Record<string, string> = {};
+  const hFont = fontStack(block?.props.headingFont);
+  const bFont = fontStack(block?.props.bodyFont);
+  if (hFont) vars['--blk-font-h'] = hFont;
+  if (bFont) vars['--blk-font-b'] = bFont;
+  return (
+    <div data-vc-credit style={{ ...vars, background: look.band ?? undefined, marginTop: look.band ? 10 : 0 }}>
+      <VConnectFooter label={label} color={look.ink} />
+      {contact && (
+        <VConnectContact
+          phone={contact.phone} telegram={contact.telegram} instagram={contact.instagram}
+          title={strings.title} callLabel={strings.call} telegramLabel={strings.telegram} instagramLabel={strings.instagram}
+          color={look.ink}
+          element={look.chip}
+        />
+      )}
+    </div>
+  );
 }
 
 // Mandatory attribution shown at the bottom of every flyer: "Website developed
 // by" → the V-connect logo → "V-connect" in bold. Not a block — always
 // rendered, not removable. `label` is the leading "Website developed by" line.
-// `color` is the page's resolved text color, so the attribution follows the
-// theme instead of staying black on a dark flyer. Callers pass ctx.text.
+// `color` is the ink to draw it in; pages go through VConnectCredit, which
+// works out one that can be read on the section's ground.
 export function VConnectFooter({ label, color }: { label: string; color?: string | null }) {
   const ink = (color || '').trim() || '#000';
   return (
@@ -1079,7 +1165,7 @@ export function VConnectContact({ phone, telegram, instagram, title, callLabel, 
   };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '4px 20px 34px' }}>
-      <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: ink, opacity: 0.7, fontFamily: 'var(--blk-font-b, system-ui, sans-serif)' }}>{title}</span>
+      <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: ink, opacity: 0.7, fontFamily: 'var(--blk-font-h, var(--blk-font-b, system-ui, sans-serif))' }}>{title}</span>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
         {tel && <a href={`tel:${tel.replace(/\s+/g, '')}`} style={{ ...chip, background: surface, color: onSurface }}>{callLabel} {tel}</a>}
         {tg && <a href={tgHref} target="_blank" rel="noopener noreferrer" style={{ ...chip, background: 'transparent', color: ink }}>{telegramLabel}</a>}

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { Block, BlockType } from './types';
-import { BLOCK_DEFS, PALETTE_ORDER, createBlock } from './types';
-import { BlockView, VConnectFooter, VConnectContact, readableText, type RenderCtx } from './BlockRenderer';
+import { BLOCK_DEFS, PALETTE_ORDER, createBlock, str } from './types';
+import { BlockView, VConnectCredit, creditColors, findVcBlock, readableText, type RenderCtx } from './BlockRenderer';
 import { useFlyerContact } from '../hooks/useFlyerContact';
 import { ParticleField, type ParticleKind } from './ParticleField';
-import { BlockSettings } from './BlockSettings';
+import { BlockSettings, type AutoColors } from './BlockSettings';
+import { ColorField } from './ColorField';
+import { contrastRatio } from './contrast';
 import type { DesignTheme } from '../services/designTemplate.service';
 import type { TranslationKey } from '../utils/translate';
 import { PhotoUploadField } from '../components/PhotoUploadField';
@@ -26,6 +28,12 @@ export type BlockEditorProps = {
   eventDate?: string | null;
   // Restaurant logo shown by image blocks with "useLogo" enabled.
   logoUrl?: string | null;
+};
+
+// The fixed surface each pill block paints while its element colour is empty —
+// what the element-colour swatch shows. Everything else draws from the accent.
+const PILL_BASE: Partial<Record<BlockType, string>> = {
+  button: '#000000', map: '#000000', rsvp: '#000000', socials: '#111111', savecontact: '#0d0d0d', contacts: '#0d0d0d',
 };
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -56,7 +64,38 @@ export function BlockEditor({ kind, blocks, theme, onBlocksChange, onThemeChange
     ? `${bgColor} url(${bgImage}) top center / contain repeat`
     : `radial-gradient(circle at 20% 0%, ${hexToRgba(accent, 0.16)} 0%, transparent 42%), radial-gradient(circle at 80% 100%, ${hexToRgba(accent, 0.12)} 0%, transparent 50%), ${bgColor}`;
 
-  const ctx: RenderCtx = { accent, replayAnim: true, text: theme.textColor || (bgImage ? '#f5f5f5' : readableText(bgColor)), textScale: theme.textScale ?? 1, eventDate, logoUrl };
+  const autoText = bgImage ? '#f5f5f5' : readableText(bgColor);
+  const ctx: RenderCtx = { accent, replayAnim: true, text: theme.textColor || autoText, textScale: theme.textScale ?? 1, eventDate, logoUrl };
+
+  // ── The closing section ────────────────────────────────────────────────────
+  // Flyers and plaques end with the credit and the studio contacts, drawn by
+  // VConnectCredit exactly as the published page draws it. Its settings live on
+  // the page's `vccontact` block, which is therefore NOT drawn in the block flow
+  // here: it used to be, as an ordinary block — and with its contacts empty
+  // (every built-in plaque ships it that way) it rendered nothing, a block 0px
+  // tall that no click could reach, so its contacts and colours could not be
+  // opened at all once its panel had been closed.
+  const hasCredit = kind === 'flyer' || kind === 'plaque';
+  const creditBlock = blocks.find((b) => b.type === 'vccontact') ?? null;
+  const selectCredit = () => {
+    if (creditBlock) { setSelectedId(creditBlock.id); return; }
+    const b = createBlock('vccontact');
+    onBlocksChange([...blocks, b]);
+    setSelectedId(b.id);
+  };
+  // The blocks drawn in the flow, each with its index in the full list.
+  const flow = blocks.map((b, i) => ({ b, i })).filter(({ b }) => !(hasCredit && b.type === 'vccontact'));
+
+  // What each colour field shows when it is empty: the colour the page is
+  // actually drawing, not black.
+  const autoColorsFor = (b: Block): AutoColors => {
+    if (b.type === 'vccontact') {
+      const look = (props: Block['props']) => creditColors({ pageText: ctx.text, pageBg: bgColor, hasBgImage: !!bgImage, props });
+      const base = look({ ...b.props, textColor: '', elementColor: '' });
+      return { textColor: base.ink, elementColor: look({ ...b.props, elementColor: '' }).chip, bandColor: base.band ?? bgColor };
+    }
+    return { textColor: ctx.text, elementColor: PILL_BASE[b.type] ?? (b.type === 'link' ? str(b.props, 'color') || accent : accent) };
+  };
 
   const setBlock = (b: Block) => onBlocksChange(blocks.map((x) => (x.id === b.id ? b : x)));
   const addBlock = (type: BlockType) => {
@@ -95,18 +134,21 @@ export function BlockEditor({ kind, blocks, theme, onBlocksChange, onThemeChange
           {blocks.length === 0 && (
             <p style={{ padding: '80px 24px', textAlign: 'center', color: '#475569', fontSize: 14, fontFamily: 'system-ui, sans-serif' }}>{t('empty_design')}</p>
           )}
-          {blocks.map((b, i) => (
+          {flow.map(({ b, i }, k) => (
             preview ? (
               (b.hidden || b.type === 'vccontact') ? null : <BlockView key={b.id} block={b} ctx={ctx} />
             ) : (
               <EditableBlock
                 key={b.id}
-                block={b} index={i} count={blocks.length}
+                block={b} index={k} count={flow.length}
                 selected={selectedId === b.id}
                 t={t}
                 onSelect={() => setSelectedId(b.id)}
-                onUp={() => move(i, i - 1)}
-                onDown={() => move(i, i + 1)}
+                // Step over the closing-section block, which sits in the list
+                // but not in the flow — otherwise a press would swap with it and
+                // look like it did nothing.
+                onUp={() => { if (k > 0) move(i, flow[k - 1].i); }}
+                onDown={() => { if (k < flow.length - 1) move(i, flow[k + 1].i); }}
                 onDuplicate={() => duplicateBlock(b.id)}
                 onDelete={() => removeBlock(b.id)}
                 onToggleHidden={() => toggleHidden(b.id)}
@@ -117,17 +159,44 @@ export function BlockEditor({ kind, blocks, theme, onBlocksChange, onThemeChange
               </EditableBlock>
             )
           ))}
-          {/* Every flyer ends with the mandatory V-connect attribution, then the
-              contact card (in preview; in edit mode it shows as its own block). */}
-          {(kind === 'flyer' || kind === 'plaque') && <VConnectFooter label={t('website_developed_by')} color={ctx.text} />}
-          {(kind === 'flyer' || kind === 'plaque') && preview && (
-            <VConnectContact
-              phone={flyerContact.phone} telegram={flyerContact.telegram} instagram={flyerContact.instagram}
-              title={t('vc_contact_title')} callLabel={t('vc_call')} telegramLabel={t('vc_telegram')}
-              instagramLabel={t('vc_instagram')}
-              color={ctx.text}
-            />
-          )}
+          {/* Every flyer and plaque ends with the closing section — the same
+              component the published page draws. In edit mode it is one area
+              you click to open its settings. */}
+          {hasCredit && (() => {
+            const credit = (
+              <VConnectCredit
+                label={t('website_developed_by')}
+                contact={flyerContact}
+                block={findVcBlock(blocks)}
+                pageText={ctx.text}
+                pageBg={bgColor}
+                hasBgImage={!!bgImage}
+                strings={{ title: t('vc_contact_title'), call: t('vc_call'), telegram: t('vc_telegram'), instagram: t('vc_instagram') }}
+              />
+            );
+            if (preview) return credit;
+            const selected = !!creditBlock && selectedId === creditBlock.id;
+            return (
+              <div
+                role="button"
+                tabIndex={0}
+                title={t('vc_credit_edit')}
+                onClick={selectCredit}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCredit(); } }}
+                className="vc-credit-edit"
+                style={{ position: 'relative', cursor: 'pointer', outline: selected ? '2px solid var(--adm-accent)' : '2px dashed rgba(var(--adm-accent-rgb),0.45)', outlineOffset: -2 }}
+              >
+                {/* A strip of its own, not a badge over the section: centred, the
+                    credit's first line runs right under any corner badge. */}
+                <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 8px 0', pointerEvents: 'none' }}>
+                  <span style={{ padding: '4px 10px', borderRadius: 999, background: 'rgba(var(--adm-bg-rgb),0.9)', border: '1px solid rgba(255,255,255,0.14)', color: 'rgba(226,232,240,0.9)', fontSize: 11, fontWeight: 600, fontFamily: 'system-ui, sans-serif' }}>
+                    ✎ {t('vc_credit_edit')}{creditBlock?.hidden ? ` · ${t('hidden_badge')}` : ''}
+                  </span>
+                </div>
+                <div style={{ pointerEvents: 'none' }}>{credit}</div>
+              </div>
+            );
+          })()}
         </div>
       </div>
 
@@ -144,7 +213,10 @@ export function BlockEditor({ kind, blocks, theme, onBlocksChange, onThemeChange
       {paletteOpen && (
         <Modal onClose={() => setPaletteOpen(false)} title={t('choose_block')}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 10 }}>
-            {PALETTE_ORDER.filter((type) => kind === 'flyer' || kind === 'plaque' || type !== 'vccontact').map((type) => (
+            {/* One closing section per page: once the page has its block, it is
+                reached by clicking the section itself, and a second one would be
+                unreachable. */}
+            {PALETTE_ORDER.filter((type) => type !== 'vccontact' || (hasCredit && !creditBlock)).map((type) => (
               <button key={type} type="button" onClick={() => addBlock(type)}
                 style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '16px 8px', borderRadius: 12, background: 'rgba(var(--adm-bg-rgb),0.6)', border: '1px solid rgba(255,255,255,0.1)', color: '#e2e8f0', cursor: 'pointer' }}>
                 <span style={{ fontSize: 24 }}>{BLOCK_DEFS[type].icon}</span>
@@ -158,7 +230,7 @@ export function BlockEditor({ kind, blocks, theme, onBlocksChange, onThemeChange
       {/* Block settings slide-over */}
       {selected && !preview && (
         <SlideOver onClose={() => setSelectedId(null)} title={`${t('block_settings')}: ${t(BLOCK_DEFS[selected.type].labelKey)}`}>
-          <BlockSettings block={selected} onChange={setBlock} t={t} restaurantId={restaurantId} />
+          <BlockSettings block={selected} onChange={setBlock} t={t} restaurantId={restaurantId} auto={autoColorsFor(selected)} />
           <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
             <button type="button" className="adm-btn-ghost" style={{ flex: 1, fontSize: 13 }} onClick={() => duplicateBlock(selected.id)}>{t('duplicate_block')}</button>
             <button type="button" className="adm-btn-danger" style={{ flex: 1, fontSize: 13 }} onClick={() => removeBlock(selected.id)}>{t('delete_block')}</button>
@@ -169,7 +241,7 @@ export function BlockEditor({ kind, blocks, theme, onBlocksChange, onThemeChange
       {/* Theme slide-over */}
       {themeOpen && (
         <SlideOver onClose={() => setThemeOpen(false)} title={t('theme_settings')}>
-          <ThemePanel theme={theme} onChange={onThemeChange} t={t} restaurantId={restaurantId} showTrail={showTrail} />
+          <ThemePanel theme={theme} onChange={onThemeChange} t={t} restaurantId={restaurantId} showTrail={showTrail} autoText={autoText} />
         </SlideOver>
       )}
     </div>
@@ -255,25 +327,39 @@ const TRAILS: { key: string; labelKey: TranslationKey }[] = [
   { key: 'candy', labelKey: 'trail_candy' }, { key: 'custom', labelKey: 'trail_custom' },
 ];
 
-function ThemePanel({ theme, onChange, t, restaurantId, showTrail }: { theme: DesignTheme; onChange: (t: DesignTheme) => void; t: T; restaurantId: string; showTrail?: boolean }) {
+function ThemePanel({ theme, onChange, t, restaurantId, showTrail, autoText }: { theme: DesignTheme; onChange: (t: DesignTheme) => void; t: T; restaurantId: string; showTrail?: boolean; autoText: string }) {
   const set = (k: keyof DesignTheme, v: string | null) => onChange({ ...theme, [k]: v });
   const scale = theme.textScale ?? 1;
-  const colorRow = (k: keyof DesignTheme, fallback: string) => (
-    <div style={{ display: 'flex', gap: 8 }}>
-      <input type="color" value={(theme[k] as string) || fallback} onChange={(e) => set(k, e.target.value)} style={{ width: 42, height: 36, borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)', background: 'transparent', cursor: 'pointer' }} />
-      <input style={panelInput} value={(theme[k] as string) || fallback} onChange={(e) => set(k, e.target.value)} />
-    </div>
+  // `auto` is what the page draws while the field is empty, so the swatch shows
+  // the truth. The accent and the background always have a value — emptying
+  // them would hand the editor and the published page two different defaults.
+  const colorRow = (k: keyof DesignTheme, auto: string, reset?: string) => (
+    <ColorField
+      value={(theme[k] as string | null | undefined) ?? ''}
+      auto={auto}
+      onChange={(v) => { if (v || reset) set(k, v || null); }}
+      resetLabel={reset}
+      inputStyle={panelInput}
+    />
   );
+  // <div>s rather than <label>s around the colour rows: a label holding two
+  // inputs sends every click on its caption to the first of them.
+  const row: React.CSSProperties = { display: 'grid', gap: 5 };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <label style={{ display: 'grid', gap: 5 }}><span style={panelLabel}>{t('accent_color')}</span>{colorRow('accentColor', '#d8b45f')}</label>
-      <label style={{ display: 'grid', gap: 5 }}><span style={panelLabel}>{t('background_color')}</span>{colorRow('backgroundColor', '#fafaf7')}</label>
+      <div style={row}><span style={panelLabel}>{t('accent_color')}</span>{colorRow('accentColor', '#d8b45f')}</div>
+      <div style={row}><span style={panelLabel}>{t('background_color')}</span>{colorRow('backgroundColor', '#fafaf7')}</div>
       {/* Page-wide text color: recolors all blocks at once (per-block overrides win). */}
-      <label style={{ display: 'grid', gap: 5 }}>
+      <div style={row}>
         <span style={panelLabel}>{t('text_color')}</span>
-        {colorRow('textColor', '#1a1a1a')}
-        {theme.textColor && <button type="button" onClick={() => set('textColor', null)} style={{ justifySelf: 'start', marginTop: 2, background: 'none', border: 'none', color: 'rgba(226,232,240,0.55)', fontSize: 11, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>{t('reset_auto')}</button>}
-      </label>
+        {colorRow('textColor', autoText, t('reset_auto'))}
+        {/* A chosen page colour is honoured exactly, so say when it will not
+            read on the page's own ground. Not shown over a background photo,
+            which cannot be measured. */}
+        {theme.textColor && !theme.backgroundImageUrl && (contrastRatio(theme.textColor, theme.backgroundColor || '#fafaf7') ?? 21) < 3 && (
+          <span style={{ fontSize: 11.5, lineHeight: 1.45, color: '#f0b37e' }}>⚠ {t('text_low_contrast')}</span>
+        )}
+      </div>
       {/* Page-wide text size: scales all block text at once. */}
       <label style={{ display: 'grid', gap: 5 }}>
         <span style={panelLabel}>{t('text_size')}: {Math.round(scale * 100)}%</span>
@@ -304,11 +390,10 @@ function ThemePanel({ theme, onChange, t, restaurantId, showTrail }: { theme: De
       {/* Particle colour — syncs with the accent by default; override here. A
           custom image keeps its own colours, so hide it in that mode. */}
       {theme.particles && theme.particles !== 'none' && theme.particles !== 'custom' && (
-        <label style={{ display: 'grid', gap: 5 }}>
+        <div style={row}>
           <span style={panelLabel}>{t('particle_color')}</span>
-          {colorRow('particlesColor', theme.accentColor || '#d8b45f')}
-          {theme.particlesColor && <button type="button" onClick={() => set('particlesColor', null)} style={{ justifySelf: 'start', marginTop: 2, background: 'none', border: 'none', color: 'rgba(226,232,240,0.55)', fontSize: 11, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>{t('sync_with_accent')}</button>}
-        </label>
+          {colorRow('particlesColor', theme.accentColor || '#d8b45f', t('sync_with_accent'))}
+        </div>
       )}
       <PhotoUploadField label={t('background_photo')} value={theme.backgroundImageUrl} onChange={(url) => set('backgroundImageUrl', url)} restaurantId={restaurantId} hint={t('drop_or_paste')} />
       {showTrail && (
@@ -327,7 +412,8 @@ function ThemePanel({ theme, onChange, t, restaurantId, showTrail }: { theme: De
           {theme.trailTemplate === 'custom' && (
             <PhotoUploadField label={t('trail_image')} value={theme.trailImageUrl} onChange={(url) => set('trailImageUrl', url)} restaurantId={restaurantId} hint={t('drop_or_paste')} />
           )}
-          <label style={{ display: 'grid', gap: 5 }}><span style={panelLabel}>{t('trail_color')}</span>{colorRow('trailColor', '#c2185b')}</label>
+          {/* Empty means the accent — which is what the published page draws. */}
+          <div style={row}><span style={panelLabel}>{t('trail_color')}</span>{colorRow('trailColor', theme.accentColor || '#d8b45f', t('reset_auto'))}</div>
         </>
       )}
       <label style={{ display: 'grid', gap: 5 }}>

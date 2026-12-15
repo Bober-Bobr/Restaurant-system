@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { publicNfcPlaqueService } from '../services/publicNfcPlaque.service';
-import { BlockList, VConnectFooter, VConnectContact, findVcContact, readableText, type RenderCtx } from '../blocks/BlockRenderer';
+import { BlockList, VConnectCredit, findVcBlock, readableText, type RenderCtx } from '../blocks/BlockRenderer';
 import { ParticleField } from '../blocks/ParticleField';
 import { loadPageFonts } from '../blocks/fonts';
 import { PUBLIC_RU } from '../blocks/publicStrings';
@@ -8,6 +8,7 @@ import { FingerTrail, type TrailTemplate } from '../components/FingerTrail';
 import { MusicPlayer } from '../components/MusicPlayer';
 import { getPhotoUrl, thumbUrl } from '../utils/photoUrl';
 import { usePublishedData } from '../utils/usePublishedData';
+import { useFlyerContact } from '../hooks/useFlyerContact';
 import type { ParticleKind } from '../blocks/ParticleField';
 import type { NfcPlaque } from '../services/nfcPlaque.service';
 
@@ -41,6 +42,12 @@ export function pageWidth(): number {
 export const PublicPlaquePage = ({ slug }: { slug: string }) => {
   const { data: plaque, isLoading, isError } = usePublishedData<NfcPlaque>('plaque', slug, () => publicNfcPlaqueService.bySlug(slug));
   useEffect(() => { if (plaque) loadPageFonts(plaque.blocks ?? []); }, [plaque]);
+  // The studio contacts under the credit: this plaque's own `vccontact` details,
+  // else the studio-wide ones — the rule flyers and the editor's preview already
+  // follow. The plaque had no fallback, so every plaque made from a built-in
+  // design (which ships the block empty) showed the maker a contact card in the
+  // preview that its guests never saw. Above the early returns: it is a hook.
+  const contact = useFlyerContact(plaque?.blocks);
 
   // The two states before a plaque exists are drawn in v-connect's own black and
   // beige, inline: the page does not load vconnect.css (the builder's sheet).
@@ -83,7 +90,6 @@ export const PublicPlaquePage = ({ slug }: { slug: string }) => {
   };
 
   const blocks = plaque.blocks ?? [];
-  const vc = findVcContact(blocks);
 
   return (
     <main
@@ -108,19 +114,15 @@ export const PublicPlaquePage = ({ slug }: { slug: string }) => {
 
       <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
         <BlockList blocks={blocks} ctx={ctx} />
-        <VConnectFooter label={PUBLIC_RU.website_developed_by} color={ctx.text} />
-        {vc && (
-          <VConnectContact
-            phone={vc.phone}
-            telegram={vc.telegram}
-            instagram={vc.instagram}
-            title={PUBLIC_RU.vc_contact_title}
-            callLabel={PUBLIC_RU.vc_call}
-            telegramLabel={PUBLIC_RU.vc_telegram}
-            instagramLabel={PUBLIC_RU.vc_instagram}
-            color={ctx.text}
-          />
-        )}
+        <VConnectCredit
+          label={PUBLIC_RU.website_developed_by}
+          contact={contact}
+          block={findVcBlock(blocks)}
+          pageText={ctx.text}
+          pageBg={bgColor}
+          hasBgImage={!!bgImage}
+          strings={{ title: PUBLIC_RU.vc_contact_title, call: PUBLIC_RU.vc_call, telegram: PUBLIC_RU.vc_telegram, instagram: PUBLIC_RU.vc_instagram }}
+        />
       </div>
     </main>
   );
