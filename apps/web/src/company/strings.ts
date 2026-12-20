@@ -152,6 +152,12 @@ export function monthName(month: string, locale: Locale): string {
   return `${MONTHS[locale][no - 1]} ${year}`;
 }
 
-/** "Oct", "04.10" — the short forms the list and the charts use. */
+/** "Oct": the short form the charts use. */
 export const monthShort = (month: string, locale: Locale) => MONTHS[locale][Number(month.slice(5, 7)) - 1].slice(0, 3);
-export const dayShort = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`;
+
+/** "20 Dec", with the year only when it is another one. */
+export function dayShort(day: string, locale: Locale, thisYear: string): string {
+  // Russian says "3 мая", the one month whose short form changes after a number.
+  const month = locale === 'ru' && day.slice(5, 7) === '05' ? 'мая' : monthShort(day, locale);
+  return `${Number(day.slice(8, 10))} ${locale === 'en' ? month : month.toLowerCase()}${day.slice(0, 4) === thisYear ? '' : ` ${day.slice(0, 4)}`}`;
+}

@@ -81,7 +81,10 @@ export default function NotesPage() {
         <Totals t={t} locale={locale} thisMonth={today.slice(0, 7)} categoryName={(one) => nameOf(categories.data, one) ?? t('no_category')} />
 
         <div className="co-search">
-          <input type="search" className="adm-input" placeholder={t('search')} aria-label={t('search')} value={text} onChange={(e) => setText(e.target.value)} />
+          <label className="co-find">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+            <input type="search" className="adm-input" placeholder={t('search')} aria-label={t('search')} value={text} onChange={(e) => setText(e.target.value)} />
+          </label>
           <button type="button" className="co-chip" aria-expanded={showFilters} aria-pressed={!!(categoryId || restaurantId || deleted)}
             onClick={() => setShowFilters((on) => !on)}>{t('filters')}</button>
         </div>
@@ -110,7 +113,12 @@ export default function NotesPage() {
         {failed && <p className="co-error" role="alert">{t('action_failed')}</p>}
         {list.isError && <p className="co-error" role="alert">{t('load_failed')} <button type="button" className="co-link" onClick={() => void list.refetch()}>{t('retry')}</button></p>}
         {list.isPending && <p className="co-quiet">{t('loading')}</p>}
-        {list.data && notes.length === 0 && <p className="co-quiet">{t(deleted ? 'deleted_empty' : filtered ? 'none_match' : 'empty')}</p>}
+        {list.data && notes.length === 0 && (
+          <div className="co-quiet">
+            <span className="co-mark" aria-hidden="true"><KindIcon kind="NOTE" /></span>
+            <p>{t(deleted ? 'deleted_empty' : filtered ? 'none_match' : 'empty')}</p>
+          </div>
+        )}
 
         {groups.map((group) => (
           <section key={group.key}>
@@ -120,7 +128,7 @@ export default function NotesPage() {
                 <li key={note.id}>
                   {deleted ? (
                     <div className="co-row">
-                      <RowText note={note} t={t} place={nameOf(places, note.restaurantId)} category={nameOf(categories.data, note.categoryId)} />
+                      <RowText note={note} t={t} date={dayShort(note.entryDate, locale, today.slice(0, 4))} place={nameOf(places, note.restaurantId)} category={nameOf(categories.data, note.categoryId)} />
                       <div className="co-row-actions">
                         <button type="button" className="co-link" onClick={() => void attempt(() => companyNoteService.restore(note.id))}>{t('restore')}</button>
                         <button type="button" className="co-link is-danger"
@@ -129,7 +137,9 @@ export default function NotesPage() {
                     </div>
                   ) : (
                     <button type="button" className="co-row" aria-current={note.id === id ? 'true' : undefined} onClick={() => open(note.id)}>
-                      <RowText note={note} t={t} place={nameOf(places, note.restaurantId)} category={nameOf(categories.data, note.categoryId)} />
+                      <RowText note={note} t={t} place={nameOf(places, note.restaurantId)} category={nameOf(categories.data, note.categoryId)}
+                        // Under "Today" and "Yesterday" the date is already said.
+                        date={group.key === 'today' || group.key === 'yesterday' ? undefined : dayShort(note.entryDate, locale, today.slice(0, 4))} />
                     </button>
                   )}
                 </li>
@@ -153,13 +163,22 @@ export default function NotesPage() {
             onClose={close}
             onDeleted={(real) => { close(); if (real) { setUndo(id); void changed(); } }}
           />
-        ) : <p className="co-quiet">{t('pick_note')}</p>}
+        ) : (
+          <div className="co-quiet">
+            <span className="co-mark" aria-hidden="true"><KindIcon kind="NOTE" /></span>
+            <p>{t('pick_note')}</p>
+          </div>
+        )}
       </div>
 
       <div className={`co-add${id ? ' is-behind' : ''}`}>
         {adding && (
           <div className="co-add-menu">
-            {NEW.map((one) => <button key={one.kind} type="button" onClick={() => write(one.kind)}>{t(one.key)}</button>)}
+            {NEW.map((one) => (
+              <button key={one.kind} type="button" onClick={() => write(one.kind)}>
+                <span className={`co-mark is-${one.kind.toLowerCase()}`} aria-hidden="true"><KindIcon kind={one.kind} /></span>{t(one.key)}
+              </button>
+            ))}
           </div>
         )}
         <button type="button" className="co-fab" aria-expanded={adding} aria-label={t('add')} onClick={() => setAdding((on) => !on)}>
@@ -177,12 +196,24 @@ export default function NotesPage() {
   );
 }
 
-function RowText({ note, category, place, t }: { note: Note; category?: string; place?: string; t: T }) {
+/** In, out, or just a page: the direction says it, so colour is never alone. */
+function KindIcon({ kind }: { kind: NoteKind }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      {kind === 'INCOME' ? <><path d="M17 7 7 17" /><path d="M15 17H7V9" /></>
+        : kind === 'EXPENSE' ? <><path d="M7 17 17 7" /><path d="M9 7h8v8" /></>
+        : <><path d="M6 4h12v16H6z" /><path d="M9 9h6" /><path d="M9 13h4" /></>}
+    </svg>
+  );
+}
+
+function RowText({ note, category, place, date, t }: { note: Note; category?: string; place?: string; date?: string; t: T }) {
   const money: Money = { sum: note.amountSum, usdCents: note.amountUsdCents };
   const done = progress(note.checklist);
   const sign = note.kind === 'INCOME' ? '+' : '−';
   return (
     <>
+      <span className={`co-mark is-${note.kind.toLowerCase()}`} aria-hidden="true"><KindIcon kind={note.kind} /></span>
       <span className="co-line">
         <strong className="co-clip">{note.pinned && '📌 '}{headline(note) || t(note.kind === 'INCOME' ? 'income' : note.kind === 'EXPENSE' ? 'expense' : 'untitled')}</strong>
         {note.kind !== 'NOTE' && (
@@ -193,7 +224,7 @@ function RowText({ note, category, place, t }: { note: Note; category?: string; 
         )}
       </span>
       <span className="co-hint co-clip">
-        {[dayShort(note.entryDate), category, place, done && `☑ ${done}`, note.title.trim() && note.body.trim().split('\n')[0]].filter(Boolean).join(' · ')}
+        {[date, category, place, done && `☑ ${done}`, note.title.trim() && note.body.trim().split('\n')[0]].filter(Boolean).join(' · ')}
       </span>
     </>
   );
@@ -213,25 +244,33 @@ function Totals({ t, locale, thisMonth, categoryName }: {
     const [year, no] = month.split('-').map(Number);
     setMonth(dayKey(new Date(year, no - 1 + by, 1)).slice(0, 7));
   };
+  // Both in so'm, so the two can share a bar; the dollars never join them.
+  const turnover = income.sum + expense.sum;
   const figure = (key: StringKey, money: Money, tone: string) => (
-    <div>
+    <div className={`co-figure is-${key}`}>
       <span className="co-hint">{t(key)}</span>
       <strong className={tone}>{formatSom(money.sum)}</strong>
       {hasUsd(money) && <strong className={key === 'balance' ? (money.usdCents < 0 ? 'co-loss' : 'co-income') : tone}>{formatUsd(money.usdCents)}</strong>}
     </div>
   );
   return (
-    <section className="adm-card co-panel">
+    <section className="adm-card co-panel co-totals">
       <div className="co-month">
         <button type="button" className="co-icon" aria-label={t('month_before')} onClick={() => step(-1)}>‹</button>
         <strong aria-live="polite">{monthName(month, locale)}</strong>
         <button type="button" className="co-icon" aria-label={t('month_after')} onClick={() => step(1)}>›</button>
       </div>
       <div className="co-figures">
+        {figure('balance', balance, balance.sum < 0 ? 'co-loss' : 'co-plain-ink')}
         {figure('incomes', income, 'co-income')}
         {figure('expenses', expense, 'co-expense')}
-        {figure('balance', balance, balance.sum < 0 ? 'co-loss' : 'co-income')}
       </div>
+      {turnover > 0 && (
+        <div className="co-ratio" aria-hidden="true">
+          {income.sum > 0 && <i className="is-income" style={{ flexGrow: income.sum }} />}
+          {expense.sum > 0 && <i className="is-expense" style={{ flexGrow: expense.sum }} />}
+        </div>
+      )}
       <button type="button" className="co-link" aria-expanded={openDetails} onClick={() => setOpenDetails((on) => !on)}>
         {t('by_category')} {openDetails ? '▴' : '▾'}
       </button>

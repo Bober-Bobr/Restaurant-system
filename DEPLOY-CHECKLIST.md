@@ -4840,6 +4840,7 @@ What changed:
 
 Check after deploy, on a phone:
 
-- create a Company Owner, sign in: the overview opens with three systems;
+- create a Company Owner, sign in: the notes open, with the logo beside the login;
+  Overview shows the three systems;
 - write an expense and an income, reload, find them by search, delete one, Undo;
 - sign in as an Owner: Reports open as before, and no Company Owner role is offered.

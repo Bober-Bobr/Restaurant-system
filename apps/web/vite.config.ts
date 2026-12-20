@@ -25,8 +25,8 @@ function preloadRoot(): Plugin {
     invite: ['/src/appMain.tsx', '/src/vinvite/InviteRoot.tsx'],
     menu: ['/src/appMain.tsx', '/src/app/App.tsx'],
     // The Company Owner's app, with the page its address names.
-    company: ['/src/appMain.tsx', '/src/company/CompanyRoot.tsx', '/src/company/OverviewPage.tsx'],
-    companyNotes: ['/src/appMain.tsx', '/src/company/CompanyRoot.tsx', '/src/company/NotesPage.tsx'],
+    companyOverview: ['/src/appMain.tsx', '/src/company/CompanyRoot.tsx', '/src/company/OverviewPage.tsx'],
+    company: ['/src/appMain.tsx', '/src/company/CompanyRoot.tsx', '/src/company/NotesPage.tsx'],
     // Published pages: each module mounts itself with React alone.
     plaque: ['/src/vconnect/PlaqueRoot.tsx'],
     flyer: ['/src/pages/FlyerRoot.tsx'],
@@ -84,7 +84,7 @@ function preloadRoot(): Plugin {
           + `add(P?(P.kind==='plaque'?${JSON.stringify(filesOf(ROOTS.plaque))}`
           + `:P.kind==='flyer'?${JSON.stringify(filesOf(ROOTS.flyer))}:${JSON.stringify(filesOf(ROOTS.published))})`
           + `:/(^|\\.)v-invite\\./.test(location.hostname)?${JSON.stringify(filesOf(ROOTS.invite))}`
-          + `:/^company\\./.test(location.hostname)?(/^\\/notes/.test(location.pathname)?${JSON.stringify(filesOf(ROOTS.companyNotes))}:${JSON.stringify(filesOf(ROOTS.company))})`
+          + `:/^company\\./.test(location.hostname)?(/^\\/overview/.test(location.pathname)?${JSON.stringify(filesOf(ROOTS.companyOverview))}:${JSON.stringify(filesOf(ROOTS.company))})`
           + `:${JSON.stringify(filesOf(ROOTS.menu))});`
           + `if(P&&P.kind==='invite'&&P.data){var D=${JSON.stringify(designs)};`
           + `P.data.then(function(d){var t=d&&d.theme&&D[d.theme.templateId];if(t)add(t)},function(){})}})()`;

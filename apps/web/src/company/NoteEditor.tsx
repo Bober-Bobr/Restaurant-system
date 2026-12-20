@@ -132,7 +132,7 @@ function Form({ id, places, version, initial, draft, onSaved, onBusy, onClose, o
   const money = form.kind !== 'NOTE';
 
   return (
-    <div className="co-editor">
+    <div className={`co-editor is-${form.kind.toLowerCase()}`}>
       <div className="co-editor-bar">
         <button type="button" className="co-link co-back" onClick={onClose}>‹ {t('back')}</button>
         <span className="co-hint co-status" role="status" aria-live="polite">{status && t(status)}</span>
@@ -162,10 +162,12 @@ function Form({ id, places, version, initial, draft, onSaved, onBusy, onClose, o
         </div>
       )}
 
+      <div className="co-paper">
       <input className="co-title" placeholder={t('title')} aria-label={t('title')} maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} />
       <Growing className="co-body" placeholder={t('text')} label={t('text')} maxLength={20_000} value={form.body} onChange={(body) => set({ body })} />
 
       <Checklist items={form.checklist} onChange={(checklist) => set({ checklist })} />
+      </div>
 
       <div className="co-pair">
         <label className="co-field">{t('date')}

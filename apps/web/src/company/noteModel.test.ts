@@ -6,7 +6,7 @@ import {
   MAX_NOTE_USD_CENTS, monthTotals, newId, progress, readDraft, saveDraft,
 } from './noteModel';
 import { changePct, rangeOf } from './overviewModel';
-import { STRINGS, SUGGESTED, translateCompany } from './strings';
+import { dayShort, STRINGS, SUGGESTED, translateCompany } from './strings';
 
 const note = (over: Partial<Note> = {}): Note => ({
   id: 'n', kind: 'NOTE', title: '', body: '', entryDate: '2026-12-20', amountSum: 0, amountUsdCents: 0,
@@ -140,6 +140,12 @@ describe('the words', () => {
         expect(blanks(other), `${locale} ${key}`).toEqual(blanks(text));
       }
     }
+  });
+
+  it('write a day the way each language does', () => {
+    expect(dayShort('2026-05-03', 'ru', '2026')).toBe('3 мая');
+    expect(dayShort('2026-12-20', 'uz', '2026')).toBe('20 dek');
+    expect(dayShort('2025-12-20', 'en', '2026')).toBe('20 Dec 2025');
   });
 
   it('keep the whole suggestion list in all three', () => {

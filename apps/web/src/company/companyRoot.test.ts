@@ -41,6 +41,15 @@ describe('the Company Owner’s app arrives alone', () => {
     for (const one of HEAVY) expect(files.has(one), one).toBe(false);
   });
 
+  it('opens on the notes, under the logo', () => {
+    const root = read('src/company/CompanyRoot.tsx');
+    expect(root).toContain('<Navigate to="/notes" replace />');
+    expect(root.indexOf("to: '/notes'")).toBeLessThan(root.indexOf("to: '/overview'"));
+    expect(root).toMatch(/<img className="co-logo" src=\{logoSrc\}/);
+    // The bare address asks for the notes' own files, not the overview's.
+    expect(read('vite.config.ts')).toMatch(/\^\\\\\/overview[^\n]*companyOverview\)\)\}:\$\{JSON\.stringify\(filesOf\(ROOTS\.company\)/);
+  });
+
   it('is picked by host, and its files are asked for from index.html', () => {
     expect(read('src/appMain.tsx')).toContain("isCompanyHost() ? lazy(() => import('./company/CompanyRoot'))");
     expect(read('vite.config.ts')).toContain("'/src/company/CompanyRoot.tsx', '/src/company/NotesPage.tsx'");
