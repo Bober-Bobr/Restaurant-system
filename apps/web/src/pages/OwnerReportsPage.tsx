@@ -54,6 +54,7 @@ const DEPARTMENT_KEY: Record<string, TranslationKey> = {
 
 const ROLE_KEY: Record<string, TranslationKey> = {
   CHIEF_ADMIN: 'chief_admin_role', MANAGER: 'manager_role', OWNER: 'owner_role',
+  COMPANY_OWNER: 'company_owner_role',
   ADMIN: 'administrator_role', CATERING_ADMIN: 'catering_admin_role',
   RESTAURANT_MANAGER: 'restaurant_manager_role', EMPLOYEE: 'employee_role',
   KITCHEN: 'kitchen_role', NFC_MAKER: 'nfc_maker_role', SUPERVISOR: 'supervisor_role',
@@ -998,6 +999,7 @@ function AreasSection({
 
 // ── The dish table ──────────────────────────────────────────────────────────
 
+const MENU_ROWS = 100;
 type MenuSort = 'demand' | 'revenue' | 'price' | 'name';
 
 function MenuSection({
@@ -1009,6 +1011,9 @@ function MenuSection({
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState<MenuSort>('demand');
+  // Drawn a hundred at a time: over every restaurant the dishes run to thousands,
+  // and a phone stalls for seconds building that many rows at once.
+  const [rows, setRows] = useState(MENU_ROWS);
 
   const label = (key: string) =>
     (CATEGORY_LABEL_KEY as Record<string, TranslationKey>)[key]
@@ -1096,7 +1101,7 @@ function MenuSection({
         </div>
 
         <p className="rep-note" style={{ margin: 0 }}>
-          {t('rep_shown_of', { shown: shown.length, total: data.items.length })}
+          {t('rep_shown_of', { shown: Math.min(rows, shown.length), total: shown.length })}
         </p>
 
         {shown.length === 0 ? (
@@ -1117,7 +1122,7 @@ function MenuSection({
                 </tr>
               </thead>
               <tbody>
-                {shown.map((item) => (
+                {shown.slice(0, rows).map((item) => (
                   <tr key={item.id} className={item.isActive ? undefined : 'rep-row-muted'}>
                     <td>
                       {item.name}
@@ -1140,6 +1145,11 @@ function MenuSection({
               </tbody>
             </table>
           </StickyHScroll>
+        )}
+        {shown.length > rows && (
+          <button type="button" className="adm-btn-ghost" onClick={() => setRows(rows + MENU_ROWS)}>
+            {t('rep_show_more', { count: Math.min(MENU_ROWS, shown.length - rows) })}
+          </button>
         )}
         <p className="rep-note" style={{ margin: 0 }}>
           {`${t('rep_no_photo')}: ${data.totals.withoutPhoto} · ${t('rep_bestsellers')}: ${data.totals.bestsellers}`}

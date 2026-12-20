@@ -25,7 +25,7 @@ export type AuthResponse = {
 export type DeviceInfo = { userAgent?: string | null; ipAddress?: string | null };
 
 // Roles that only exist because a restaurant bought the matching module. The
-// platform roles (CHIEF_ADMIN, MANAGER, OWNER, RESTAURANT_MANAGER, NFC_MAKER)
+// platform roles (CHIEF_ADMIN, COMPANY_OWNER, MANAGER, OWNER, RESTAURANT_MANAGER, NFC_MAKER)
 // are not restaurant-scoped and are never gated here.
 //
 // SUPERVISOR and SMALL_KITCHEN are deliberately absent: Small Banquets ships
@@ -94,6 +94,18 @@ export function canManageSmallBanquetStaff(role: AdminRole): boolean {
   return SMALL_BANQUET_STAFF_MANAGERS.includes(role);
 }
 
+// The two accounts that reach EVERY restaurant on the platform. Only a Chief
+// Admin may hand one out, take one away or delete one. Checked on create, on a
+// change of role (the role given AND the role the account holds now) and on
+// delete — a manager who could do any one of the three could undo the others.
+const PLATFORM_WIDE_ROLES: AdminRole[] = [AdminRole.CHIEF_ADMIN, AdminRole.COMPANY_OWNER];
+
+export function canGrantRole(callerRole: AdminRole, role: AdminRole): boolean {
+  return callerRole === AdminRole.CHIEF_ADMIN || !PLATFORM_WIDE_ROLES.includes(role);
+}
+
+const NOT_GRANTABLE = 'Only the Chief Admin can manage Company Owner and Chief Admin accounts.';
+
 /**
  * Set somebody's work area — their own, or a member of staff's.
  *
@@ -138,18 +150,16 @@ export class AuthService {
     options: { restaurantName?: string; role?: AdminRole },
     device: DeviceInfo = {}
   ): Promise<AuthResponse> {
-    const role = options.role ?? AdminRole.ADMIN;
-    const platformRoles: AdminRole[] = [AdminRole.CHIEF_ADMIN, AdminRole.MANAGER, AdminRole.OWNER, AdminRole.RESTAURANT_MANAGER];
+    // This endpoint is PUBLIC. It makes one thing: a restaurant and the ADMIN who
+    // runs it. It used to honour whatever role the request named, so anybody
+    // could make themselves a Chief Admin. Refused out loud rather than ignored:
+    // a caller asking for another role must not be told it worked.
+    if (options.role && options.role !== AdminRole.ADMIN) {
+      throw createHttpError(403, 'Accounts with this role are created by an administrator.');
+    }
 
     const taken = await this.authRepository.findByUsername(username);
     if (taken) throw createHttpError(409, 'Username already taken');
-
-    const passwordHash = await bcrypt.hash(password, 12);
-
-    if (platformRoles.includes(role)) {
-      const user = await this.authRepository.create(username, passwordHash, role);
-      return this.issueTokenPair(user.id, user.username, user.role, user.restaurantId, { device });
-    }
 
     if (!options.restaurantName?.trim()) {
       throw createHttpError(400, 'Restaurant name is required.');
@@ -159,6 +169,7 @@ export class AuthService {
     const existing = await this.authRepository.findRestaurantByName(restaurantName);
     if (existing) throw createHttpError(409, 'An admin for this restaurant already exists.');
 
+    const passwordHash = await bcrypt.hash(password, 12);
     const user = await this.authRepository.createAdminWithRestaurant(username, passwordHash, restaurantName);
     return this.issueTokenPair(user.id, user.username, user.role, user.restaurantId, { device });
   }
@@ -219,6 +230,7 @@ export class AuthService {
     caller: { id: string; role: AdminRole; restaurantId: string | null },
     payload: { username: string; password: string; role: AdminRole; restaurantId?: string | null }
   ) {
+    if (!canGrantRole(caller.role, payload.role)) throw createHttpError(403, NOT_GRANTABLE);
     if (caller.role === AdminRole.OWNER) {
       if (
         payload.role === AdminRole.OWNER ||
@@ -291,13 +303,17 @@ export class AuthService {
     }
     // Performers and hosts are never restaurant-scoped, whoever creates them.
     if (isServiceRole(payload.role)) payload.restaurantId = null;
+    // A Company Owner sees every restaurant and belongs to none.
+    if (payload.role === AdminRole.COMPANY_OWNER) payload.restaurantId = null;
     // A banquet/catering role is only assignable where that module is active —
     // otherwise the account would be created and then refused at login.
     await this.assertModuleAssignable(payload.role, payload.restaurantId ?? null);
     const taken = await this.authRepository.findByUsername(payload.username);
     if (taken) throw createHttpError(409, 'Username already taken');
     const passwordHash = await bcrypt.hash(payload.password, 12);
-    return this.authRepository.create(payload.username, passwordHash, payload.role, payload.restaurantId ?? undefined);
+    const created = await this.authRepository.create(payload.username, passwordHash, payload.role, payload.restaurantId ?? undefined);
+    // Never the row itself: it carries the password hash.
+    return { id: created.id, username: created.username, role: created.role, restaurantId: created.restaurantId };
   }
 
   async listUsersForOwner(ownerId: string) {
@@ -330,6 +346,7 @@ export class AuthService {
     }
     const target = await this.authRepository.findById(targetId);
     if (!target) throw createHttpError(404, 'User not found');
+    if (!canGrantRole(callerRole, target.role)) throw createHttpError(403, NOT_GRANTABLE);
 
     if ((callerRole === AdminRole.ADMIN || callerRole === AdminRole.CATERING_ADMIN) && target.role !== AdminRole.EMPLOYEE && target.role !== AdminRole.KITCHEN) {
       throw createHttpError(403, 'Administrators can only delete Employee or Kitchen accounts.');
@@ -422,9 +439,15 @@ export class AuthService {
     }
     const target = await this.authRepository.findById(targetId);
     if (!target) throw createHttpError(404, 'User not found');
+    if (!canGrantRole(callerRole, newRole) || !canGrantRole(callerRole, target.role)) {
+      throw createHttpError(403, NOT_GRANTABLE);
+    }
     await this.assertModuleAssignable(newRole, target.restaurantId);
 
     const updated = await this.authRepository.updateRole(targetId, newRole);
+    if (newRole === AdminRole.COMPANY_OWNER && target.restaurantId) {
+      await this.authRepository.updateRestaurant(targetId, null);
+    }
     // Promoting an existing account to performer has to create the profile row
     // too, or they never show up in the public performers list.
     await this.authRepository.ensurePerformerProfile(targetId);
@@ -440,7 +463,7 @@ export class AuthService {
     }
     const target = await this.authRepository.findById(targetId);
     if (!target) throw createHttpError(404, 'User not found');
-    if (target.role === AdminRole.CHIEF_ADMIN || target.role === AdminRole.OWNER) {
+    if (target.role === AdminRole.CHIEF_ADMIN || target.role === AdminRole.OWNER || target.role === AdminRole.COMPANY_OWNER) {
       throw createHttpError(400, 'This user is not affiliated with a restaurant.');
     }
     if (restaurantId) {

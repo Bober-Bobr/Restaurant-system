@@ -4780,3 +4780,66 @@ No migration, no new settings. Web only.
   "Бизнес · Беж" in the editor, click the closing section, change its colours,
   open the published page; set a light page with white text and check the
   credit is still readable.
+
+## 107. Company Owner: a new role at `company.v-menu.uz`, and the open registration closed
+
+Two migrations (`20261220100000_admin_role_company_owner`,
+`20261220100100_company_notes`), applied by `deploy.sh`. Keep them separate.
+
+**First, after deploying: look through the Chief Admin's user list.** Until this
+release `POST /api/auth/register` was open to anybody and accepted any role,
+`CHIEF_ADMIN` included. Delete any CHIEF_ADMIN, MANAGER or OWNER account nobody
+recognises. A CHIEF_ADMIN row has no Delete button; take its access away in the
+database (`docker compose exec postgres psql -U <user> <db>`):
+
+```sql
+UPDATE "AdminUser" SET role = 'EMPLOYEE', "restaurantId" = NULL WHERE username = 'the-name';
+DELETE FROM "Session" WHERE "userId" = (SELECT id FROM "AdminUser" WHERE username = 'the-name');
+```
+
+Its access ends within 15 minutes, and the row can then be deleted on the page. Check that the door is shut; this must answer 403:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://api.v-menu.uz/api/auth/register \
+  -H 'content-type: application/json' \
+  -d '{"username":"door-check","password":"Passw0rdCheck","role":"MANAGER"}'
+```
+
+**The new address** needs the same three things `performer.v-menu.uz` did; follow
+[SETUP-PERFORMER.md](SETUP-PERFORMER.md) with `company` in place of `performer`:
+
+1. DNS: an `A` record `company` → the server's IP.
+2. nginx, `/etc/nginx/sites-available/company.v-menu.uz`, then link it into
+   `sites-enabled`, `nginx -t`, reload:
+
+```nginx
+server {
+    listen 80;
+    server_name company.v-menu.uz;
+    root /var/www/restaurant;
+    index index.html;
+    location / { try_files $uri $uri/ /index.html; }
+}
+```
+
+3. TLS: add `company.v-menu.uz` to the certificate, as in step 4 of that guide.
+
+What changed:
+
+- **Chief Admin → Users**: "COMPANY OWNER" creates the login. It signs in at
+  `v-menu.uz/login` and lands on its own address. Deleting one deletes their
+  notes. The role menu beside each user now lists every role (Supervisor, Small
+  Kitchen and Food Employee were missing and showed as something else), and
+  accounts made here must meet the password rule (8+, upper, lower, a digit).
+- **Managers and Owners** can no longer create, change or delete a Chief Admin or
+  a Company Owner.
+- **Owner's Reports**: a period now ends with its own last day in local time.
+  Profit for a past period can come out slightly LOWER than before: the ledger of
+  the day after the period used to be counted in. Colour keys are visible
+  again, and the dish table shows 100 rows at a time.
+
+Check after deploy, on a phone:
+
+- create a Company Owner, sign in: the overview opens with three systems;
+- write an expense and an income, reload, find them by search, delete one, Undo;
+- sign in as an Owner: Reports open as before, and no Company Owner role is offered.

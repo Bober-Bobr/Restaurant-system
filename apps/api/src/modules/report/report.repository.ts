@@ -162,6 +162,48 @@ export async function ordersByDay(
   }));
 }
 
+export type OrderMonthRow = {
+  month: string; restaurantId: string; workArea: string; orders: number; revenueCents: number;
+};
+
+/**
+ * Closed orders per month, restaurant and FLOOR, in the reader's own time.
+ *
+ * The floor is carried because the overview needs two different sums out of one
+ * read: a small-banquet party's order is already inside that booking's invoice,
+ * so it must stay out of the food-service sales, while the profit figure counts
+ * every order (nothing mirrors them into the ledger).
+ */
+export async function ordersByMonth(
+  restaurantIds: string[], from: Date, to: Date, tzOffsetMinutes: number,
+): Promise<OrderMonthRow[]> {
+  if (restaurantIds.length === 0) return [];
+  const shift = `${tzOffsetMinutes} minutes`;
+  const rows = await prisma.$queryRaw<{
+    bucket: Date; restaurantId: string; workArea: string; orders: bigint; revenue: bigint;
+  }[]>`
+    SELECT date_trunc('month', o."closedAt" + ${shift}::interval) AS bucket,
+           o."restaurantId"                                      AS "restaurantId",
+           o."workArea"                                          AS "workArea",
+           COUNT(DISTINCT o.id)                                   AS orders,
+           COALESCE(SUM(i."unitPriceCents"::bigint * i.quantity), 0) AS revenue
+      FROM "Order" o
+      LEFT JOIN "OrderItem" i ON i."orderId" = o.id
+     WHERE o.status = 'CLOSED'
+       AND o."restaurantId" = ANY(${restaurantIds})
+       AND o."closedAt" >= ${from}
+       AND o."closedAt" <= ${to}
+     GROUP BY 1, 2, 3
+  `;
+  return rows.map((row) => ({
+    month: row.bucket.toISOString().slice(0, 7),
+    restaurantId: row.restaurantId,
+    workArea: row.workArea,
+    orders: Number(row.orders),
+    revenueCents: Number(row.revenue),
+  }));
+}
+
 export type WaiterRow = {
   waiterId: string | null;
   username: string;

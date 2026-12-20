@@ -72,7 +72,8 @@
         // page at v-invite.uz/main gets a short non-blocking list; the full
         // address is left for utils/allFonts.ts to fetch if it is needed there.
         var all = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Bodoni+Moda:opsz,wght@6..96,400..600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Prata:wght@400&family=Marcellus:wght@400&family=Cinzel:wght@400;600&family=Montserrat:wght@300;400;600;700&family=Poppins:wght@300;400;600&family=Raleway:wght@300;400;600&family=Jost:wght@300;400;500&family=Amiri:wght@400;700&family=La+Belle+Aurore&family=Italiana&family=Inter:wght@400;600&family=Great+Vibes:wght@400&family=Dancing+Script:wght@400;600&family=Parisienne:wght@400&family=Sacramento:wght@400&family=Caveat:wght@400;600&family=Bebas+Neue:wght@400&family=Abril+Fatface:wght@400&family=Yeseva+One:wght@400&family=Libre+Caslon+Display&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap';
-        if (page) {
+        if (page || /^company\./.test(host)) {
+          // The Company Owner's app uses the phone's own typeface, like any notes app.
           window.__ALL_FONTS__ = all;
         } else if (/(^|\.)v-invite\./.test(host) && /^\/(main|pricing)\/?$/.test(location.pathname)) {
           window.__ALL_FONTS__ = all;

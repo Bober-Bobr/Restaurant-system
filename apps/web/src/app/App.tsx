@@ -45,6 +45,7 @@ import { useAuthStore } from '../store/auth.store';
 import type { AdminRole } from '../store/auth.store';
 import { isConnectHost, isNfcBuilderHost, getPlaqueSlug, isRootDomain, isAdminSubdomain, isCabinetSubdomain, isManagerSubdomain, isRestaurantManagerSubdomain, isPerformerSubdomain, isBanquetHost, getBanquetSlug, isSupervisorHost, buildSupervisorUrl, isFoodAdminHost, isFoodSiteHost, getFoodSiteSlug, getInvitationSubdomainSlug, isEventSubdomain, getCateringSlug, toSubdomainSlug, buildAbsoluteUrl, buildSubdomainBase, buildBanquetUrl, buildFoodAdminUrl } from '../utils/subdomain';
 import { applyAppTitle } from '../utils/applyAppTitle';
+import { consumeHandoff } from '../utils/handoff';
 import { publicRestaurantService } from '../services/publicRestaurant.service';
 import { AdditionalServicesBySlug, AdditionalServicesPage } from '../pages/AdditionalServicesPage';
 import { PerformerLayout } from './PerformerLayout';
@@ -112,18 +113,7 @@ export const App = () => {
 
   if (!handledRef.current) {
     handledRef.current = true;
-    const params = new URLSearchParams(window.location.search);
-    const at = params.get('_at');
-    const rt = params.get('_rt');
-    const u = params.get('_u');
-    const r = params.get('_r') as AdminRole | null;
-    if (at && rt && u && r) {
-      const rid = params.get('_rid');
-      const rn = params.get('_rn');
-      const exp = Number(params.get('_exp') || '0');
-      useAuthStore.getState().setAuth(at, rt, u, exp || 15 * 60 * 1000, r, rid || null, rn || null);
-      window.history.replaceState({}, '', window.location.pathname);
-    }
+    consumeHandoff();
   }
 
   // ── v-connect.uz: the NFC-plaque product ──
@@ -266,6 +256,11 @@ export const App = () => {
     // CHIEF_ADMIN → admin.v-menu.uz
     if (accessToken && role === 'CHIEF_ADMIN' && window.location.pathname !== '/login') {
       window.location.href = buildSubdomainBase('admin');
+      return null;
+    }
+    // COMPANY_OWNER → company.v-menu.uz (its own root, see appMain.tsx)
+    if (accessToken && role === 'COMPANY_OWNER' && window.location.pathname !== '/login') {
+      window.location.href = buildSubdomainBase('company');
       return null;
     }
     // MANAGER → manager.v-menu.uz

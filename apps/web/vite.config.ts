@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 /**
  * Has index.html start downloading the right root immediately.
  *
- * main.tsx picks one of four roots and imports it, which on its own would mean:
+ * main.tsx picks one of the roots below and imports it, which on its own would mean:
  * fetch the entry, run it, and only then discover the second file. On a phone
  * that is another round trip before anything is drawn — on every page of every
  * product, the NFC tag's included. The choice is already known while the HTML
@@ -24,6 +24,9 @@ function preloadRoot(): Plugin {
     // The products start in appMain (providers, router, index.css), then their root.
     invite: ['/src/appMain.tsx', '/src/vinvite/InviteRoot.tsx'],
     menu: ['/src/appMain.tsx', '/src/app/App.tsx'],
+    // The Company Owner's app, with the page its address names.
+    company: ['/src/appMain.tsx', '/src/company/CompanyRoot.tsx', '/src/company/OverviewPage.tsx'],
+    companyNotes: ['/src/appMain.tsx', '/src/company/CompanyRoot.tsx', '/src/company/NotesPage.tsx'],
     // Published pages: each module mounts itself with React alone.
     plaque: ['/src/vconnect/PlaqueRoot.tsx'],
     flyer: ['/src/pages/FlyerRoot.tsx'],
@@ -80,7 +83,9 @@ function preloadRoot(): Plugin {
           + `l.crossOrigin='';l.href=u;document.head.appendChild(l)})}`
           + `add(P?(P.kind==='plaque'?${JSON.stringify(filesOf(ROOTS.plaque))}`
           + `:P.kind==='flyer'?${JSON.stringify(filesOf(ROOTS.flyer))}:${JSON.stringify(filesOf(ROOTS.published))})`
-          + `:/(^|\\.)v-invite\\./.test(location.hostname)?${JSON.stringify(filesOf(ROOTS.invite))}:${JSON.stringify(filesOf(ROOTS.menu))});`
+          + `:/(^|\\.)v-invite\\./.test(location.hostname)?${JSON.stringify(filesOf(ROOTS.invite))}`
+          + `:/^company\\./.test(location.hostname)?(/^\\/notes/.test(location.pathname)?${JSON.stringify(filesOf(ROOTS.companyNotes))}:${JSON.stringify(filesOf(ROOTS.company))})`
+          + `:${JSON.stringify(filesOf(ROOTS.menu))});`
           + `if(P&&P.kind==='invite'&&P.data){var D=${JSON.stringify(designs)};`
           + `P.data.then(function(d){var t=d&&d.theme&&D[d.theme.templateId];if(t)add(t)},function(){})}})()`;
         // Written in at the marker rather than appended to <head>: an inline

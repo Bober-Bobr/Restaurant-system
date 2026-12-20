@@ -257,6 +257,11 @@ enum AdminRole {
   // — a second mechanism saying which section someone belongs to is a second
   // mechanism that can disagree with the first.
   SMALL_KITCHEN
+  // Company Owner — sees every restaurant on the platform, read-only, and keeps
+  // a private notes app (company.v-menu.uz). Granted by CHIEF_ADMIN only
+  // (`canGrantRole` in auth.service.ts). NOT the OWNER role, which runs the
+  // restaurants it owns. Not tied to a restaurant.
+  COMPANY_OWNER
 }
 
 model AdminUser {
@@ -285,8 +290,53 @@ model AdminUser {
   performerEvents  PerformerEvent[]   @relation("PerformerEvents")
   performerBookings PerformerBooking[] @relation("PerformerBookings")
   waiterOrders      Order[]            @relation("WaiterOrders")
+  companyNotes          CompanyNote[]         @relation("CompanyNotes")
+  companyNoteCategories CompanyNoteCategory[] @relation("CompanyNoteCategories")
 
   @@index([restaurantId])
+}
+
+// ── A Company Owner's notes ──
+// A phone-style notes app: plain notes, income and expenses. PRIVATE to the
+// author — every query is filtered by `authorId` (companyNote.repository.ts).
+// Its money is never added to a restaurant's profit: a cost typed here may also
+// be in that restaurant's ledger, and a sum of the two would count it twice.
+model CompanyNote {
+  id             String               @id // made by the browser, so a repeated save is the same note
+  authorId       String
+  author         AdminUser            @relation("CompanyNotes", fields: [authorId], references: [id], onDelete: Cascade)
+  kind           String               @default("NOTE") // NOTE | INCOME | EXPENSE
+  title          String               @default("")
+  body           String               @default("")
+  entryDate      String // YYYY-MM-DD, the author's own calendar day
+  // Two amounts, never added together (utils/ledgerMoney.ts). BigInt, because
+  // the ledger's billion-so'm line is too small for a whole company.
+  amountSum      BigInt               @default(0) // whole so'm (not tiyin)
+  amountUsdCents BigInt               @default(0) // US cents
+  checklist      Json                 @default("[]") // [{ id, text, done }]
+  categoryId     String?
+  category       CompanyNoteCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  restaurantId   String?
+  restaurant     Restaurant?          @relation("RestaurantCompanyNotes", fields: [restaurantId], references: [id], onDelete: SetNull)
+  pinned         Boolean              @default(false)
+  // Title, text and checklist in lower case: one column to search.
+  search         String               @default("")
+  deletedAt      DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([authorId, entryDate])
+}
+
+model CompanyNoteCategory {
+  id        String        @id @default(cuid())
+  authorId  String
+  author    AdminUser     @relation("CompanyNoteCategories", fields: [authorId], references: [id], onDelete: Cascade)
+  name      String
+  notes     CompanyNote[]
+  createdAt DateTime      @default(now())
+
+  @@unique([authorId, name])
 }
 
 // ── Restaurant Manager expense ledger ──
@@ -559,6 +609,7 @@ model Restaurant {
   reviews         Review[]
   extraServices   ExtraService[]
   orders          Order[]
+  companyNotes    CompanyNote[]   @relation("RestaurantCompanyNotes")
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 

@@ -284,6 +284,7 @@ export const OwnerCabinetPage = () => {
     CHIEF_ADMIN: 'chief_admin_role',
     MANAGER: 'manager_role',
     OWNER: 'owner_role',
+    COMPANY_OWNER: 'company_owner_role',
     ADMIN: 'administrator_role',
     CATERING_ADMIN: 'catering_admin_role',
     RESTAURANT_MANAGER: 'restaurant_manager_role',

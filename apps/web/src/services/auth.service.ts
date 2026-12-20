@@ -1,9 +1,6 @@
-import axios from 'axios';
 import type { AdminRole } from '../store/auth.store';
 import type { WorkArea } from '../utils/workArea';
 import { httpClient } from './http';
-
-const baseURL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api';
 
 export type AuthResponse = {
   accessToken: string;
@@ -58,19 +55,6 @@ export const authService = {
   },
   async login(username: string, password: string) {
     const { data } = await httpClient.post<AuthResponse>('/auth/login', { username, password });
-    return data;
-  },
-  async publicRegister(username: string, password: string, restaurantName: string) {
-    const { data } = await axios.post<AuthResponse>(`${baseURL}/auth/register`, { username, password, restaurantName });
-    return data;
-  },
-  async register(username: string, password: string, role?: AdminRole, restaurantId?: string) {
-    const { data } = await httpClient.post<AuthResponse>('/auth/register', {
-      username,
-      password,
-      ...(role ? { role } : {}),
-      ...(restaurantId ? { restaurantId } : {})
-    });
     return data;
   },
   async refresh(refreshToken: string) {

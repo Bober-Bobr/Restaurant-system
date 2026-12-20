@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React, { Suspense, lazy } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { getInviteSiteSlug, isInviteRootDomain, routerBasename } from './utils/subdomain';
+import { getInviteSiteSlug, isCompanyHost, isInviteRootDomain, routerBasename } from './utils/subdomain';
 import { applyAppTitle } from './utils/applyAppTitle';
 import './index.css';
 
@@ -12,11 +12,13 @@ import './index.css';
 // when index.html did not recognise a published plaque, flyer or invitation.
 const queryClient = new QueryClient();
 
-// Two roots, and the hostname picks one: v-invite.uz shares no page with the
-// rest. Neither costs an extra round trip — `preloadRoot` in vite.config.ts has
+// Three roots, and the hostname picks one: v-invite.uz shares no page with the
+// rest, and the Company Owner's app must not bring the admin app to a phone.
+// None costs an extra round trip — `preloadRoot` in vite.config.ts has
 // index.html start fetching the right one beside the entry, not after it.
 const Root = isInviteRootDomain() || getInviteSiteSlug()
   ? lazy(() => import('./vinvite/InviteRoot'))
+  : isCompanyHost() ? lazy(() => import('./company/CompanyRoot'))
   : lazy(() => import('./app/App').then((m) => ({ default: m.App })));
 
 // Before the first render, not in an effect: an effect runs after the first

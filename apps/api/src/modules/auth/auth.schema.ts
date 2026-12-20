@@ -26,6 +26,17 @@ export const registerSchema = z.object({
   restaurantId: z.string().optional()
 });
 
+// Creating an account from a dashboard. The same password rule as everywhere
+// else: the body used to reach the service unchecked, so this path took any
+// password at all. WHO may create WHAT is decided in auth.service.ts.
+export const createUserSchema = z.object({
+  username: z.string().trim().min(3).max(64).regex(/^[a-zA-Z0-9_-]+$/,
+    'Username may contain only letters, numbers, _ and -'),
+  password: passwordSchema,
+  role: z.nativeEnum(AdminRole),
+  restaurantId: z.string().trim().nullish().transform((id) => id || null),
+});
+
 export const loginSchema = z.object({
   username: z.string().min(3).max(64),
   password: z.string().min(1)

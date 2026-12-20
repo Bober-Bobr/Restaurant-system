@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Locale, defaultLocale } from '../utils/translate';
+import { defaultLocale, type Locale } from '../utils/locale';
 
 type AdminState = {
   locale: Locale;

@@ -282,7 +282,43 @@ export type CalendarReport = {
   days: CalendarDay[];
 };
 
+export type OverviewBookings = {
+  bookings: number; cancelled: number; guests: number;
+  invoicedCents: number; collectedCents: number; outstandingCents: number;
+};
+export type OverviewProfit = {
+  revenueCents: number; spentCents: number; balanceCents: number;
+  revenueUsdCents: number; spentUsdCents: number; balanceUsdCents: number;
+};
+/** The three systems side by side (report.overview.ts): sales, and beside them profit. */
+export type OverviewReport = {
+  range: { fromKey: string; toKey: string };
+  banquet: OverviewBookings;
+  smallBanquet: OverviewBookings;
+  dining: { orders: number; revenueCents: number; averageCents: number };
+  salesCents: number;
+  /** Null when nobody keeps an expense ledger in any restaurant covered. */
+  profit: OverviewProfit | null;
+  hasUsd: boolean;
+  withoutLedger: number;
+  previous: {
+    salesCents: number; banquetCents: number; smallBanquetCents: number; diningCents: number;
+    balanceCents: number | null;
+  };
+  byMonth: { month: string; banquetCents: number; smallBanquetCents: number; diningCents: number }[];
+  restaurants: {
+    id: string; name: string; company: string | null;
+    salesCents: number; banquetCents: number; smallBanquetCents: number; diningCents: number;
+    outstandingCents: number; bookings: number; orders: number;
+    profit: OverviewProfit | null;
+  }[];
+};
+
 export const reportService = {
+  async overview(filters: ReportFilters): Promise<OverviewReport> {
+    const { data } = await httpClient.get('/reports/overview', { params: params(filters) });
+    return data;
+  },
   /**
    * One month of the calendar. Takes a MONTH, not the page's range: the grid is
    * a month, and the range chips above it are a different question.

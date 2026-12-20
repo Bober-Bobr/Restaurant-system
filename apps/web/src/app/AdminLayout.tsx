@@ -58,6 +58,7 @@ export const AdminLayout = () => {
   });
 
   if (!accessToken) return <Navigate to="/login" replace />;
+  if (role === 'COMPANY_OWNER') { window.location.href = buildSubdomainBase('company'); return null; }
   if (role === 'OWNER') { window.location.href = buildSubdomainBase('cabinet'); return null; }
 
   const navItems: { to: string; label: string }[] = [

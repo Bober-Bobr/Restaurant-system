@@ -53,10 +53,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * 1–31 August includes the 31st. A half-open window whose end is midnight on the
  * 31st silently drops that day's takings, which on a Saturday is the biggest
  * number in the report.
+ *
+ * A bare date is a day in the READER'S time. Taken as a UTC day, "to 31 August"
+ * ran to 05:00 on 1 September in Tashkent — so the ledger, which is read by the
+ * local day, added the whole of 1 September to August.
  */
-export function resolveRange(from?: string, to?: string): { from: Date; to: Date } {
-  const end = to ? endOfDay(to) : new Date();
-  const start = from ? new Date(from) : new Date(end.getTime() - 365 * DAY_MS);
+export function resolveRange(from?: string, to?: string, tzOffsetMinutes = 0): { from: Date; to: Date } {
+  const end = to ? endOfDay(to, tzOffsetMinutes) : new Date();
+  const start = from ? startOfDay(from, tzOffsetMinutes) : new Date(end.getTime() - 365 * DAY_MS);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
     const now = new Date();
     return { from: new Date(now.getTime() - 365 * DAY_MS), to: now };
@@ -64,13 +68,20 @@ export function resolveRange(from?: string, to?: string): { from: Date; to: Date
   return start <= end ? { from: start, to: end } : { from: end, to: start };
 }
 
-function endOfDay(value: string): Date {
+const BARE_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function startOfDay(value: string, tzOffsetMinutes: number): Date {
   const date = new Date(value);
+  return BARE_DAY.test(value.trim()) ? new Date(date.getTime() - tzOffsetMinutes * 60_000) : date;
+}
+
+function endOfDay(value: string, tzOffsetMinutes: number): Date {
+  const date = startOfDay(value, tzOffsetMinutes);
   if (Number.isNaN(date.getTime())) return date;
   // A bare `YYYY-MM-DD` parses as UTC midnight; a full timestamp is taken as
   // given. Only the bare form is extended, or "to: 2026-08-31T12:00" would be
   // quietly widened to the whole day the caller deliberately cut short.
-  return /^\d{4}-\d{2}-\d{2}$/.test(value.trim())
+  return BARE_DAY.test(value.trim())
     ? new Date(date.getTime() + DAY_MS - 1)
     : date;
 }
@@ -152,9 +163,9 @@ export function daysBetween(from: Date, to: Date, tzOffsetMinutes: number): stri
 /**
  * The restaurants a caller may report on, narrowed to one when they asked for one.
  *
- * A CHIEF_ADMIN reaches every restaurant already, so they are not narrowed to an
- * ownership list — but they still get 404 on an id that does not exist, so the
- * two roles behave the same way on a bad id.
+ * A CHIEF_ADMIN and a COMPANY_OWNER see every restaurant on the platform, so they
+ * are not narrowed to an ownership list — but they still get 404 on an id that
+ * does not exist, so every role behaves the same way on a bad id.
  */
 export async function resolveReportRestaurants(
   caller: { id: string; role: AdminRole },
@@ -162,7 +173,7 @@ export async function resolveReportRestaurants(
 ): Promise<string[]> {
   const asked = restaurantId?.trim() || undefined;
 
-  if (caller.role === AdminRole.CHIEF_ADMIN) {
+  if (caller.role === AdminRole.CHIEF_ADMIN || caller.role === AdminRole.COMPANY_OWNER) {
     if (!asked) {
       const all = await prisma.restaurant.findMany({ select: { id: true } });
       return all.map((row) => row.id);

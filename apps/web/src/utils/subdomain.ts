@@ -75,6 +75,14 @@ export function isCabinetSubdomain(): boolean {
   return window.location.hostname === `cabinet.${ROOT_DOMAIN}`;
 }
 
+// company.v-menu.uz — the Company Owner's app, a root of its own (company/
+// CompanyRoot.tsx). `company.localhost` is the dev form: every browser resolves
+// *.localhost to this machine without an /etc/hosts entry.
+export function isCompanyHost(): boolean {
+  const host = window.location.hostname;
+  return host === `company.${ROOT_DOMAIN}` || host === 'company.v-menu.local' || host === 'company.localhost';
+}
+
 export function isManagerSubdomain(): boolean {
   return window.location.hostname === `manager.${ROOT_DOMAIN}`;
 }

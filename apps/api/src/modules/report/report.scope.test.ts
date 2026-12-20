@@ -57,6 +57,17 @@ describe('the reader’s offset', () => {
   });
 });
 
+describe('a typed day is the reader’s day', () => {
+  it('does not run into the next morning in Tashkent', () => {
+    // Read as UTC, "to 31 August" ended at 05:00 on 1 September there, and the
+    // ledger — read by local day — added that whole day to August.
+    const { from, to } = resolveRange('2026-08-01', '2026-08-31', 300);
+    expect(localDayKey(from, 300)).toBe('2026-08-01');
+    expect(localDayKey(to, 300)).toBe('2026-08-31');
+    expect(to.getTime() - from.getTime()).toBe(31 * 86_400_000 - 1);
+  });
+});
+
 describe('buckets are in the reader’s own time', () => {
   // Uzbekistan is UTC+5, so this is the case that actually bites: a booking at
   // 01:00 Tashkent is still the previous day in UTC, and bucketing by UTC would

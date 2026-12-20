@@ -1,8 +1,6 @@
-export type Locale = 'en' | 'ru' | 'uz';
+import { defaultLocale, locales, type Locale } from './locale';
 
-export const locales: Locale[] = ['en', 'ru', 'uz'];
-
-export const defaultLocale: Locale = 'uz';
+export { defaultLocale, locales, type Locale };
 
 const resources = {
   en: {
@@ -969,6 +967,7 @@ const resources = {
     small_kitchen_role: 'Small Kitchen',
     nfc_maker_role: 'NFC Maker',
     owner_role: 'Owner',
+    company_owner_role: 'Company Owner',
     chief_admin_role: 'Chief Admin',
     manager_role: 'Manager',
     catering_admin_role: 'Food Admin',
@@ -1553,6 +1552,7 @@ const resources = {
     rep_sort_price: 'Highest price',
     rep_sort_revenue: 'Most earned',
     rep_all_categories: 'Every category',
+    rep_show_more: 'Show {count} more',
     rep_shown_of: 'Showing {shown} of {total}',
     rep_none_match: 'No dish matches this search.',
     rep_staff: 'Staff',
@@ -2546,6 +2546,7 @@ const resources = {
     small_kitchen_role: 'Малая кухня',
     nfc_maker_role: 'NFC-мастер',
     owner_role: 'Владелец',
+    company_owner_role: 'Владелец компании',
     chief_admin_role: 'Главный администратор',
     manager_role: 'Менеджер',
     catering_admin_role: 'Фуд-администратор',
@@ -3128,6 +3129,7 @@ const resources = {
     rep_sort_price: 'Дороже',
     rep_sort_revenue: 'Больше заработано',
     rep_all_categories: 'Все категории',
+    rep_show_more: 'Показать ещё {count}',
     rep_shown_of: 'Показано {shown} из {total}',
     rep_none_match: 'Ни одно блюдо не подходит под поиск.',
     rep_staff: 'Сотрудники',
@@ -4121,6 +4123,7 @@ const resources = {
     small_kitchen_role: 'Kichik oshxona',
     nfc_maker_role: 'NFC usta',
     owner_role: 'Egasi',
+    company_owner_role: 'Kompaniya egasi',
     chief_admin_role: 'Bosh administrator',
     manager_role: 'Menejer',
     catering_admin_role: 'Food Admin',
@@ -4703,6 +4706,7 @@ const resources = {
     rep_sort_price: 'Qimmatrogi',
     rep_sort_revenue: 'Kop ishlagan',
     rep_all_categories: 'Barcha kategoriyalar',
+    rep_show_more: 'Yana {count} ta korsatish',
     rep_shown_of: '{total} dan {shown} tasi korsatildi',
     rep_none_match: 'Qidiruvga mos taom yoq.',
     rep_staff: 'Xodimlar',

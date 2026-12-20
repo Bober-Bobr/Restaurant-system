@@ -45,6 +45,26 @@ const RESTAURANT_AFFILIATED: AdminRole[] = [
   'SUPERVISOR', 'SMALL_KITCHEN',
 ];
 
+// Every role this page can give, in ONE list: the create form and the role menu
+// beside each user were two lists, and the menu had lost three roles — a
+// Supervisor, a Small Kitchen and a Food Employee each showed as something else.
+const ASSIGNABLE_ROLES: [AdminRole, string][] = [
+  ['COMPANY_OWNER', 'COMPANY OWNER (ALL RESTAURANTS)'],
+  ['MANAGER', 'MANAGER'],
+  ['OWNER', 'OWNER'],
+  ['ADMIN', 'ADMIN'],
+  ['SUPERVISOR', 'SUPERVISOR (SMALL BANQUETS)'],
+  ['SMALL_KITCHEN', 'SMALL KITCHEN (SMALL BANQUETS)'],
+  ['CATERING_ADMIN', 'FOOD ADMIN'],
+  ['CATERING_EMPLOYEE', 'FOOD EMPLOYEE'],
+  ['RESTAURANT_MANAGER', 'RESTAURANT MANAGER'],
+  ['EMPLOYEE', 'EMPLOYEE'],
+  ['KITCHEN', 'KITCHEN'],
+  ['NFC_MAKER', 'NFC MAKER'],
+  ['PERFORMER', 'PERFORMER'],
+  ['HOST', 'HOST'],
+];
+
 export const ChiefAdminPage = () => {
   const username = useAuthStore((s) => s.username);
   const logout = useAuthStore((s) => s.logout);
@@ -406,19 +426,7 @@ export const ChiefAdminPage = () => {
                 <input placeholder="Username" value={uName} onChange={(e) => setUName(e.target.value)} style={inputStyle} />
                 <input placeholder="Password" type="password" value={uPwd} onChange={(e) => setUPwd(e.target.value)} style={inputStyle} />
                 <select value={uRole} onChange={(e) => setURole(e.target.value as AdminRole)} style={inputStyle}>
-                  <option value="MANAGER">MANAGER</option>
-                  <option value="OWNER">OWNER</option>
-                  <option value="ADMIN">ADMIN</option>
-                  <option value="SUPERVISOR">SUPERVISOR (SMALL BANQUETS)</option>
-                  <option value="SMALL_KITCHEN">SMALL KITCHEN (SMALL BANQUETS)</option>
-                  <option value="CATERING_ADMIN">FOOD ADMIN</option>
-                  <option value="CATERING_EMPLOYEE">FOOD EMPLOYEE</option>
-                  <option value="RESTAURANT_MANAGER">RESTAURANT MANAGER</option>
-                  <option value="EMPLOYEE">EMPLOYEE</option>
-                  <option value="KITCHEN">KITCHEN</option>
-                  <option value="NFC_MAKER">NFC MAKER</option>
-                  <option value="PERFORMER">PERFORMER</option>
-                  <option value="HOST">HOST</option>
+                  {ASSIGNABLE_ROLES.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
                 </select>
                 {RESTAURANT_AFFILIATED.includes(uRole) && (
                   <select value={uRestaurantId} onChange={(e) => setURestaurantId(e.target.value)} style={inputStyle}>
@@ -433,6 +441,12 @@ export const ChiefAdminPage = () => {
                 <p style={{ color: 'rgba(226,232,240,0.5)', fontSize: 12, marginTop: 8 }}>
                   Events created at this restaurant are mirrored into this manager's expense ledger
                   (morning → Nahor, afternoon → Fotiha, evening → Wedding).
+                </p>
+              )}
+              {uRole === 'COMPANY_OWNER' && (
+                <p style={{ color: 'rgba(226,232,240,0.5)', fontSize: 12, marginTop: 8 }}>
+                  Sees the statistics of every restaurant on the platform, read-only, and keeps private notes.
+                  Signs in at v-menu.uz/login and works at company.v-menu.uz.
                 </p>
               )}
               {uError && <p style={{ color: '#f87171', marginTop: 8 }}>{uError}</p>}
@@ -456,26 +470,23 @@ export const ChiefAdminPage = () => {
                       <p style={{ margin: 0, fontSize: 12, color: 'rgba(226,232,240,0.55)' }}>
                         {companies.find((c) => c.owner.id === u.id)?.name
                           ?? companies.flatMap((c) => c.restaurants).find((r) => r.id === u.restaurantId)?.name
-                          ?? (u.role === 'CHIEF_ADMIN' ? '— system —' : '— unassigned —')}
+                          ?? (u.role === 'CHIEF_ADMIN' ? '— system —' : u.role === 'COMPANY_OWNER' ? '— all restaurants —' : '— unassigned —')}
                       </p>
                     </div>
                     <select
                       value={u.role}
-                      onChange={(e) => updateRole.mutate({ id: u.id, role: e.target.value as AdminRole })}
+                      onChange={(e) => {
+                        const role = e.target.value as AdminRole;
+                        // Applied the moment it is picked, so a slip of the hand on
+                        // this one would open every restaurant's figures.
+                        if (role === 'COMPANY_OWNER' && !confirm(`Give ${u.username} access to the statistics of EVERY restaurant?`)) return;
+                        updateRole.mutate({ id: u.id, role });
+                      }}
                       disabled={u.role === 'CHIEF_ADMIN'}
                       style={{ ...inputStyle, width: 130 }}
                     >
-                      <option value="CHIEF_ADMIN">CHIEF_ADMIN</option>
-                      <option value="MANAGER">MANAGER</option>
-                      <option value="OWNER">OWNER</option>
-                      <option value="ADMIN">ADMIN</option>
-                      <option value="CATERING_ADMIN">FOOD ADMIN</option>
-                      <option value="RESTAURANT_MANAGER">RESTAURANT MANAGER</option>
-                      <option value="EMPLOYEE">EMPLOYEE</option>
-                      <option value="KITCHEN">KITCHEN</option>
-                      <option value="NFC_MAKER">NFC MAKER</option>
-                      <option value="PERFORMER">PERFORMER</option>
-                      <option value="HOST">HOST</option>
+                      {u.role === 'CHIEF_ADMIN' && <option value="CHIEF_ADMIN">CHIEF_ADMIN</option>}
+                      {ASSIGNABLE_ROLES.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
                     </select>
                     {RESTAURANT_AFFILIATED.includes(u.role) && (
                       <select
@@ -506,7 +517,7 @@ export const ChiefAdminPage = () => {
                     </button>
                     {u.role !== 'CHIEF_ADMIN' && (
                       <button
-                        onClick={() => { if (confirm(`Delete user ${u.username}?`)) deleteUser.mutate(u.id); }}
+                        onClick={() => { if (confirm(u.role === 'COMPANY_OWNER' ? `Delete ${u.username}? All their notes will be deleted too, and cannot be recovered.` : `Delete user ${u.username}?`)) deleteUser.mutate(u.id); }}
                         style={{ ...btnStyle, background: '#dc2626' }}
                       >
                         Delete

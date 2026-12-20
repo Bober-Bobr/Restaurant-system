@@ -6,6 +6,7 @@ import {
 import {
   areasReport, calendarReport, financeReport, menuReport, scopeReport, staffReport,
 } from './report.service.js';
+import { overviewReport } from './report.overview.js';
 
 /**
  * One scope for every report, resolved per request.
@@ -23,11 +24,17 @@ async function resolveScope(request: Request): Promise<ReportScope> {
     { id: admin.id, role: admin.role },
     query.restaurantId,
   );
-  const { from, to } = resolveRange(query.from, query.to);
-  return { restaurantIds, from, to, tzOffsetMinutes: clampOffset(query.tz) };
+  const tzOffsetMinutes = clampOffset(query.tz);
+  const { from, to } = resolveRange(query.from, query.to, tzOffsetMinutes);
+  return { restaurantIds, from, to, tzOffsetMinutes };
 }
 
 export class ReportController {
+  /** The three systems side by side, by month and by restaurant. */
+  async overview(request: Request, response: Response) {
+    response.json(await overviewReport(await resolveScope(request)));
+  }
+
   /** Profit and loss: the headline, the ledger, bookings, orders, per month, per day. */
   async finance(request: Request, response: Response) {
     response.json(await financeReport(await resolveScope(request)));

@@ -237,6 +237,63 @@ describe('self-signup', () => {
   });
 });
 
+describe('self-signup makes an ADMIN and nothing else', () => {
+  // The endpoint is public. It used to honour the role in the request, so
+  // anybody could register themselves as a Chief Admin.
+  for (const role of Object.values(AdminRole).filter((one) => one !== AdminRole.ADMIN)) {
+    it(`refuses ${role}`, async () => {
+      expect(await statusOf(() => service.register('stranger', PASSWORD, { role, restaurantName: 'X' }))).toBe(403);
+      expect(repo.users).toHaveLength(0);
+    });
+  }
+});
+
+describe('the Company Owner and the Chief Admin are the Chief Admin\'s to manage', () => {
+  const CHIEF = { id: 'chief', role: AdminRole.CHIEF_ADMIN, restaurantId: null };
+  const OTHERS = Object.values(AdminRole).filter((one) => one !== AdminRole.CHIEF_ADMIN);
+  const GUARDED = [AdminRole.COMPANY_OWNER, AdminRole.CHIEF_ADMIN];
+
+  it('a Chief Admin creates one, tied to no restaurant whatever was sent', async () => {
+    const restaurant = repo.addRestaurant({ name: 'Registon' });
+    const created = await service.createUserAsChief(CHIEF, {
+      username: 'boss', password: PASSWORD, role: AdminRole.COMPANY_OWNER, restaurantId: restaurant.id,
+    });
+    expect(created.role).toBe(AdminRole.COMPANY_OWNER);
+    expect(created.restaurantId).toBeNull();
+    await expect(service.login('boss', PASSWORD)).resolves.toBeTruthy();
+  });
+
+  it('never answers with the password hash', async () => {
+    const created = await service.createUserAsChief(CHIEF, { username: 'boss', password: PASSWORD, role: AdminRole.COMPANY_OWNER });
+    expect(JSON.stringify(created)).not.toContain('$2');
+  });
+
+  for (const caller of OTHERS) {
+    for (const role of GUARDED) {
+      it(`${caller} cannot create, promote to, demote or delete a ${role}`, async () => {
+        const restaurant = repo.addRestaurant({ name: 'Registon', ownerId: 'c' });
+        const target = repo.addUser({ username: 'boss', role });
+        const plain = repo.addUser({ username: 'cook', role: AdminRole.KITCHEN, restaurantId: restaurant.id });
+        const me = { id: 'c', role: caller, restaurantId: restaurant.id };
+        expect(await statusOf(() => service.createUserAsChief(me, { username: 'x', password: PASSWORD, role }))).toBe(403);
+        expect(await statusOf(() => service.updateUserRole(caller, plain.id, role))).toBe(403);
+        expect(await statusOf(() => service.updateUserRole(caller, target.id, AdminRole.KITCHEN))).toBe(403);
+        expect(await statusOf(() => service.deleteUser('c', caller, target.id))).toBe(403);
+        expect(await statusOf(() => service.updateUserCredentials(me, target.id, { password: PASSWORD }))).toBe(403);
+        expect(repo.deleted).toHaveLength(0);
+      });
+    }
+  }
+
+  it('promoting a member of staff takes their restaurant off them', async () => {
+    const restaurant = repo.addRestaurant({ name: 'Registon' });
+    const user = repo.addUser({ username: 'a', role: AdminRole.ADMIN, restaurantId: restaurant.id });
+    await service.updateUserRole(AdminRole.CHIEF_ADMIN, user.id, AdminRole.COMPANY_OWNER);
+    expect((await repo.findById(user.id))!.restaurantId).toBeNull();
+    expect(await statusOf(() => service.updateUserRestaurant(AdminRole.CHIEF_ADMIN, user.id, restaurant.id))).toBe(400);
+  });
+});
+
 describe('who may create which accounts', () => {
   const OWNER = { id: 'owner1', role: AdminRole.OWNER, restaurantId: null };
 

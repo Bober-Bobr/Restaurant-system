@@ -37,6 +37,7 @@ import { adminOrInviteAuthMiddleware } from './modules/vinvite/vinvite.middlewar
 import { reviewRouter } from './modules/review/review.routes.js';
 import { expenseRouter } from './modules/expense/expense.routes.js';
 import { reportRouter } from './modules/report/report.routes.js';
+import { companyNoteRouter } from './modules/companyNote/companyNote.routes.js';
 
 export const app = express();
 
@@ -111,7 +112,9 @@ protectedApi.use('/expenses', requireRole(AdminRole.RESTAURANT_MANAGER, AdminRol
 // scope is resolved from what they actually own — see report.scope.ts. Read-only,
 // which is what makes it safe for this to be the one place all three systems'
 // prices are shown side by side.
-protectedApi.use('/reports', requireRole(AdminRole.OWNER, AdminRole.CHIEF_ADMIN), reportRouter);
+protectedApi.use('/reports', requireRole(AdminRole.OWNER, AdminRole.CHIEF_ADMIN, AdminRole.COMPANY_OWNER), reportRouter);
+// A Company Owner's private notes. No other role, the Chief Admin included.
+protectedApi.use('/company-notes', requireRole(AdminRole.COMPANY_OWNER), companyNoteRouter);
 protectedApi.use('/companies', companyRouter);
 // Performers and hosts: not tied to a restaurant, so no requireRestaurant. Each
 // route inside is PERFORMER/HOST-only and scoped to the caller's own id.

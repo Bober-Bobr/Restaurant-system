@@ -36,7 +36,9 @@ import {
  */
 
 export const CHART_CSS = `
-.ch {
+/* The Reports page is named too: its legends, tiles and hero figure stand OUTSIDE
+   a .ch, where these resolved to nothing and the swatches were blank. */
+.ch, .rep-root {
   --ch-revenue: #1baf7a;
   --ch-spend: #c98500;
   --ch-loss: #d64545;
@@ -47,8 +49,8 @@ export const CHART_CSS = `
   --ch-ink: #f1f5f9;
   --ch-ink-2: rgba(226,232,240,0.72);
   --ch-ink-3: rgba(226,232,240,0.5);
-  position: relative;
 }
+.ch { position: relative; }
 .ch svg { display: block; width: 100%; overflow: visible; }
 /* Hairline and SOLID. A dashed grid reads as a projection or a threshold when
    it is only a grid, and at this weight it also shimmers on a phone. */

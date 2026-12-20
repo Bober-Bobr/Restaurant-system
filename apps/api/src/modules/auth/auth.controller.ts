@@ -3,7 +3,7 @@ import { z } from 'zod';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config/env.js';
 import { AuthRepository } from './auth.repository.js';
-import { loginSchema, refreshTokenSchema, registerSchema, updateCredentialsSchema, updateRestaurantSchema, updateRoleSchema } from './auth.schema.js';
+import { createUserSchema, loginSchema, refreshTokenSchema, registerSchema, updateCredentialsSchema, updateRestaurantSchema, updateRoleSchema } from './auth.schema.js';
 import { AuthService } from './auth.service.js';
 import { WORK_AREAS } from '../../utils/workArea.js';
 
@@ -143,7 +143,7 @@ export class AuthController {
     const admin = request.admin!;
     const result = await authService.createUserAsChief(
       { id: admin.id, role: admin.role, restaurantId: admin.restaurantId ?? null },
-      request.body
+      createUserSchema.parse(request.body)
     );
     response.status(201).json(result);
   }

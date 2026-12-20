@@ -11,8 +11,8 @@ import type { AdminRole } from '../store/auth.store';
 //   · tied to one restaurant  → that restaurant's name (ADMIN, EMPLOYEE,
 //     KITCHEN, CATERING_ADMIN, CATERING_EMPLOYEE). This is the whole point —
 //     a manager watching two restaurants can tell the tabs apart.
-//   · platform-wide           → the product name (CHIEF_ADMIN, MANAGER, OWNER,
-//     RESTAURANT_MANAGER, PERFORMER, HOST). None of them belongs to a single
+//   · platform-wide           → the product name (CHIEF_ADMIN, COMPANY_OWNER,
+//     MANAGER, OWNER, RESTAURANT_MANAGER, PERFORMER, HOST). None of them belongs to a single
 //     restaurant, so a restaurant name would be a lie.
 //   · v-connect              → the product name there, for NFC_MAKER and for
 //     the public plaque pages alike.
@@ -32,6 +32,7 @@ export const CONNECT_TITLE = 'V-connect';
  */
 export const PLATFORM_ROLES: readonly AdminRole[] = [
   'CHIEF_ADMIN',
+  'COMPANY_OWNER',
   'MANAGER',
   'OWNER',
   'RESTAURANT_MANAGER',
