@@ -164,13 +164,41 @@ button.co-row { cursor: pointer; transition: background-color 0.15s; }
 .co-title { min-height: 46px; padding-bottom: 8px; font-size: 22px; font-weight: 700; }
 .co-root .co-title { border-bottom: 1px solid var(--adm-line); border-radius: 0; }
 .co-body { font-size: 16px; line-height: 1.55; resize: none; overflow: hidden; color: var(--adm-text); }
-.co-title::placeholder, .co-body::placeholder, .co-check input::placeholder { color: rgba(var(--adm-text-rgb), 0.45); }
-.co-check { display: grid; justify-items: start; }
-.co-check-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; }
-.co-check-row input[type='checkbox'] { width: 24px; height: 24px; flex-shrink: 0; accent-color: var(--adm-accent); }
-.co-check-row input:not([type]) { flex: 1; min-width: 0; min-height: 44px; border: 0; border-bottom: 1px solid var(--adm-line); background: none; color: var(--adm-text); font-size: 16px; }
-.co-check-row .is-done { text-decoration: line-through; opacity: 0.6; }
-.co-check > .co-link { margin-left: -8px; }
+.co-title::placeholder, .co-body::placeholder { color: rgba(var(--adm-text-rgb), 0.45); }
+/* The to-do list: every entry is a field of its own, tick on the left. */
+.co-check { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+.co-check-head { display: flex; align-items: center; gap: 12px; margin-bottom: 2px; font-size: 14px; color: var(--adm-title); }
+.co-check-bar { flex: 1; height: 5px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.08); }
+.co-check-bar i { display: block; height: 100%; border-radius: 3px; background: var(--adm-accent); transition: width 0.2s; }
+.co-check-row {
+  display: flex; align-items: flex-start; min-width: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1); transition: border-color 0.15s, background-color 0.15s;
+}
+.co-check-row:focus-within { border-color: rgba(var(--adm-accent-rgb), 0.7); background: rgba(255, 255, 255, 0.07); }
+.co-check-tick { display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; cursor: pointer; }
+.co-check-tick input {
+  appearance: none; -webkit-appearance: none; width: 24px; height: 24px; margin: 0; border-radius: 8px; cursor: pointer;
+  border: 2px solid rgba(var(--adm-text-rgb), 0.45); background: center / 14px no-repeat; transition: background-color 0.15s, border-color 0.15s;
+}
+.co-check-tick input:checked {
+  border-color: var(--adm-accent); background-color: var(--adm-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%230b1120' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E");
+}
+.co-check-text {
+  flex: 1; min-width: 0; min-height: 48px; padding: 12px 4px 12px 2px; border: 0; background: none; resize: none; overflow: hidden;
+  color: var(--adm-text); font-size: 16px; line-height: 24px; overflow-wrap: anywhere;
+}
+/* The whole row lights up instead. */
+.co-root .co-check-text:focus-visible { outline: none; }
+.co-check-text::placeholder { color: rgba(var(--adm-text-rgb), 0.45); }
+.co-check-row .co-icon { display: grid; place-items: center; width: 46px; height: 48px; color: rgba(var(--adm-text-rgb), 0.5); }
+.co-check-row.is-done { background: none; border-color: rgba(255, 255, 255, 0.06); }
+.co-check-row.is-done .co-check-text { text-decoration: line-through; color: rgba(var(--adm-text-rgb), 0.6); }
+.co-check-add {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 14px; cursor: pointer;
+  border: 1px dashed rgba(var(--adm-accent-rgb), 0.4); background: none; color: var(--adm-accent); font-size: 15px; font-weight: 600; text-align: left;
+}
+.co-check-add span { font-size: 20px; line-height: 1; }
 .co-inline { display: flex; }
 
 .co-add { position: fixed; right: 16px; bottom: calc(var(--co-nav) + 14px); z-index: 24; display: grid; justify-items: end; gap: 10px; }

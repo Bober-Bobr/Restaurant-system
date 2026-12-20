@@ -20,6 +20,23 @@ export function newId(): string {
   return [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * Notes begun on this page that the server has not got yet.
+ *
+ * Kept in memory on purpose. The address also remembers "this is a new note",
+ * but a browser keeps THAT through a reload and through Back and Forward, when
+ * the note has long been saved: it then opened blank, and the first letter typed
+ * would have replaced the whole text. Only an id in here may skip the server.
+ */
+const unsent = new Set<string>();
+export function startNote(): string {
+  const id = newId();
+  unsent.add(id);
+  return id;
+}
+export const isUnsent = (id: string) => unsent.has(id);
+export const noteReachedServer = (id: string) => { unsent.delete(id); };
+
 export const blankForm = (kind: NoteKind, today: string): NoteForm => ({
   kind, title: '', body: '', entryDate: today, sumText: '', usdText: '',
   checklist: [], categoryId: null, restaurantId: null, pinned: false,
@@ -57,6 +74,28 @@ export function progress(checklist: ChecklistItem[]): string | null {
   // The empty line Enter leaves behind is not a thing to do.
   const real = checklist.filter((item) => item.text.trim());
   return real.length === 0 ? null : `${real.filter((item) => item.done).length}/${real.length}`;
+}
+
+export const MAX_ITEMS = 200;
+const MAX_ITEM_TEXT = 500;
+
+/**
+ * What typing or pasting into one line of the checklist makes of the list.
+ *
+ * A line break starts the next item: some phone keyboards type one instead of
+ * reporting Enter, and a pasted list becomes a list. `focusId` is the new line
+ * to write on, if there is one.
+ */
+export function writeItem(items: ChecklistItem[], index: number, value: string): { items: ChecklistItem[]; focusId: string | null } {
+  const [first, ...rest] = value.split(/\r?\n/).map((line) => line.slice(0, MAX_ITEM_TEXT));
+  const added = (rest.length > 1 ? rest.filter((line) => line.trim()) : rest)
+    .slice(0, MAX_ITEMS - items.length)
+    .map((text) => ({ id: newId(), text, done: false }));
+  const changed = { ...items[index], text: first };
+  return {
+    items: [...items.slice(0, index), changed, ...added, ...items.slice(index + 1)],
+    focusId: added[added.length - 1]?.id ?? null,
+  };
 }
 
 export type NoteGroup = { key: 'pinned' | 'today' | 'yesterday' | 'ahead' | string; notes: Note[] };

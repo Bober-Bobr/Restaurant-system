@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../../../api/src/modules/companyNote/companyNote.schema';
 import type { Note, SummaryRow } from '../services/companyNote.service';
 import {
-  blankForm, categoryTotals, dropAllDrafts, formOf, groupNotes, headline, inputOf, isBlank, MAX_NOTE_SUM,
-  MAX_NOTE_USD_CENTS, monthTotals, newId, progress, readDraft, saveDraft,
+  blankForm, categoryTotals, dropAllDrafts, formOf, groupNotes, headline, inputOf, isBlank, isUnsent, MAX_NOTE_SUM,
+  MAX_ITEMS, MAX_NOTE_USD_CENTS, monthTotals, newId, noteReachedServer, progress, readDraft, saveDraft, startNote, writeItem,
 } from './noteModel';
 import { changePct, rangeOf } from './overviewModel';
 import { dayShort, STRINGS, SUGGESTED, translateCompany } from './strings';
@@ -60,6 +61,24 @@ describe('the list', () => {
     expect(progress([item('')])).toBeNull();
   });
 
+  it('turns a line break in the checklist into the next item', () => {
+    const items = [{ id: 'a', text: '', done: true }, { id: 'b', text: 'last', done: false }];
+    const typed = writeItem(items, 0, 'Receipt');
+    expect(typed).toEqual({ items: [{ id: 'a', text: 'Receipt', done: true }, items[1]], focusId: null });
+    // A phone keyboard that types Enter as text: one empty line to write on.
+    const entered = writeItem(items, 0, 'Receipt\n');
+    expect(entered.items.map((one) => one.text)).toEqual(['Receipt', '', 'last']);
+    expect(entered.focusId).toBe(entered.items[1].id);
+    const pasted = writeItem(items, 0, 'one\r\n\r\ntwo\nthree');
+    expect(pasted.items.map((one) => one.text)).toEqual(['one', 'two', 'three', 'last']);
+  });
+
+  it('never makes a checklist the server would refuse', () => {
+    const { items } = writeItem([{ id: 'a', text: '', done: false }], 0, Array(400).fill('x'.repeat(900)).join('\n'));
+    expect(items).toHaveLength(MAX_ITEMS);
+    expect(api.noteSchema.safeParse(inputOf({ ...blankForm('NOTE', '2026-12-20'), checklist: items })).success).toBe(true);
+  });
+
   it('names an untitled note by its first words', () => {
     expect(headline(note({ body: 'Call the bank\nmore' }))).toBe('Call the bank');
     expect(headline(note({ checklist: [{ id: 'a', text: 'Receipt', done: false }] }))).toBe('Receipt');
@@ -112,6 +131,22 @@ describe('text not yet sent', () => {
     dropAllDrafts();
     expect(readDraft('a', null)).toBeNull();
     expect(localStorage.getItem('admin-store')).toBe('x');
+  });
+});
+
+describe('a note begun here', () => {
+  it('skips the server only until its first save', () => {
+    const id = startNote();
+    expect(isUnsent(id)).toBe(true);
+    noteReachedServer(id);
+    expect(isUnsent(id)).toBe(false);
+    // After a reload nothing is remembered, whatever the address still says.
+    expect(isUnsent('a-note-from-before-the-reload')).toBe(false);
+  });
+
+  it('is not taken for unsaved on the word of the address alone', () => {
+    const editor = readFileSync(new URL('./NoteEditor.tsx', import.meta.url), 'utf8');
+    expect(editor).toContain('useState(() => isNew && isUnsent(id))');
   });
 });
 

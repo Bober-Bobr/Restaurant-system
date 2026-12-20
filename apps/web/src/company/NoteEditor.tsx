@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { MoneyInput } from '../components/ui/MoneyInput';
 import { useAutosave } from '../hooks/useAutosave';
 import { companyNoteService, type Note, type NoteKind } from '../services/companyNote.service';
 import {
-  blankForm, dropDraft, formOf, inputOf, isBlank, newId, progress, readDraft, saveDraft, type NoteForm,
+  blankForm, dropDraft, formOf, inputOf, isBlank, isUnsent, MAX_ITEMS, newId, noteReachedServer, progress, readDraft, saveDraft, writeItem, type NoteForm,
 } from './noteModel';
 import { SUGGESTED, useT, type StringKey } from './strings';
 import { useCategories, useNoteSaved } from './useNotes';
@@ -13,7 +13,7 @@ import { useCategories, useNoteSaved } from './useNotes';
 type Place = { id: string; name: string };
 type Props = {
   id: string; today: string; places: Place[];
-  /** Just started here: there is nothing on the server to ask for. */
+  /** Opened as a new note. True again after a reload, so not proof that it is unsaved. */
   isNew: boolean; kind: NoteKind;
   onClose: () => void;
   /** `real` is false for a note that never reached the server. */
@@ -29,7 +29,9 @@ type Props = {
 export function NoteEditor(props: Props) {
   const { id, isNew, kind, today, onClose } = props;
   const { t } = useT();
-  const [fresh] = useState(isNew);
+  // Held for as long as this note stays open: its own first save must not
+  // swap the form out from under the typing.
+  const [fresh] = useState(() => isNew && isUnsent(id));
   const query = useQuery<Note | null>({
     queryKey: ['co-note', id],
     queryFn: async () => {
@@ -58,7 +60,7 @@ export function NoteEditor(props: Props) {
   }
   const note = fresh ? null : query.data ?? null;
   const draft = readDraft(id, note?.updatedAt ?? null);
-  if (!fresh && !note && !draft) {
+  if (!fresh && !note && !draft && !isNew) {
     return <p className="co-quiet">{t('not_found')} <button type="button" className="co-link" onClick={onClose}>{t('back')}</button></p>;
   }
   if (note?.deletedAt) return <p className="co-quiet">{t('not_found')} <button type="button" className="co-link" onClick={onClose}>{t('back')}</button></p>;
@@ -94,6 +96,7 @@ function Form({ id, places, version, initial, draft, onSaved, onBusy, onClose, o
   const save = async (input: ReturnType<typeof inputOf>) => {
     const saved = await companyNoteService.save(id, input);
     base.current = saved.updatedAt;
+    noteReachedServer(id);
     onSaved(saved.updatedAt);
     noteSaved(saved);
     // Whatever was typed while this was on its way is still unsent.
@@ -237,7 +240,7 @@ function Checklist({ items, onChange }: { items: NoteForm['checklist']; onChange
   const { t } = useT();
   const [focusId, setFocusId] = useState<string | null>(null);
   const insert = (after: number) => {
-    if (items.length >= 200) return;
+    if (items.length >= MAX_ITEMS) return;
     const made = { id: newId(), text: '', done: false };
     setFocusId(made.id);
     onChange([...items.slice(0, after + 1), made, ...items.slice(after + 1)]);
@@ -249,39 +252,74 @@ function Checklist({ items, onChange }: { items: NoteForm['checklist']; onChange
   const change = (index: number, patch: Partial<NoteForm['checklist'][number]>) =>
     onChange(items.map((item, at) => (at === index ? { ...item, ...patch } : item)));
 
+  const write = (index: number, value: string) => {
+    const next = writeItem(items, index, value);
+    if (next.focusId) setFocusId(next.focusId);
+    onChange(next.items);
+  };
+  const written = items.filter((item) => item.text.trim());
+  const share = written.length > 0 ? written.filter((item) => item.done).length / written.length : 0;
+
   return (
     <div className="co-check">
-      {items.length > 0 && <span className="co-hint">{t('checklist')} {progress(items)}</span>}
+      {items.length > 0 && (
+        <div className="co-check-head">
+          <strong>{t('checklist')}</strong>
+          <span className="co-check-bar" aria-hidden="true"><i style={{ width: `${share * 100}%` }} /></span>
+          <span className="co-hint">{progress(items)}</span>
+        </div>
+      )}
       {items.map((item, index) => (
-        <div key={item.id} className="co-check-row">
-          <input type="checkbox" aria-label={item.text || t('item')} checked={item.done} onChange={(e) => change(index, { done: e.target.checked })} />
-          <input
-            className={item.done ? 'is-done' : undefined} placeholder={t('item')} aria-label={t('item')} maxLength={500}
-            ref={(node) => { if (node && focusId === item.id && document.activeElement !== node) { node.focus(); setFocusId(null); } }}
-            value={item.text} onChange={(e) => change(index, { text: e.target.value })}
+        <div key={item.id} className={`co-check-row${item.done ? ' is-done' : ''}`}>
+          {/* The label is the whole left end of the row, so a thumb need not aim. */}
+          <label className="co-check-tick">
+            <input type="checkbox" aria-label={item.text || t('item')} checked={item.done} onChange={(e) => change(index, { done: e.target.checked })} />
+          </label>
+          <Growing
+            className="co-check-text" rows={1} placeholder={t('item')} label={t('item')} enterKeyHint="next"
+            focus={focusId === item.id} onFocused={() => setFocusId(null)}
+            value={item.text} onChange={(text) => write(index, text)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') { e.preventDefault(); insert(index); }
               if (e.key === 'Backspace' && !item.text) { e.preventDefault(); removeAt(index); }
             }}
           />
-          <button type="button" className="co-icon" aria-label={t('remove_item')} onClick={() => removeAt(index)}>✕</button>
+          <button type="button" className="co-icon" aria-label={t('remove_item')} onClick={() => removeAt(index)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </div>
       ))}
-      <button type="button" className="co-link" onClick={() => insert(items.length - 1)}>+ {t(items.length ? 'item' : 'checklist')}</button>
+      <button type="button" className="co-check-add" onClick={() => insert(items.length - 1)}>
+        <span aria-hidden="true">+</span>{t(items.length ? 'item' : 'checklist')}
+      </button>
     </div>
   );
 }
 
-/** A text box as tall as its text, so a long note scrolls as one page. */
-function Growing({ value, onChange, label, ...rest }: {
-  value: string; onChange: (value: string) => void; label: string; className: string; placeholder: string; maxLength: number;
+/** A text box as tall as its text, so nothing written in it is hidden. */
+function Growing({ value, onChange, label, focus, onFocused, rows = 4, ...rest }: {
+  value: string; onChange: (value: string) => void; label: string; className: string; placeholder: string;
+  rows?: number; maxLength?: number; enterKeyHint?: 'next'; onKeyDown?: React.KeyboardEventHandler;
+  /** Put the cursor here as soon as the box appears. */
+  focus?: boolean; onFocused?: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    node.style.height = 'auto';
-    node.style.height = `${node.scrollHeight}px`;
+  useLayoutEffect(() => {
+    const fit = () => {
+      const node = ref.current;
+      if (!node) return;
+      node.style.height = 'auto';
+      node.style.height = `${node.scrollHeight}px`;
+    };
+    fit();
+    // A phone turned upright wraps the same words onto more lines.
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
   }, [value]);
-  return <textarea {...rest} ref={ref} rows={4} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />;
+  useLayoutEffect(() => {
+    if (!focus || !ref.current) return;
+    ref.current.focus();
+    onFocused?.();
+  }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <textarea {...rest} ref={ref} rows={rows} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />;
 }

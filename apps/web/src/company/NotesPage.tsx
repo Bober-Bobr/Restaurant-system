@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { companyNoteService, type Note, type NoteKind } from '../services/companyNote.service';
 import { formatMoney, formatSom, formatUsd, hasUsd, subtractMoney, type Money } from '../utils/ledgerMoney';
 import { NoteEditor } from './NoteEditor';
-import { categoryTotals, dayKey, groupNotes, headline, monthTotals, newId, progress } from './noteModel';
+import { categoryTotals, dayKey, groupNotes, headline, monthTotals, progress, startNote } from './noteModel';
 import { dayShort, monthName, useT, type StringKey, type T } from './strings';
 import { useCategories, useNoteList, useNotesChanged, useSummary } from './useNotes';
 import { useRestaurants } from './useRestaurants';
@@ -52,7 +52,7 @@ export default function NotesPage() {
   const filtered = !!(q || kind || categoryId || restaurantId);
 
   const open = (noteId: string, state?: object) => navigate(`/notes/${noteId}`, { state: { fromList: true, ...state }, replace: !!id });
-  const write = (newKind: NoteKind) => { setAdding(false); setDeleted(false); open(newId(), { isNew: true, kind: newKind }); };
+  const write = (newKind: NoteKind) => { setAdding(false); setDeleted(false); open(startNote(), { isNew: true, kind: newKind }); };
   // Back, not a new address, when the list is what this note was opened from:
   // otherwise the phone's own back button would walk through every note again.
   const fromList = !!(location.state as { fromList?: boolean } | null)?.fromList;
