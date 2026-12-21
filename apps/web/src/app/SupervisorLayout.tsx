@@ -40,7 +40,26 @@ import networkingLogoSrc from '../assets/networking-logo.png';
 
 const LOCALE_LABELS: Record<Locale, string> = { en: 'EN', ru: 'RU', uz: 'UZ' };
 
-const RAIL_WIDTH = 232;
+const RAIL_WIDTH = 252;
+
+/** One drawing per page of the rail, on a 24px grid, stroked in the row's own ink. */
+const RAIL_ICONS = {
+  '/': 'M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20',
+  '/events': 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+  '/calendar': 'M4 5h16v16H4zM4 10h16M8 2.5v4M16 2.5v4',
+  '/admin/invoices': 'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6',
+  '/admin/notifications': 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
+  '/admin/menu': 'M6 2.5v7a2.5 2.5 0 0 0 5 0v-7M8.5 12v9.5M18 14V2.5c-2.5 1-4 4-4 8V14zM18 14v7.5',
+  '/admin/subcategories': 'M4 4h7v7H4zM13.5 4H20v7h-6.5zM4 13.5h7V20H4zM13.5 13.5H20V20h-6.5z',
+  '/admin/additional': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',
+  '/admin/arrangement': 'M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5',
+  '/admin/photos': 'M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M15.5 9h.01',
+  '/admin/table-categories': 'M3 7h18v4H3zM6 11v8M18 11v8',
+  '/admin/halls': 'M4 21V6l8-3 8 3v15M2 21h20M10 21v-5h4v5M8 10h.01M12 10h.01M16 10h.01',
+  '/admin/extra-services': 'm12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z',
+  '/admin/settings': 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  '/devices': 'M7 2.5h10v19H7zM11 18.5h2',
+};
 
 /** The header's Tablet link — switched off until the owner asks for it back. */
 const SHOW_TABLET_LINK = false;
@@ -97,7 +116,7 @@ export const SupervisorLayout = () => {
 
   // Grouped rather than flat: the rail has the vertical room the banquet tab bar
   // did not, so nothing needs an overflow menu and every page is one click away.
-  const navGroups: { label: string; items: { to: string; label: string }[] }[] = [
+  const navGroups: { label: string; items: { to: keyof typeof RAIL_ICONS; label: string }[] }[] = [
     {
       label: t('nav_group_bookings'),
       items: [
@@ -138,40 +157,26 @@ export const SupervisorLayout = () => {
 
   const isActive = (path: string) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path));
 
-  const railLinkStyle = (active: boolean): React.CSSProperties => ({
-    display: 'block',
-    padding: '8px 12px',
-    borderRadius: 3,
-    fontSize: 13,
-    fontWeight: active ? 700 : 500,
-    textDecoration: 'none',
-    letterSpacing: '0.01em',
-    color: active ? 'var(--adm-accent)' : 'rgba(var(--adm-text-rgb),0.72)',
-    background: active ? 'rgba(var(--adm-accent-rgb),0.1)' : 'transparent',
-    borderLeft: `2px solid ${active ? 'var(--adm-accent)' : 'transparent'}`,
-    transition: 'all 0.16s',
-  });
-
+  // Styled by the `svr-nav-*` rules at the foot of this file, not by the shared
+  // `.adm-nav-item`: that one draws an underline made for a horizontal tab bar,
+  // which here cut through the middle of the row.
   const rail = (onNavigate?: () => void) => (
     <>
       {navGroups.map((group) => (
-        <div key={group.label} style={{ marginBottom: 16 }}>
-          <p style={{
-            margin: '0 0 5px 12px', fontSize: 10, fontWeight: 700,
-            letterSpacing: '0.14em', textTransform: 'uppercase',
-            color: 'rgba(var(--adm-text-rgb), calc(0.34 + var(--lx-boost, 0)))',
-          }}>
-            {group.label}
-          </p>
+        <div key={group.label} className="svr-nav-group">
+          <p className="svr-nav-caption">{group.label}</p>
           {group.items.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               onClick={onNavigate}
-              className={`adm-nav-item${isActive(item.to) ? ' is-active' : ''}`}
-              style={railLinkStyle(isActive(item.to))}
+              className={`svr-nav-link${isActive(item.to) ? ' is-active' : ''}`}
+              aria-current={isActive(item.to) ? 'page' : undefined}
             >
-              {item.label}
+              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d={RAIL_ICONS[item.to]} />
+              </svg>
+              <span>{item.label}</span>
             </Link>
           ))}
         </div>
@@ -365,7 +370,7 @@ export const SupervisorLayout = () => {
             width: RAIL_WIDTH, flexShrink: 0,
             position: 'sticky', top: 68, alignSelf: 'flex-start',
             maxHeight: 'calc(100vh - 68px)', overflowY: 'auto',
-            padding: '18px 10px 24px',
+            padding: '16px 12px 24px',
             borderRight: '1px solid var(--adm-line)',
           }}
         >
@@ -402,7 +407,7 @@ export const SupervisorLayout = () => {
               backdropFilter: 'blur(18px)',
               WebkitBackdropFilter: 'blur(18px)',
               borderRight: '1px solid var(--adm-line)',
-              padding: '72px 12px 24px',
+              padding: '88px 12px 24px',
               overflowY: 'auto',
             }}
           >
@@ -421,7 +426,33 @@ export const SupervisorLayout = () => {
       )}
 
       <style>{`
+        /* The rail is read at arm's length on every page, so its rows are full
+           ink at body size; the open page is a filled row, not a tint. */
+        .svr-nav-group + .svr-nav-group { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--adm-line); }
+        .svr-nav-caption {
+          margin: 0 0 6px 12px; font-size: 12px; font-weight: 800; line-height: 1.3;
+          letter-spacing: 0.08em; text-transform: uppercase; color: var(--adm-accent);
+        }
+        .svr-nav-link {
+          display: flex; align-items: center; gap: 11px;
+          min-height: 38px; padding: 6px 12px; margin-bottom: 2px; border-radius: 6px;
+          font-size: 15px; font-weight: 600; line-height: 1.25;
+          color: var(--adm-text); text-decoration: none;
+          transition: background 0.16s, color 0.16s;
+        }
+        .svr-nav-link svg { flex-shrink: 0; color: var(--adm-accent); }
+        .svr-nav-link:hover { background: rgba(var(--adm-accent-rgb), 0.1); }
+        .svr-nav-link:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 1px; }
+        .svr-nav-link.is-active { background: var(--adm-accent); color: var(--adm-accent-ink); font-weight: 700; }
+        .svr-nav-link.is-active svg { color: inherit; }
+        /* A short laptop screen: closer rows, same type. */
+        @media (min-width: 1001px) and (max-height: 860px) {
+          .svr-nav-link { min-height: 33px; padding-top: 4px; padding-bottom: 4px; margin-bottom: 1px; }
+          .svr-nav-group + .svr-nav-group { margin-top: 9px; padding-top: 9px; }
+          .svr-nav-caption { margin-bottom: 3px; }
+        }
         @media (max-width: 1000px) {
+          .svr-nav-link { min-height: 44px; font-size: 16px; }
           .svr-rail { display: none !important; }
           .svr-nav-toggle { display: inline-flex !important; align-items: center; justify-content: center; }
           .svr-locale, .svr-logout { display: none !important; }
