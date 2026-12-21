@@ -1,6 +1,7 @@
 import { type EventStatus, type EventType, type Region, Prisma } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
 import type { Section } from '../../utils/section.js';
+import type { ActivityRow } from './event.activity.js';
 
 export type CreateEventData = {
   customerName: string;
@@ -26,6 +27,9 @@ export type CreateEventData = {
   honoreePersonName?: string;
   /** Takes the whole area rather than named tables — see event.floorTables.ts. */
   wholeHall?: boolean;
+  /** Who took the booking — set by the service from the token. */
+  createdBy?: string;
+  createdById?: string;
 };
 
 const CREATE_RETRIES = 5;
@@ -128,8 +132,8 @@ export class EventRepository {
 
   // ── Partial (installment) payments towards the event invoice ──
 
-  async addPayment(eventId: string, amountCents: number, note?: string) {
-    return prisma.eventPayment.create({ data: { eventId, amountCents, note } });
+  async addPayment(eventId: string, amountCents: number, note?: string, createdBy?: string | null) {
+    return prisma.eventPayment.create({ data: { eventId, amountCents, note, createdBy } });
   }
 
   // ── Changes to the invoice total (EventAdjustment) ──
@@ -138,6 +142,26 @@ export class EventRepository {
     amountCents: number; previousTotalCents: number; newTotalCents: number; comment: string; createdBy: string | null;
   }) {
     return prisma.eventAdjustment.create({ data: { eventId, ...data } });
+  }
+
+  // ── Who did what (EventActivity) ──
+
+  async addActivity(eventId: string, row: ActivityRow) {
+    return prisma.eventActivity.create({
+      data: { eventId, ...row, detail: row.detail as Prisma.InputJsonValue | undefined },
+    });
+  }
+
+  async markChanged(eventId: string, username: string) {
+    return prisma.event.updateMany({ where: { id: eventId }, data: { lastChangedBy: username, lastChangedAt: new Date() } });
+  }
+
+  async listActivity(eventId: string) {
+    return prisma.eventActivity.findMany({
+      where: { eventId },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, kind: true, actor: true, actorRole: true, amountCents: true, detail: true, createdAt: true },
+    });
   }
 
   async deletePayment(eventId: string, paymentId: string) {

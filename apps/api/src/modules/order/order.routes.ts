@@ -24,6 +24,8 @@ const floorRoles = requireRole(
 // waiter's lists or statistics.
 const bookingRoles = requireRole(
   AdminRole.SUPERVISOR,
+  // For a booking she took herself — `placeForBooking` checks whose it is.
+  AdminRole.HOSTESS,
   AdminRole.CHIEF_ADMIN,
 );
 

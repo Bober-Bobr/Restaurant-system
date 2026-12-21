@@ -12,3 +12,11 @@ import type { AdminRole } from '../store/auth.store';
 export function eventsPath(role: AdminRole | null | undefined): string {
   return role === 'SUPERVISOR' ? '/events' : '/';
 }
+
+/**
+ * Whether the calendar should offer "Edit". The hostess has no events page, so
+ * the button would drop her back on the calendar she pressed it from.
+ */
+export function opensEventEditor(role: AdminRole | null | undefined): boolean {
+  return role !== 'HOSTESS';
+}

@@ -1,6 +1,8 @@
-import type { Event, MenuItem, TableCategory, TableCategoryPackageItem, Hall } from '../types/domain';
+import type { Event, EventActivity, MenuItem, TableCategory, TableCategoryPackageItem, Hall } from '../types/domain';
 import type { Locale, translate } from './translate';
-import { effectiveRatePerPerson } from './tablePricing';
+import { shortWhen } from './eventHistory';
+import { baseInvoiceTotalCents, invoiceOutstandingCents, invoiceTotalCents } from './invoice';
+import { chargedExtras } from './tablePricing';
 
 type TranslateFn = (key: Parameters<typeof translate>[0]) => string;
 
@@ -87,16 +89,32 @@ export function diningDishRows(
 }
 
 /**
- * What a food-service order came to, from its own lines.
+ * Who took a booking and everybody who has changed it, for the printed sheet.
  *
- * Read from the lines rather than the `totalCents` stored beside them, for the
- * reason `diningPortions` is: it is one free-form JSON column, and a figure that
- * its own lines do not add up to must not be the one on the invoice.
+ * One line per PERSON with their latest change, in the order they last touched
+ * it: a sheet is not the history, and one admin's nine edits are one name. A
+ * payment is not a change to the booking, so whoever only took money is not
+ * listed. Without the history (it could not be fetched) the booking still
+ * carries its last changer.
  */
-export function diningTotalCents(event: Pick<Event, 'menuConfig'>): number {
-  const order = event.menuConfig?.diningOrder;
-  if (!order) return 0;
-  return order.lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+export function bookingPeople(event: Event, activity: EventActivity[] | null) {
+  const latest = new Map<string, string>();
+  const note = (name: string | null | undefined, when: string | null | undefined) => {
+    if (!name || !when) return;
+    const had = latest.get(name);
+    if (!had || new Date(when) > new Date(had)) latest.set(name, when);
+  };
+  for (const row of activity ?? []) {
+    if (row.kind !== 'CREATED' && row.kind !== 'PAYMENT') note(row.actor, row.createdAt);
+  }
+  note(event.lastChangedBy, event.lastChangedAt);
+  return {
+    createdBy: event.createdBy ?? null,
+    createdAt: shortWhen(event.createdAt),
+    changes: [...latest.entries()]
+      .sort((a, b) => new Date(a[1]).getTime() - new Date(b[1]).getTime())
+      .map(([name, when]) => ({ name, when: shortWhen(when) })),
+  };
 }
 
 // Build the payload POSTed to /public/export/pdf (and /excel) to regenerate the
@@ -111,6 +129,8 @@ export function buildEventExportPayload(
     restaurantLogoUrl: string | null;
     locale: Locale;
     t: TranslateFn;
+    /** The booking's history, or null when it could not be read. */
+    activity: EventActivity[] | null;
   },
 ) {
   const { menuItems, tableCategories, halls, restaurantName, restaurantLogoUrl, locale, t } = opts;
@@ -120,12 +140,9 @@ export function buildEventExportPayload(
   const tableCategory = tableCategories.find((tc) => tc.id === event.tableCategoryId);
   const hall = halls.find((h) => h.id === event.hallId);
 
-  // Each selected Extra is served to every guest → quantity = guestCount.
-  const extras = cfg?.extras ?? {};
-  const selectedItems: Record<string, number> = {};
-  for (const [id, qty] of Object.entries(extras)) {
-    if (qty > 0) selectedItems[id] = guestCount;
-  }
+  // The paid Additional dishes, in the quantity they are charged for: one per
+  // guest at a banquet, the portions ordered in Small Banquets (chargedExtras).
+  const selectedItems = chargedExtras(cfg?.extras ?? {}, guestCount, event.section === 'SMALL_BANQUET');
 
   const includedDishes = tableCategory
     ? buildTableDishes(
@@ -137,10 +154,16 @@ export function buildEventExportPayload(
       )
     : [];
 
-  // A food-service booking's dishes and money, which come from the order
-  // snapshot rather than from a table package it does not have.
-  const orderedDishes = diningDishRows(event, menuItems);
-  const diningCents = diningTotalCents(event);
+  // A food-service booking's dishes come from the order snapshot rather than
+  // from a table package it does not have. Dishes added on the Events page are
+  // billed as well, so they are listed: a sheet must not charge for food it does
+  // not name.
+  const orderedDishes = [
+    ...diningDishRows(event, menuItems),
+    ...(event.selections ?? []).filter((sel) => sel.quantity > 0 && sel.menuItem).map((sel) => ({
+      name: sel.menuItem.name, category: sel.menuItem.category, qty: sel.quantity,
+    })),
+  ];
   // A service order's two charges, as STORED when it was placed — never
   // re-derived, so the sheet bills what the host agreed to.
   const order = cfg?.diningOrder;
@@ -150,21 +173,6 @@ export function buildEventExportPayload(
   const entertainment = order?.entertainment && order.entertainment.totalCents >= 0
     ? order.entertainment
     : undefined;
-  const chargesCents = (serviceCharge?.cents ?? 0) + (entertainment?.totalCents ?? 0);
-
-  // Pricing rebuilt from stored data (no ad-hoc discount is persisted).
-  const menuSubtotalCents = menuItems.reduce(
-    (sum, item) => sum + item.priceCents * (selectedItems[item.id] ?? 0), 0,
-  );
-  // Dishes the guest took off the table came off the rate when they booked, so
-  // the rebuilt document has to price it the same way — see utils/tablePricing.
-  const ratePerPerson = effectiveRatePerPerson(tableCategory, cfg?.removedPackageItemIds ?? []);
-  const tableRateCents = tableCategory ? ratePerPerson * guestCount : 0;
-  // The order's own money is ADDED rather than substituted: a booking can hold
-  // both (a banquet whose host also ordered dishes for the pass), and a
-  // document that priced one of the two would be wrong about the evening.
-  const subtotalCents = menuSubtotalCents + tableRateCents + diningCents + chargesCents;
-  const perGuestCents = guestCount > 0 ? Math.round(subtotalCents / guestCount) : subtotalCents;
 
   // Optional children's table add-on.
   const childrenTableCategory = event.childrenTableCategoryId
@@ -184,13 +192,22 @@ export function buildEventExportPayload(
     comment: a.comment,
     createdBy: a.createdBy ?? null,
   }));
-  const adjustmentsSum = adjustments.reduce((sum, a) => sum + a.amountCents, 0);
-  const beforeAdjustmentsCents = subtotalCents + childrenSubtotalCents;
-  const totalCents = Math.max(0, beforeAdjustmentsCents + adjustmentsSum);
 
-  // Prepaid deposit, subtracted from the total.
+  // ── The money: the BILL'S figures, never worked out again here ───────────
+  // This used to price the booking a second time from its package and extras,
+  // which missed whatever only the booking knows: a discount or a total typed in
+  // the kiosk, paid services, dishes added on the Events page. The sheet and the
+  // Bills page then asked the same customer for two different sums.
+  const beforeAdjustmentsCents = baseInvoiceTotalCents(event);
+  const totalCents = invoiceTotalCents(event);
+  // The children's table has a line of its own; the rest is spread over the guests.
+  const adultsCents = Math.max(0, beforeAdjustmentsCents - childrenSubtotalCents);
+  const perGuestCents = guestCount > 0 ? Math.round(adultsCents / guestCount) : adultsCents;
+
+  // What has been paid: the deposit, and every payment taken since.
   const depositCents = event.depositCents ?? 0;
-  const amountDueCents = Math.max(0, totalCents - depositCents);
+  const payments = (event.payments ?? []).map((p) => ({ amountCents: p.amountCents, when: shortWhen(p.createdAt) }));
+  const amountDueCents = invoiceOutstandingCents(event);
 
   const childrenExport = childrenActive
     ? {
@@ -223,6 +240,8 @@ export function buildEventExportPayload(
     ...(serviceCharge ? { serviceCharge } : {}),
     ...(entertainment ? { entertainment } : {}),
     ...(adjustments.length > 0 ? { adjustments, beforeAdjustmentsCents } : {}),
+    ...(payments.length > 0 ? { payments } : {}),
+    people: bookingPeople(event, opts.activity),
     pricing: {
       perGuestCents,
       originalPerGuestCents: perGuestCents,

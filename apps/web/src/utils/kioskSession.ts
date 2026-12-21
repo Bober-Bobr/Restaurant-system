@@ -1,3 +1,4 @@
+import { takesSmallBanquetBookings } from './section';
 import type { AdminRole } from '../store/auth.store';
 import type { translate } from './translate';
 
@@ -95,7 +96,7 @@ export function kioskSessionsFor(
   role: AdminRole | null | undefined,
   restaurant?: { moduleCatering?: boolean | null },
 ): KioskSession[] {
-  if (role !== 'SUPERVISOR') return ['banquet'];
+  if (!takesSmallBanquetBookings(role)) return ['banquet'];
   return restaurant?.moduleCatering ? ['banquet', 'dining'] : ['banquet'];
 }
 

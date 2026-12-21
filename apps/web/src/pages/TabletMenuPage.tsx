@@ -1,5 +1,5 @@
 import { chargedExtras } from '../utils/tablePricing';
-import { sectionOfRole } from '../utils/section';
+import { sectionOfRole, takesSmallBanquetBookings } from '../utils/section';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -993,7 +993,7 @@ function DishSwapModal({
   // clip this position:fixed overlay to the card instead of the full viewport.
   // The portal escapes the themed <main>, so re-apply the restaurant theme vars.
   return createPortal(
-    <div onClick={onClose} className={useAuthStore.getState().role === 'SUPERVISOR' ? 'svr-kiosk' : undefined}
+    <div onClick={onClose} className={takesSmallBanquetBookings(useAuthStore.getState().role) ? 'svr-kiosk' : undefined}
       style={{
         ...tabletThemeVars(kioskTheme(useAuthStore.getState().role, { accent: themeAccent, bg: themeBg })),
         position: 'fixed', inset: 0, zIndex: 9999,
@@ -1111,7 +1111,7 @@ function ExtraReplaceModal({
   const themeBg = usePublicDataStore((s) => s.tabletBgColor);
 
   return createPortal(
-    <div onClick={onClose} className={useAuthStore.getState().role === 'SUPERVISOR' ? 'svr-kiosk' : undefined}
+    <div onClick={onClose} className={takesSmallBanquetBookings(useAuthStore.getState().role) ? 'svr-kiosk' : undefined}
       style={{
         ...tabletThemeVars(kioskTheme(useAuthStore.getState().role, { accent: themeAccent, bg: themeBg })),
         position: 'fixed', inset: 0, zIndex: 9999,
@@ -1862,7 +1862,7 @@ export const TabletMenuPage = () => {
   // The paid Extra currently choosing which included dish it should replace.
   const [replacingExtra, setReplacingExtra] = useState<MenuItem | null>(null);
   // The section's staff are mid-booking here: no greeting in the way.
-  const [welcomeShown, setWelcomeShown] = useState(() => isTabletWelcomeShown() || useAuthStore.getState().role === 'SUPERVISOR');
+  const [welcomeShown, setWelcomeShown] = useState(() => isTabletWelcomeShown() || takesSmallBanquetBookings(useAuthStore.getState().role));
 
   // ── Which evening this is ────────────────────────────────────────────────
   // Small Banquets serves two from one tablet; every other kiosk has one and
@@ -1940,7 +1940,7 @@ export const TabletMenuPage = () => {
 
   const selectedTableCategory = tableCategories?.find((tc) => tc.id === selectedTableCategoryId);
 
-  const bookingSteps = role === 'SUPERVISOR' && session === 'banquet' ? (
+  const bookingSteps = takesSmallBanquetBookings(role) && session === 'banquet' ? (
     <KioskBookingSteps stage={4} locale={locale} onClose={() => { reset(); navigate('/'); }} />
   ) : null;
 
@@ -2148,7 +2148,7 @@ export const TabletMenuPage = () => {
             locale={locale}
             setLocale={setLocale}
             t={t}
-            steps={role === 'SUPERVISOR' && session === 'banquet' ? <KioskBookingSteps stage={4} locale={locale} compact /> : undefined}
+            steps={takesSmallBanquetBookings(role) && session === 'banquet' ? <KioskBookingSteps stage={4} locale={locale} compact /> : undefined}
           />
         )}
 
@@ -2217,11 +2217,11 @@ export const TabletMenuPage = () => {
                   draft. A reload keeps it (that is the whole point of persisting
                   it); a draft that outlived the guest who made it would greet the
                   next one with somebody else's order. */}
-              {!(role === 'SUPERVISOR' && selectedTableCategoryId) && (
+              {!(takesSmallBanquetBookings(role) && selectedTableCategoryId) && (
                 <button type="button" onClick={() => { reset(); navigate('/'); }}
                   className="inline-flex items-center gap-2 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
                   style={{ background: 'rgba(var(--lx-w, 255,255,255), 0.08)', color: 'rgba(var(--lx-w, 255,255,255), calc(0.8 + var(--lx-boost, 0)))', border: '1px solid rgba(var(--lx-w, 255,255,255), 0.15)' }}>
-                  ← {t('events')}
+                  ← {t(role === 'HOSTESS' ? 'calendar' : 'events')}
                 </button>
               )}
             </div>
@@ -2429,7 +2429,7 @@ export const TabletMenuPage = () => {
                       className="shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide transition-all duration-200 sm:w-full sm:whitespace-normal sm:rounded-xl sm:px-3.5 sm:py-2 sm:text-left"
                       style={activeCategory === cat
                         ? { background: 'var(--rg-accent)', color: 'var(--rg-bg)', boxShadow: '0 4px 14px rgba(var(--rg-accent-rgb),0.35)' }
-                        : { background: 'rgba(var(--rg-accent-rgb),0.08)', color: 'rgba(217,184,74,0.9)', border: '1px solid rgba(var(--rg-accent-rgb),0.28)' }}>
+                        : { background: 'rgba(var(--rg-accent-rgb),0.08)', color: 'var(--lx-kiosk-gold, rgba(217,184,74,0.9))', border: '1px solid rgba(var(--rg-accent-rgb),0.28)' }}>
                       {cat === null ? t('filter_all') : t(cat.toLowerCase() as Parameters<typeof translate>[0])}
                     </button>
                   ))}

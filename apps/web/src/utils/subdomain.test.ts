@@ -27,6 +27,7 @@ const HOSTS = {
   performer: 'https://performer.v-menu.uz/',
   banquet: 'https://banquet.v-menu.uz/registon',
   supervisor: 'https://supervisor.v-menu.uz/registon',
+  hostess: 'https://hostess.v-menu.uz/registon',
   foodAdmin: 'https://food-admin.v-menu.uz/registon',
   catering: 'https://v-menu.uz/registon',
   foodSite: 'https://test.v-menu.uz/registon',
@@ -52,6 +53,7 @@ describe('each host is claimed by exactly one product', () => {
     performer: sub.isPerformerSubdomain,
     banquet: sub.isBanquetHost,
     supervisor: sub.isSupervisorHost,
+    hostess: sub.isHostessHost,
     foodAdmin: sub.isFoodAdminHost,
     foodSite: sub.isFoodSiteHost,
     event: sub.isEventSubdomain,
@@ -61,7 +63,7 @@ describe('each host is claimed by exactly one product', () => {
     root: [], www: [], localhost: [],
     admin: ['admin'], cabinet: ['cabinet'], manager: ['manager'], rmanager: ['rmanager'],
     performer: ['performer'], banquet: ['banquet'], foodAdmin: ['foodAdmin'],
-    supervisor: ['supervisor'],
+    supervisor: ['supervisor'], hostess: ['hostess'],
     catering: [], foodSite: ['foodSite'],
     invite: ['inviteRoot'], inviteSite: ['inviteRoot'],
     connect: ['connectRoot'], nfc: ['nfcBuilder'], plaque: ['connectRoot'],
@@ -218,6 +220,14 @@ describe('the Small Banquets host', () => {
     expect(sub.buildSupervisorUrl('registon')).toBe('https://supervisor.v-menu.uz/registon/');
     expect(sub.buildSupervisorUrl('registon', { _at: 'tok' }))
       .toBe('https://supervisor.v-menu.uz/registon/?_at=tok');
+  });
+});
+
+describe('the hostess host', () => {
+  it('serves its routes beneath the slug, and builds links the same way', () => {
+    at(HOSTS.hostess);
+    expect(sub.routerBasename()).toBe('/registon');
+    expect(sub.buildHostessUrl('registon', { _at: 'tok' })).toBe('https://hostess.v-menu.uz/registon/?_at=tok');
   });
 });
 

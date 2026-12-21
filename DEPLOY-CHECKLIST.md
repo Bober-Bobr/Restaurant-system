@@ -4844,3 +4844,65 @@ Check after deploy, on a phone:
   Overview shows the three systems;
 - write an expense and an income, reload, find them by search, delete one, Undo;
 - sign in as an Owner: Reports open as before, and no Company Owner role is offered.
+
+## 108. Small Banquets: the Hostess, a new floor-plan PDF, and who did what
+
+Two migrations (`20261221100000_admin_role_hostess`,
+`20261221100100_event_activity`), applied by `deploy.sh`. Keep them separate.
+
+**The new address** needs DNS, nginx and TLS, like `supervisor.v-menu.uz`:
+
+1. DNS: an `A` record `hostess` → the server's IP.
+2. nginx, `/etc/nginx/sites-available/hostess.v-menu.uz`, then link it into
+   `sites-enabled`, `nginx -t`, reload:
+
+```nginx
+server {
+    listen 80;
+    server_name hostess.v-menu.uz;
+    root /var/www/restaurant;
+    index index.html;
+    location / { try_files $uri $uri/ /index.html; }
+}
+```
+
+3. TLS: `certbot --nginx -d hostess.v-menu.uz` (a certificate of its own, so the
+   existing name lists are untouched).
+
+What changed:
+
+- **Hostess**: made by the Chief Admin or the Owner, always with a restaurant.
+  She signs in at `v-menu.uz/login` and gets the calendar, "View tables" and
+  "+ New booking". The server refuses her everything else.
+- **Owner's cabinet → Users** now offers Supervisor, Hostess and Small Kitchen.
+  Such accounts used to show as "Administrator" in the role menu there.
+- **Supervisor and Small Kitchen** signing in at `v-menu.uz/login` now go straight
+  to `supervisor.v-menu.uz`. They used to be sent to the banquet address, which is
+  closed when the restaurant has no banquet module.
+- **Floor-plan PDF**: reserved tables stand out, each booking starts with its table
+  numbers, the booking's own number is small and last.
+- **Events and Bills** show who created a booking, who changed it last and who took
+  each payment, with a full history. Older bookings and payments say "not recorded":
+  the name was never stored.
+
+- **Permissions**: only admins (Chief Admin, Manager, Owner, Admin, Supervisor, Food
+  Admin) can change dishes, halls and photos on the server; table packages and paid
+  services, the same without the Food Admin. Waiters, employees, both kitchens and the
+  hostess can only read them.
+- **Booking PDF** (Events and Bills): who created the booking and who changed it.
+- **The same PDF asks for what Bills asks for**: every payment is listed and taken
+  off, and the total is the bill's own (discounts, typed totals and paid services
+  included). For a tablet booking made before 11 November 2026 the bill never
+  recorded the extras, so its PDF can now show less than it used to: compare the
+  two and correct the bill with "Change the total" if it is short.
+- **Banquet Employee**: confirming a booking on the tablet works (it was refused).
+- **Events**: Edit, PDF, Move and Delete stay on the right of the screen, in larger
+  type. Buttons beside the floor plan, greyed-out buttons and the banquet planner's
+  category buttons are readable.
+
+Check after deploy:
+
+- create a Hostess, sign in on a phone, take a booking, see it in the calendar;
+- as the supervisor, open Events: the booking names her; take a payment on Bills and
+  see your own name beside it; open "History";
+- print the floor plan for a day with bookings.

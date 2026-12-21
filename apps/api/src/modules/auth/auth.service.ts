@@ -28,7 +28,7 @@ export type DeviceInfo = { userAgent?: string | null; ipAddress?: string | null 
 // platform roles (CHIEF_ADMIN, COMPANY_OWNER, MANAGER, OWNER, RESTAURANT_MANAGER, NFC_MAKER)
 // are not restaurant-scoped and are never gated here.
 //
-// SUPERVISOR and SMALL_KITCHEN are deliberately absent: Small Banquets ships
+// SUPERVISOR, SMALL_KITCHEN and HOSTESS are deliberately absent: Small Banquets ships
 // without an entitlement of its own, so there is no column to gate it on and
 // inventing one silently would lock the section behind a switch nobody was told
 // to turn on. SMALL_KITCHEN in particular must NOT borrow `moduleBanquet` from
@@ -67,11 +67,11 @@ export function canManageFoodEmployees(role: AdminRole): boolean {
   return FOOD_EMPLOYEE_MANAGERS.includes(role);
 }
 
-// The Small Banquets section's own staff: the SUPERVISOR who runs it and the
-// SMALL_KITCHEN that cooks for it. Both are pinned to SMALL_BANQUET by
+// The Small Banquets section's own staff: the SUPERVISOR who runs it, the
+// SMALL_KITCHEN that cooks for it and the HOSTESS who books it. All are pinned to SMALL_BANQUET by
 // `sectionForRole`, and stating them as one list is what stops a third
 // small-banquet role being added later with only half these rules applied to it.
-const SMALL_BANQUET_ROLES: AdminRole[] = [AdminRole.SUPERVISOR, AdminRole.SMALL_KITCHEN];
+const SMALL_BANQUET_ROLES: AdminRole[] = [AdminRole.SUPERVISOR, AdminRole.SMALL_KITCHEN, AdminRole.HOSTESS];
 
 export function isSmallBanquetRole(role: AdminRole): boolean {
   return SMALL_BANQUET_ROLES.includes(role);
@@ -237,7 +237,7 @@ export class AuthService {
         payload.role === AdminRole.CHIEF_ADMIN ||
         payload.role === AdminRole.MANAGER
       ) {
-        throw createHttpError(403, 'Owners can only create Administrator, Supervisor, Small Banquets Kitchen, Food Admin, Restaurant Manager, Employee, or Kitchen accounts.');
+        throw createHttpError(403, 'Owners can only create Administrator, Supervisor, Hostess, Small Banquets Kitchen, Food Admin, Restaurant Manager, Employee, or Kitchen accounts.');
       }
       // Any restaurant an owner assigns must be one they actually own.
       if (payload.restaurantId) {
@@ -257,6 +257,8 @@ export class AuthService {
       if (isSmallBanquetRole(payload.role) && !payload.restaurantId) {
         throw createHttpError(400, payload.role === AdminRole.SUPERVISOR
           ? 'Select a restaurant for the supervisor.'
+          : payload.role === AdminRole.HOSTESS
+          ? 'Select a restaurant for the hostess.'
           : 'Select a restaurant for the Small Banquets kitchen account.');
       }
     }
@@ -355,7 +357,7 @@ export class AuthService {
     // KITCHEN is, and this is exactly the kind of list a new role gets left out
     // of — leaving it out would have handed the section's cook the ability to
     // delete accounts the role it copies cannot touch.
-    if (callerRole === AdminRole.EMPLOYEE || callerRole === AdminRole.KITCHEN || callerRole === AdminRole.SMALL_KITCHEN) {
+    if (callerRole === AdminRole.EMPLOYEE || callerRole === AdminRole.KITCHEN || callerRole === AdminRole.SMALL_KITCHEN || callerRole === AdminRole.HOSTESS) {
       throw createHttpError(403, 'Forbidden.');
     }
     await this.authRepository.deleteById(targetId);

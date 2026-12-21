@@ -22,7 +22,7 @@ import type { AdminRole } from '../store/auth.store';
 const ROLES: AdminRole[] = [
   'CHIEF_ADMIN', 'MANAGER', 'OWNER', 'ADMIN', 'CATERING_ADMIN', 'RESTAURANT_MANAGER',
   'EMPLOYEE', 'KITCHEN', 'NFC_MAKER', 'PERFORMER', 'HOST', 'CATERING_EMPLOYEE', 'SUPERVISOR',
-  'SMALL_KITCHEN',
+  'SMALL_KITCHEN', 'HOSTESS', 'COMPANY_OWNER',
 ];
 
 describe('the two copies of the section rule agree', () => {
@@ -55,6 +55,13 @@ describe('which section a role works in', () => {
     for (const asked of ['BANQUET', 'SMALL_BANQUET', 'junk', '', null, undefined]) {
       expect(api.resolveSection('SMALL_KITCHEN' as never, asked)).toBe('SMALL_BANQUET');
     }
+  });
+
+  it('and so is the hostess, who also takes its bookings — the kitchen does not', () => {
+    for (const asked of ['BANQUET', 'junk', undefined]) {
+      expect(api.resolveSection('HOSTESS' as never, asked)).toBe('SMALL_BANQUET');
+    }
+    expect(ROLES.filter((role) => web.takesSmallBanquetBookings(role))).toEqual(['SUPERVISOR', 'HOSTESS']);
   });
 
   it('the banquet staff roles are pinned to Banquet', () => {

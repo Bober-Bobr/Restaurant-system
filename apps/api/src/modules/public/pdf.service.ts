@@ -62,6 +62,14 @@ interface SummaryData {
     comment: string; createdBy?: string | null;
   }[];
   beforeAdjustmentsCents?: number;
+  /**
+   * Who took the booking and who changed it, with the times already written in
+   * the reader's own time zone. Sent by the Events and Bills pages only: the
+   * guest's own copy from the kiosk and the kitchen's sheet have no use for it.
+   */
+  people?: { createdBy?: string | null; createdAt?: string; changes?: { name: string; when: string }[] };
+  /** Payments taken since the deposit, with the time already written out. `amountDueCents` is net of them. */
+  payments?: { amountCents: number; when: string }[];
   // Additional paid restaurant services the guest selected on the Summary page.
   extraServices?: { name: string; description?: string | null; priceCents: number }[];
   pricing: {
@@ -216,6 +224,25 @@ export function documentDishTables(
   return splitServedBlocks(groupDishesByCategory(
     data.includedDishes ?? [], additional, data.guestCount, labelFor,
   ));
+}
+
+/** The payments as they will be printed; anything that is not an amount is left out. */
+export function documentPayments(payments: SummaryData['payments']): { amountCents: number; when: string }[] {
+  return (Array.isArray(payments) ? payments : [])
+    .map((p) => ({ amountCents: Math.round(Number(p?.amountCents)), when: typeof p?.when === 'string' ? p.when.slice(0, 40) : '' }))
+    .filter((p) => Number.isFinite(p.amountCents) && p.amountCents > 0)
+    .slice(0, 200);
+}
+
+/** The people block as it will be printed, or null when the document has none. */
+export function documentPeople(people: SummaryData['people']) {
+  if (!people || typeof people !== 'object') return null;
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim().slice(0, 120) : '');
+  const changes = (Array.isArray(people.changes) ? people.changes : [])
+    .map((c) => ({ name: text(c?.name), when: text(c?.when) }))
+    .filter((c) => c.name)
+    .slice(0, 50);
+  return { createdBy: text(people.createdBy) || null, createdAt: text(people.createdAt), changes };
 }
 
 function resolveUploadPath(url: string | null | undefined): string | null {
@@ -547,15 +574,37 @@ export async function generateSummaryPdf(data: SummaryData): Promise<Buffer> {
     cell(ML + COL1, curY, COL2, ROW_H + 4, formatSom(totalCents), { bold: true, fontSize: 10, align: 'center', fillColor: '#f0f0f0' });
     curY += ROW_H + 4;
 
-    // ── Deposit + amount due (only when a deposit was entered) ─────────────
+    // ── What has been paid, and what is left ───────────────────────────────
     const depositCents = data.pricing.depositCents ?? 0;
-    if (depositCents > 0) {
-      dataRow(t('deposit'), `−${formatSom(depositCents)}`, false);
-      const amountDueCents = data.pricing.amountDueCents ?? Math.max(0, totalCents - depositCents);
+    const payments = documentPayments(data.payments);
+    if (depositCents > 0 || payments.length > 0) {
+      if (depositCents > 0) dataRow(t('deposit'), `−${formatSom(depositCents)}`, false);
+      for (const p of payments) {
+        dataRow([t('payment'), p.when].filter(Boolean).join('  ·  '), `−${formatSom(p.amountCents)}`, false);
+      }
+      const paidCents = depositCents + payments.reduce((sum, p) => sum + p.amountCents, 0);
+      const amountDueCents = data.pricing.amountDueCents ?? Math.max(0, totalCents - paidCents);
       ensureSpace(ROW_H + 4);
       cell(ML, curY, COL1, ROW_H + 4, t('amount_due'), { bold: true, fontSize: 10, fillColor: '#f0f0f0' });
       cell(ML + COL1, curY, COL2, ROW_H + 4, formatSom(amountDueCents), { bold: true, fontSize: 10, align: 'center', fillColor: '#f0f0f0' });
       curY += ROW_H + 4;
+    }
+
+    // ── Who took the booking, and who changed it ──────────────────────────
+    const people = documentPeople(data.people);
+    if (people) {
+      curY += 10;
+      ensureSpace(SECTION_H + ROW_H * 2);
+      sectionRow(t('booking_people').toUpperCase());
+      const personRow = (label: string, name: string, when: string) => {
+        ensureSpace(ROW_H);
+        cell(ML, curY, TW * 0.3, ROW_H, label, { fontSize: 9 });
+        cell(ML + TW * 0.3, curY, TW * 0.42, ROW_H, name, { bold: true, fontSize: 9 });
+        cell(ML + TW * 0.72, curY, TW * 0.28, ROW_H, when, { fontSize: 9, align: 'center' });
+        curY += ROW_H;
+      };
+      personRow(t('booking_created_by'), people.createdBy ?? t('booking_by_unknown'), people.createdAt);
+      for (const change of people.changes) personRow(t('booking_changed_by'), change.name, change.when);
     }
 
     // ── Footer note ───────────────────────────────────────────────────────

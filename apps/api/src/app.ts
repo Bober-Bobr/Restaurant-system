@@ -5,6 +5,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { AdminRole } from '@prisma/client';
 import { adminAuthMiddleware, requireRestaurant, requireRole } from './middleware/auth.middleware.js';
+import { hostessGate } from './middleware/hostess.middleware.js';
+import { MENU_WRITERS, PACKAGE_WRITERS, photoLibraryGate, writesOnlyBy } from './middleware/writers.js';
 import { heicUploads } from './middleware/heicUploads.js';
 import { imageThumbs } from './middleware/imageThumbs.js';
 import { errorMiddleware } from './middleware/error.middleware.js';
@@ -84,23 +86,28 @@ app.use('/api/public', publicApiRouter);
 
 const protectedApi = express.Router();
 protectedApi.use(adminAuthMiddleware);
+// A hostess may call the few things on her list and nothing else.
+protectedApi.use(hostessGate);
 protectedApi.use('/events', requireRestaurant, eventRouter);
-protectedApi.use('/menu-items', requireRestaurant, menuRouter);
-protectedApi.use('/subcategories', requireRestaurant, subcategoryRouter);
+// Everybody on the staff READS these; only an admin changes them (writers.ts).
+protectedApi.use('/menu-items', requireRestaurant, writesOnlyBy(MENU_WRITERS), menuRouter);
+protectedApi.use('/subcategories', requireRestaurant, writesOnlyBy(MENU_WRITERS), subcategoryRouter);
 protectedApi.use('/pricing', requireRestaurant, pricingRouter);
 protectedApi.use('/exports', requireRestaurant, exportRouter);
-protectedApi.use('/table-categories', requireRestaurant, tableCategoryRouter);
-protectedApi.use('/halls', requireRestaurant, hallRouter);
-protectedApi.use('/extra-services', requireRestaurant, extraServiceRouter);
+protectedApi.use('/table-categories', requireRestaurant, writesOnlyBy(PACKAGE_WRITERS), tableCategoryRouter);
+protectedApi.use('/halls', requireRestaurant, writesOnlyBy(MENU_WRITERS), hallRouter);
+protectedApi.use('/extra-services', requireRestaurant, writesOnlyBy(PACKAGE_WRITERS), extraServiceRouter);
 // The tablet's and the catering site's visual effects. Which of the two a
 // request reaches is decided from the role inside (shellSettings.rules.ts).
 protectedApi.use('/shell-settings', requireRestaurant, shellSettingsRouter);
 // The Small Banquets floor map. The supervisor who runs the section, plus the
 // platform roles that may name a section. NOT the kitchen and not the banquet
 // ADMIN: the map is where tables are created and moved, and requireRestaurant
-// would scope a banquet ADMIN to the other section's halls anyway.
+// would scope a banquet ADMIN to the other section's halls anyway. The hostess
+// is here because taking a booking is picking tables on this map; she may move
+// one day's tables, never the standing plan or an area (`dayOnly`).
 protectedApi.use('/floor-map', requireRestaurant,
-  requireRole(AdminRole.SUPERVISOR, AdminRole.CHIEF_ADMIN, AdminRole.OWNER), floorMapRouter);
+  requireRole(AdminRole.SUPERVISOR, AdminRole.HOSTESS, AdminRole.CHIEF_ADMIN, AdminRole.OWNER), floorMapRouter);
 // Food-service orders (waiter side). Restaurant-scoped: the claim-by-code
 // lookup is confined to the caller's own restaurant.
 protectedApi.use('/orders', requireRestaurant, orderRouter);
@@ -133,7 +140,7 @@ app.use('/api/vinvite', vinviteRouter);
 app.use('/api/telegram', telegramRouter);
 // Photo/audio uploads are shared infrastructure: both v-menu admins and
 // v-invite users may upload (the controller tolerates a missing admin context).
-app.use('/api/photos', adminOrInviteAuthMiddleware, photoRoutes);
+app.use('/api/photos', adminOrInviteAuthMiddleware, hostessGate, photoLibraryGate, photoRoutes);
 app.use('/api/reviews', reviewRouter);
 
 app.use('/api', protectedApi);

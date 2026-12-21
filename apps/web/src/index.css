@@ -1409,6 +1409,14 @@
 .svr-theme .adm-btn-primary,
 .svr-theme .adm-btn-ghost,
 .svr-theme .adm-btn-danger { border-radius: 3px; }
+/* A button that cannot be pressed yet still has to be READ: at half strength on
+   white the words nearly vanished. Its own pale ground and full-strength type. */
+.svr-theme .adm-btn-primary:disabled, .sb-floor .adm-btn-primary:disabled {
+  opacity: 1; background: #d7e6df; color: #35574b; box-shadow: none; border: 1px dashed rgba(4, 120, 87, 0.5);
+}
+.svr-kiosk button:disabled[class*="disabled:opacity-40"] {
+  opacity: 1; background: #d7e6df !important; color: #35574b !important;
+}
 .svr-theme .adm-badge { border-radius: 3px; }
 .svr-theme .adm-empty { border-radius: 4px; }
 .svr-theme .adm-table thead th {
@@ -1553,6 +1561,7 @@
   --lx-b: 255, 255, 255;
   --lx-fff: #0b2f26;
   --lx-chip: #047857;
+  --lx-kiosk-gold: #065f46;
   --lx-chip-ink: #ffffff;
   --lx-f8fafc: #064e3b; --lx-e2e8f0: #0b2f26; --lx-cbd5e1: #1f4f42; --lx-94a3b8: #3f6459;
   --lx-fca5a5: #b91c1c; --lx-f87171: #b91c1c; --lx-fecaca: #991b1b;

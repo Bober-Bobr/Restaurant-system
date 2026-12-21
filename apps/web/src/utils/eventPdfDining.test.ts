@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildEventExportPayload, diningDishRows, diningTotalCents } from './eventPdf';
+import { bookingPeople, buildEventExportPayload, diningDishRows } from './eventPdf';
+import { invoiceOutstandingCents, invoiceTotalCents } from './invoice';
 import type { Event, MenuItem } from '../types/domain';
 
 /**
@@ -26,7 +27,9 @@ const booking = (lines: { menuItemId: string | null; name: string; quantity: num
     guestCount: 40,
     menuConfig: {
       sessionKind: 'dining',
-      diningOrder: { orderId: 'o1', placedAt: '', lines, portions: 0, totalCents: 0 },
+      diningOrder: { orderId: 'o1', placedAt: '', lines, portions: 0,
+        // As placed: the server's own sum, which is what the bill reads.
+        totalCents: lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0) },
     },
   } as unknown as Event);
 
@@ -77,13 +80,6 @@ describe('the order\'s dishes reach the sheet', () => {
 
   it('a banquet booking has none of this', () => {
     expect(diningDishRows({ menuConfig: null } as Event, MENU)).toEqual([]);
-    expect(diningTotalCents({ menuConfig: null } as Event)).toBe(0);
-  });
-
-  it('the total is added up from the LINES, not read off the figure beside them', () => {
-    // One free-form JSON column: a figure its own lines do not add up to must
-    // not be the one on the invoice. Same rule as `diningPortions`.
-    expect(diningTotalCents(booking(LINES))).toBe(40 * 35_000 + 8 * 12_000);
   });
 });
 
@@ -95,7 +91,7 @@ describe('the exported payload carries them', () => {
     restaurantName: 'Sangizar',
     restaurantLogoUrl: null,
     locale: 'ru',
-    t: ((key: string) => key) as never,
+    t: ((key: string) => key) as never, activity: null
   });
 
   it('the dishes are in it, so the exporter can group them', () => {
@@ -116,7 +112,7 @@ describe('the exported payload carries them', () => {
       { id: 1, customerName: 'A', eventDate: '2026-11-02T14:00:00.000Z', guestCount: 10, menuConfig: null } as Event,
       {
         menuItems: MENU, tableCategories: [], halls: [],
-        restaurantName: '', restaurantLogoUrl: null, locale: 'ru', t: ((k: string) => k) as never,
+        restaurantName: '', restaurantLogoUrl: null, locale: 'ru', t: ((k: string) => k) as never, activity: null
       },
     );
     expect(banquet.orderedDishes).toEqual([]);
@@ -140,5 +136,78 @@ describe('both download screens send them', () => {
     const page = read('pages/EmployeeEventsPage.tsx');
     expect(page).toContain('orderedDishes: diningDishRows(event, menuItems)');
     expect(page).toContain("from '../utils/eventPdf'");
+  });
+});
+
+describe('who is named on a booking\'s sheet', () => {
+  const at = (h: number) => new Date(2026, 11, 24, h, 0).toISOString();
+  const act = (kind: string, actor: string | null, h: number) =>
+    ({ id: `${kind}${h}`, kind, actor, actorRole: null, amountCents: null, detail: null, createdAt: at(h) }) as never;
+  const event = { createdBy: 'aziza', createdAt: at(9), lastChangedBy: 'boss', lastChangedAt: at(15) } as never;
+
+  it('the one who took it, then each person who changed it once, with their latest change', () => {
+    expect(bookingPeople(event, [
+      act('TOTAL_CHANGED', 'boss', 15), act('PAYMENT', 'cashier', 14), act('UPDATED', 'olga', 13),
+      act('UPDATED', 'boss', 11), act('RESCHEDULED', 'olga', 10), act('UPDATED', null, 10), act('CREATED', 'aziza', 9),
+    ])).toEqual({
+      createdBy: 'aziza', createdAt: '24.12.2026 09:00',
+      changes: [{ name: 'olga', when: '24.12.2026 13:00' }, { name: 'boss', when: '24.12.2026 15:00' }],
+    });
+  });
+
+  it('still names the last changer when the history could not be read, and nobody it does not know', () => {
+    expect(bookingPeople(event, null).changes).toEqual([{ name: 'boss', when: '24.12.2026 15:00' }]);
+    expect(bookingPeople({ createdAt: at(9) } as never, null)).toEqual({ createdBy: null, createdAt: '24.12.2026 09:00', changes: [] });
+  });
+
+  it('goes with the document from both pages, and not on the kitchen\'s', () => {
+    const page = (name: string) => readFileSync(join(__dirname, '..', 'pages', `${name}.tsx`), 'utf8');
+    for (const name of ['AdminEventsPage', 'AdminInvoicesPage']) {
+      expect(page(name), name).toContain('activity: await eventService.activity(event.id).catch(() => null)');
+    }
+    expect(page('EmployeeEventsPage')).not.toContain('people');
+  });
+});
+
+describe('the sheet asks for what the Bills page asks for', () => {
+  const opts = {
+    menuItems: MENU, tableCategories: [], halls: [], restaurantName: '', restaurantLogoUrl: null,
+    locale: 'ru' as const, t: ((k: string) => k) as never, activity: null,
+  };
+  const base = { id: 1, customerName: 'A', eventDate: '2026-11-02T14:00:00.000Z', guestCount: 10,
+    tableCategory: { ratePerPerson: 100_000_00 }, menuConfig: null };
+  const paid = (cents: number) => ({ id: `p${cents}`, amountCents: cents, createdAt: new Date(2026, 11, 21, 11, 36).toISOString() });
+
+  const CASES: [string, Record<string, unknown>][] = [
+    ['a package and nothing paid', {}],
+    ['a deposit and two payments', { depositCents: 200_000_00, payments: [paid(50_000_00), paid(30_000_00)] }],
+    ['payments with no deposit', { payments: [paid(50_000_00)] }],
+    ['a discount or a total typed in the kiosk', { menuConfig: { invoiceTotalCents: 850_000_00 }, payments: [paid(100_000_00)] }],
+    ['dishes added on the Events page', { selections: [{ id: 's', quantity: 3, unitPriceCents: 20_000_00, menuItem: { id: 'x', name: 'Torte', category: 'DESSERTS' } }] }],
+    ['a changed total', { adjustments: [{ id: 'a', amountCents: -50_000_00, previousTotalCents: 1_000_000_00, newTotalCents: 950_000_00, comment: 'x', createdAt: '' }], payments: [paid(1)] }],
+    ['paid in full', { payments: [paid(1_000_000_00)] }],
+  ];
+  for (const [name, over] of CASES) {
+    it(name, () => {
+      const event = { ...base, ...over } as unknown as Event;
+      const out = buildEventExportPayload(event, opts);
+      expect(out.pricing.totalCents).toBe(invoiceTotalCents(event));
+      expect(out.pricing.amountDueCents).toBe(invoiceOutstandingCents(event));
+      // And the lines on the page lead to that figure.
+      const shown = (out.payments ?? []).reduce((sum, p) => sum + p.amountCents, 0) + out.pricing.depositCents;
+      expect(Math.max(0, out.pricing.totalCents - shown)).toBe(out.pricing.amountDueCents);
+    });
+  }
+
+  it('names the dishes it charges for, and dates each payment', () => {
+    const out = buildEventExportPayload({ ...base, ...CASES[4][1], payments: [paid(5)] } as unknown as Event, opts);
+    expect(out.orderedDishes).toEqual([{ name: 'Torte', category: 'DESSERTS', qty: 3 }]);
+    expect(out.payments).toEqual([{ amountCents: 5, when: '21.12.2026 11:36' }]);
+  });
+
+  it('prints an extra dish by the portion in Small Banquets and per guest at a banquet', () => {
+    const menuConfig = { extras: { a: 6 } };
+    expect(buildEventExportPayload({ ...base, menuConfig, section: 'SMALL_BANQUET' } as unknown as Event, opts).selectedItems).toEqual({ a: 6 });
+    expect(buildEventExportPayload({ ...base, menuConfig, section: 'BANQUET' } as unknown as Event, opts).selectedItems).toEqual({ a: 10 });
   });
 });

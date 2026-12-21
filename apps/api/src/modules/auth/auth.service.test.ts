@@ -462,6 +462,21 @@ describe('who may create which accounts', () => {
       expect(byOwner.role).toBe(AdminRole.SMALL_KITCHEN);
     });
 
+    it('a hostess follows the same rules: not a banquet ADMIN\'s to make, and deletes nobody', async () => {
+      const restaurant = repo.addRestaurant({ name: 'Registon', ownerId: 'o1', moduleBanquet: false });
+      const make = (caller: { id: string; role: AdminRole; restaurantId: string | null }, restaurantId?: string) =>
+        service.createUserAsChief(caller, { username: 'hostess1', password: PASSWORD, role: AdminRole.HOSTESS, restaurantId });
+      expect(await statusOf(() => make({ id: 'a1', role: AdminRole.ADMIN, restaurantId: restaurant.id }))).toBe(403);
+      expect(await statusOf(() => make({ id: 's1', role: AdminRole.SUPERVISOR, restaurantId: restaurant.id }, restaurant.id))).toBe(403);
+      expect(await statusOf(() => make({ id: 'o1', role: AdminRole.OWNER, restaurantId: null }))).toBe(400);
+      const made = await make({ id: 'o1', role: AdminRole.OWNER, restaurantId: null }, restaurant.id);
+      expect(made).toMatchObject({ role: AdminRole.HOSTESS, restaurantId: restaurant.id });
+      expect((await service.login('hostess1', PASSWORD)).role).toBe(AdminRole.HOSTESS);
+
+      const other = repo.addUser({ username: 'someone', role: AdminRole.EMPLOYEE, restaurantId: restaurant.id });
+      expect(await statusOf(() => service.deleteUser(made.id, AdminRole.HOSTESS, other.id))).toBe(403);
+    });
+
     it('an Owner cannot create one without naming a restaurant', async () => {
       // Every page it would open runs behind `requireRestaurant`; the account
       // would exist and be able to do nothing at all.

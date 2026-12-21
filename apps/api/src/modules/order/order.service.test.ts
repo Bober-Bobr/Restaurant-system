@@ -473,6 +473,17 @@ describe('a party\'s food order', () => {
     expect(createdOrder().tableNumber).toBe('7, 10');
   });
 
+  it('a hostess orders only for a booking she took herself', async () => {
+    const lines = [{ menuItemId: 'm1', quantity: 2 }];
+    prismaMock.event.findFirst.mockResolvedValue({ ...BOOKING, createdById: 'h1' });
+    await service.placeForBooking(RESTAURANT, 'SMALL_BANQUET', 42, lines, null, false, 'h1');
+    expect(createdOrder().eventId).toBe('ev-cuid');
+    expect(await statusOf(() => service.placeForBooking(RESTAURANT, 'SMALL_BANQUET', 42, lines, null, false, 'h2'))).toBe(403);
+    // One from before names were kept is nobody's, so not hers either.
+    prismaMock.event.findFirst.mockResolvedValue({ ...BOOKING, createdById: null });
+    expect(await statusOf(() => service.placeForBooking(RESTAURANT, 'SMALL_BANQUET', 42, lines, null, true, 'h1'))).toBe(403);
+  });
+
   it('a booking in another section or restaurant is 404', async () => {
     prismaMock.event.findFirst.mockResolvedValue(null);
     expect(await statusOf(() => service.placeForBooking(RESTAURANT, 'SMALL_BANQUET', 42, [{ menuItemId: 'm1', quantity: 1 }], null))).toBe(404);

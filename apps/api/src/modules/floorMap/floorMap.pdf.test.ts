@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bookingsForArea, buildFloorPlanPdf, fillOf, heldTables, stringsFor, timeOf } from './floorMap.pdf.service.js';
+import { bookingsForArea, buildFloorPlanPdf, fillOf, heldTables, stringsFor, tableChips, timeOf } from './floorMap.pdf.service.js';
 import type { BookingRow } from '../../utils/floorBooking.js';
 import type { AreaRow, TableRow } from './floorMap.repository.js';
 
@@ -235,6 +235,29 @@ describe('what reaches the sheet from the request and the database', () => {
     const floor = read('../events/event.floorTables.ts');
     const clause = floor.match(/OR: \[[^\]]*\]/)?.[0] ?? '';
     expect(clause).toContain('{ hallId: { not: null } }');
+  });
+});
+
+describe('a booking leads with its tables', () => {
+  it('by number, in number order, each as full as it is', () => {
+    const tables = [table('a', '10'), table('b', '9'), table('c', 'VIP 1')];
+    const held = booking({ id: 'e1', floorTables: [
+      { floorTableId: 'c', guestCount: 6 }, { floorTableId: 'a', guestCount: 2 }, { floorTableId: 'b', guestCount: 6 },
+    ] });
+    expect(tableChips(held, tables)).toEqual([
+      { label: '9', fill: 'taken' }, { label: '10', fill: 'partly' }, { label: 'VIP 1', fill: 'taken' },
+    ]);
+    // A table on another area's map is not on this sheet.
+    expect(tableChips(held, [tables[1]])).toEqual([{ label: '9', fill: 'taken' }]);
+  });
+
+  it('and its own number comes last, drawn small', () => {
+    const src = readFileSync(new URL('./floorMap.pdf.service.ts', import.meta.url), 'utf8');
+    const entry = src.slice(src.indexOf('const entry = '), src.indexOf('heading(s.bookings)'));
+    const order = ['line(chip.label,', 'line(time,', '.text(name,', 'line(phone,', 'line(number,'].map((x) => entry.indexOf(x));
+    expect(order.every((at) => at > -1), JSON.stringify(order)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(src.match(/eventNumber/g), 'the number is printed in one place only').toHaveLength(1);
   });
 });
 

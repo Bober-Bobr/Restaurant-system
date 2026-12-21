@@ -1,4 +1,4 @@
-import type { Event, EventMenuConfig } from '../types/domain';
+import type { Event, EventActivity, EventMenuConfig } from '../types/domain';
 import { httpClient } from './http';
 
 export const eventService = {
@@ -8,6 +8,11 @@ export const eventService = {
   },
   async get(eventId: number) {
     const { data } = await httpClient.get<Event>(`/events/${eventId}`);
+    return data;
+  },
+  /** Who did what to a booking, newest first. */
+  async activity(eventId: number) {
+    const { data } = await httpClient.get<EventActivity[]>(`/events/${eventId}/activity`);
     return data;
   },
   async create(payload: {

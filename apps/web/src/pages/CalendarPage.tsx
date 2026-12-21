@@ -5,7 +5,7 @@ import { eventService } from '../services/event.service';
 import { hallService } from '../services/hall.service';
 import { useAdminStore } from '../store/admin.store';
 import { useAuthStore } from '../store/auth.store';
-import { eventsPath } from '../utils/eventsPath';
+import { eventsPath, opensEventEditor } from '../utils/eventsPath';
 import { translate } from '../utils/translate';
 import type { Event, Hall } from '../types/domain';
 import { MONTH_KEYS, SLOT_COLORS, WEEKDAY_KEYS, slotForHour, type Slot } from '../utils/bookingCalendar';
@@ -16,7 +16,12 @@ const SLOT_KEYS: Record<Slot, Parameters<typeof translate>[0]> = {
   dinner: 'dinner',
 };
 
-type EventInfo = { id: number; name: string; time: string; type: string | null; sortAt: number };
+type EventInfo = {
+  id: number; name: string; time: string; type: string | null; sortAt: number;
+  guests: number;
+  /** The numbers of the tables it holds; '*' for the whole area, '' when none are chosen. */
+  tables: string;
+};
 type DayBooking = { slots: Set<Slot>; events: EventInfo[] };
 
 const EVENT_TYPE_KEY: Record<string, Parameters<typeof translate>[0]> = {
@@ -72,6 +77,10 @@ export const CalendarPage = () => {
         time: d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
         type: ev.eventType ?? null,
         sortAt: d.getTime(),
+        guests: ev.guestCount,
+        tables: ev.wholeHall ? '*' : (ev.floorTables ?? [])
+          .map((x) => x.floorTable?.label ?? '').filter(Boolean)
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', '),
       });
     }
     for (const dayMap of map.values()) {
@@ -139,7 +148,7 @@ export const CalendarPage = () => {
       ) : halls.length === 0 ? (
         <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{t('no_halls_to_display')}</p>
       ) : (
-        <div style={{ display: 'grid', gap: 20, gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))' }}>
+        <div style={{ display: 'grid', gap: 20, gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))' }}>
           {halls.map((hall) => (
             <HallCalendar
               key={hall.id}
@@ -230,7 +239,7 @@ function HallCalendar({
 
       {/* Day cells */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
-        {cells.map((cell) => {
+        {cells.map((cell, index) => {
           if (cell.day === null) {
             return <div key={cell.key} />;
           }
@@ -287,7 +296,7 @@ function HallCalendar({
               </button>
 
               {isOpen && booking && (
-                <EventDayBox booking={booking} onClose={() => setOpenKey(null)} t={t} />
+                <EventDayBox booking={booking} column={index % 7} onClose={() => setOpenKey(null)} t={t} />
               )}
             </div>
           );
@@ -298,13 +307,16 @@ function HallCalendar({
 }
 
 function EventDayBox({
-  booking, onClose, t,
+  booking, column, onClose, t,
 }: {
   booking: DayBooking;
+  /** 0–6, Monday first: the box opens away from the edge its day is near. */
+  column: number;
   onClose: () => void;
   t: (k: Parameters<typeof translate>[0], p?: Record<string, string | number>) => string;
 }) {
   const navigate = useNavigate();
+  const role = useAuthStore((s) => s.role);
   return (
     <>
       {/* Backdrop to catch outside clicks */}
@@ -312,7 +324,11 @@ function EventDayBox({
       <div
         className="scale-in"
         style={{
-          position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)',
+          position: 'absolute', top: '100%',
+          // Placed, not translated: .scale-in animates `transform` and keeps its
+          // last frame, which undid a translateX(-50%) and pushed the box off
+          // the right of a phone.
+          ...(column < 3 ? { left: 0 } : column > 3 ? { right: 0 } : { left: 'calc(50% - max(110px, 50%))' }),
           marginTop: 6, zIndex: 41,
           width: 'max(220px, 100%)',
           background: 'rgba(var(--adm-bg-rgb),0.98)',
@@ -333,9 +349,10 @@ function EventDayBox({
           }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
               <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--lx-f8fafc, #f8fafc)' }}>{ev.name}</p>
-              <button
+              {/* Only for those who have an events page to open it on. */}
+              {opensEventEditor(role) && <button
                 type="button"
-                onClick={() => { onClose(); navigate(`${eventsPath(useAuthStore.getState().role)}?editEventId=${ev.id}`); }}
+                onClick={() => { onClose(); navigate(`${eventsPath(role)}?editEventId=${ev.id}`); }}
                 style={{
                   flexShrink: 0,
                   fontSize: 11, fontWeight: 700, letterSpacing: '0.02em',
@@ -345,7 +362,7 @@ function EventDayBox({
                 }}
               >
                 {t('edit')}
-              </button>
+              </button>}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 12, color: 'var(--adm-accent)', fontWeight: 600 }}>{ev.time}</span>
@@ -360,6 +377,10 @@ function EventDayBox({
                 </span>
               )}
             </div>
+            <p style={{ margin: 0, fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))' }}>
+              {ev.tables && <strong>{ev.tables === '*' ? t('sum_whole_area') : `${t('hist_f_tables')}: ${ev.tables}`} · </strong>}
+              {t('guests')}: {ev.guests}
+            </p>
           </div>
         ))}
       </div>

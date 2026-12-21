@@ -29,6 +29,8 @@ describe('which kiosk is asked which evening this is', () => {
   it('the Small Banquets kiosk offers both, when the restaurant runs general dining', () => {
     expect(kioskSessionsFor('SUPERVISOR', { moduleCatering: true })).toEqual(['banquet', 'dining']);
     expect(kioskAsksSession(kioskSessionsFor('SUPERVISOR', { moduleCatering: true }))).toBe(true);
+    // The hostess books on the same kiosk.
+    expect(kioskSessionsFor('HOSTESS', { moduleCatering: true })).toEqual(['banquet', 'dining']);
   });
 
   it('and offers only banquet when it does not — general dining IS that module', () => {
@@ -46,7 +48,7 @@ describe('which kiosk is asked which evening this is', () => {
     const roles = [...body.matchAll(/^\s+([A-Z_]+)\s*$/gm)].map((m) => m[1]);
     expect(roles).toContain('EMPLOYEE');
     expect(roles.length).toBeGreaterThan(10);
-    for (const role of roles.filter((r) => r !== 'SUPERVISOR')) {
+    for (const role of roles.filter((r) => r !== 'SUPERVISOR' && r !== 'HOSTESS')) {
       expect(kioskSessionsFor(role as AdminRole, { moduleCatering: true }), role).toEqual(['banquet']);
     }
     expect(kioskSessionsFor(null, { moduleCatering: true })).toEqual(['banquet']);
@@ -134,6 +136,7 @@ describe('the Small Banquets kiosk does not look like the banquet one', () => {
     const saved = { accent: '#ff0000', bg: '#ffffff' };
     expect(kioskTheme('SUPERVISOR', saved)).toEqual(SMALL_BANQUET_TABLET_THEME);
     expect(kioskTheme('SUPERVISOR', null)).toEqual(SMALL_BANQUET_TABLET_THEME);
+    expect(kioskTheme('HOSTESS', saved)).toEqual(SMALL_BANQUET_TABLET_THEME);
   });
 
   it('every other kiosk keeps the restaurant\'s colours exactly as before', () => {
@@ -154,9 +157,9 @@ describe('the Small Banquets kiosk does not look like the banquet one', () => {
     }
   });
 
-  it('the section kiosk carries its scope class, and only for the supervisor', () => {
+  it('the section kiosk carries its scope class, and only for those who take its bookings', () => {
     const layout = src('app/TabletLayout.tsx');
-    expect(layout).toMatch(/role === 'SUPERVISOR' \? SECTION_KIOSK_CLASS/);
+    expect(layout).toMatch(/takesSmallBanquetBookings\(role\) \? SECTION_KIOSK_CLASS/);
     // The scope restates the primitives rather than forking the pages.
     const css = readFileSync(join(WEB, 'index.css'), 'utf8');
     for (const rule of ['.svr-kiosk .rg-card', '.svr-kiosk .rg-heading', '.svr-kiosk .rg-display']) {

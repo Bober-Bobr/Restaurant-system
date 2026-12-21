@@ -72,9 +72,9 @@ describe('a Company Owner is sent to their own address', () => {
 
   it('and only the Chief Admin’s page offers the role', () => {
     expect(read('src/pages/ChiefAdminPage.tsx')).toContain("['COMPANY_OWNER', ");
-    for (const page of ['AdminUsersPage', 'OwnerCabinetPage']) {
-      // Named in their label maps, never in a list of roles to create.
-      expect(read(`src/pages/${page}.tsx`).match(/COMPANY_OWNER/g)!.length, page).toBe(page === 'AdminUsersPage' ? 2 : 1);
-    }
+    // Named in the Users page's two label maps and nowhere on the owner's page,
+    // whose labels come from utils/roleLabels.ts.
+    expect(read('src/pages/AdminUsersPage.tsx').match(/COMPANY_OWNER/g)).toHaveLength(2);
+    expect(read('src/pages/OwnerCabinetPage.tsx')).not.toContain('COMPANY_OWNER');
   });
 });

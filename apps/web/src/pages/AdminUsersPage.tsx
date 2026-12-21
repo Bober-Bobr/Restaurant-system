@@ -26,7 +26,8 @@ const ROLE_LABELS: Record<AdminRole, string> = {
   HOST: 'Host',
   CATERING_EMPLOYEE: 'Waiter',
   SUPERVISOR: 'Supervisor',
-  SMALL_KITCHEN: 'Small Kitchen'
+  SMALL_KITCHEN: 'Small Kitchen',
+  HOSTESS: 'Hostess'
 };
 
 const ROLE_BADGE_STYLE: Record<AdminRole, React.CSSProperties> = {
@@ -46,7 +47,8 @@ const ROLE_BADGE_STYLE: Record<AdminRole, React.CSSProperties> = {
   // Jade, the Small Banquets section's own accent — the two roles that belong
   // to that section share it, the darker one being the one who runs it.
   SUPERVISOR: { background: '#1f8f6d', color: '#fff' },
-  SMALL_KITCHEN: { background: '#2f7f5f', color: '#fff' }
+  SMALL_KITCHEN: { background: '#2f7f5f', color: '#fff' },
+  HOSTESS: { background: '#17755a', color: '#fff' }
 };
 
 const formatError = (error: unknown): string => {
@@ -151,7 +153,7 @@ export const AdminUsersPage = () => {
   // boundary, not the role's job. `canManageSmallBanquetStaff` on the API
   // enforces it, so this list stays presentation rather than the permission.
   const creatableRoles: AdminRole[] = currentRole === 'OWNER'
-    ? ['ADMIN', 'SUPERVISOR', 'SMALL_KITCHEN', 'CATERING_ADMIN', 'CATERING_EMPLOYEE', 'EMPLOYEE', 'KITCHEN', 'PERFORMER', 'HOST']
+    ? ['ADMIN', 'SUPERVISOR', 'SMALL_KITCHEN', 'HOSTESS', 'CATERING_ADMIN', 'CATERING_EMPLOYEE', 'EMPLOYEE', 'KITCHEN', 'PERFORMER', 'HOST']
     : currentRole === 'ADMIN'
       ? ['EMPLOYEE', 'KITCHEN', 'PERFORMER', 'HOST']
       : ['CATERING_EMPLOYEE', 'KITCHEN'];
@@ -166,7 +168,7 @@ export const AdminUsersPage = () => {
   const canSeeSmallBanquetStaff = currentRole === 'OWNER' || currentRole === 'CHIEF_ADMIN';
   const visibleUsers: AdminUser[] = users.filter((user: AdminUser) => {
     if (!canSeeFoodEmployees && user.role === 'CATERING_EMPLOYEE') return false;
-    if (!canSeeSmallBanquetStaff && (user.role === 'SUPERVISOR' || user.role === 'SMALL_KITCHEN')) return false;
+    if (!canSeeSmallBanquetStaff && (user.role === 'SUPERVISOR' || user.role === 'SMALL_KITCHEN' || user.role === 'HOSTESS')) return false;
     return true;
   });
   const requiresRestaurantPicker = currentRole === 'OWNER';

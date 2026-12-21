@@ -50,6 +50,8 @@ export function sectionForRole(role: AdminRole | undefined | null): Section | nu
     // /events, the calendar, the invoice totals — is scoped by it without
     // knowing the role exists.
     case AdminRole.SMALL_KITCHEN:
+    // Takes the section's bookings and reads its calendar.
+    case AdminRole.HOSTESS:
       return 'SMALL_BANQUET';
     case AdminRole.ADMIN:
     case AdminRole.EMPLOYEE:

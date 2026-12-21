@@ -13,6 +13,7 @@ const SCOPE_BY_ROLE: Partial<Record<NonNullable<AdminRole>, MenuScope>> = {
   KITCHEN: 'banquet',
   SUPERVISOR: 'smallBanquet',
   SMALL_KITCHEN: 'smallBanquet',
+  HOSTESS: 'smallBanquet',
   CATERING_ADMIN: 'catering',
   CATERING_EMPLOYEE: 'catering',
 };

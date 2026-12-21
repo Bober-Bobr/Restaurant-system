@@ -182,12 +182,12 @@ describe('who may create the section\'s staff', () => {
     expect(auth).toContain('canManageSmallBanquetStaff(caller.role)');
   });
 
-  it('and it covers BOTH of the section\'s roles, not only its supervisor', () => {
+  it('and it covers ALL of the section\'s roles, not only its supervisor', () => {
     // SMALL_KITCHEN is the section's kitchen. The tempting reading — "it behaves
     // like KITCHEN, and a banquet ADMIN may create a KITCHEN" — would hand the
     // other section's staffing to the section it is separated from. The rule
     // here is the section's boundary, not the role's job description.
-    expect(auth).toContain('const SMALL_BANQUET_ROLES: AdminRole[] = [AdminRole.SUPERVISOR, AdminRole.SMALL_KITCHEN]');
+    expect(auth).toContain('const SMALL_BANQUET_ROLES: AdminRole[] = [AdminRole.SUPERVISOR, AdminRole.SMALL_KITCHEN, AdminRole.HOSTESS]');
     expect(auth).toContain('isSmallBanquetRole(payload.role) && !canManageSmallBanquetStaff(caller.role)');
   });
 

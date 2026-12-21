@@ -41,6 +41,14 @@ export class FloorMapService {
     return table;
   }
 
+  /**
+   * A hostess may rearrange ONE DAY's tables while seating a party, as the
+   * booking wizard does, and never the standing plan every other day shows.
+   */
+  private assertDayOnly(dayOnly: boolean, day: string | null | undefined) {
+    if (dayOnly && !day) throw createHttpError(403, 'Only the supervisor can change the standing floor plan.');
+  }
+
   /** Unique within ONE layout of the area — the standing one, or one day's. */
   private async assertLabelFree(hallId: string, day: string | null, label: string, exceptId?: string) {
     const taken = (await this.repo.labelsInArea(hallId, day))
@@ -150,7 +158,8 @@ export class FloorMapService {
     return this.repo.updateArea(id, payload);
   }
 
-  async createTable(restaurantId: string, section: Section, payload: TableData): Promise<TableRow> {
+  async createTable(restaurantId: string, section: Section, payload: TableData, dayOnly = false): Promise<TableRow> {
+    this.assertDayOnly(dayOnly, payload.day);
     await this.areaInScope(restaurantId, section, payload.hallId);
     const day = payload.day ?? null;
     // A table added on one day's layout needs that layout to exist first, or
@@ -160,8 +169,9 @@ export class FloorMapService {
     return this.repo.createTable({ ...payload, day });
   }
 
-  async updateTable(restaurantId: string, section: Section, id: string, payload: Partial<TableData>): Promise<TableRow> {
+  async updateTable(restaurantId: string, section: Section, id: string, payload: Partial<TableData>, dayOnly = false): Promise<TableRow> {
     const table = await this.tableInScope(restaurantId, section, id);
+    this.assertDayOnly(dayOnly, table.day);
     const hallId = payload.hallId ?? table.hallId;
     // A table in one day's layout belongs to that day of THAT area; carrying it
     // into another area would put it in a layout the other area may not have.
@@ -177,8 +187,9 @@ export class FloorMapService {
     return this.repo.updateTable(id, payload);
   }
 
-  async deleteTable(restaurantId: string, section: Section, id: string): Promise<void> {
-    await this.tableInScope(restaurantId, section, id);
+  async deleteTable(restaurantId: string, section: Section, id: string, dayOnly = false): Promise<void> {
+    const table = await this.tableInScope(restaurantId, section, id);
+    this.assertDayOnly(dayOnly, table.day);
     await this.repo.deleteTable(id);
   }
 
@@ -208,9 +219,11 @@ export class FloorMapService {
       tableIds: string[]; seats: number; x: number; y: number;
       width: number; height: number; rotation: number;
     },
+    dayOnly = false,
   ): Promise<TableRow> {
     const [keepId, ...removeIds] = payload.tableIds;
     const rows = await Promise.all(payload.tableIds.map((id) => this.tableInScope(restaurantId, section, id)));
+    for (const row of rows) this.assertDayOnly(dayOnly, row.day);
     const hallId = rows[0].hallId;
     if (rows.some((row) => row.hallId !== hallId)) {
       throw createHttpError(400, 'All the tables being merged must be in the same area');

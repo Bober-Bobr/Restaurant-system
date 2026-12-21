@@ -247,3 +247,30 @@ describe('a party eating a la carte has its dishes on the sheet', () => {
     expect(rest).toEqual([]);
   });
 });
+
+describe('who made the booking', () => {
+  it('is printed only for a document that carries it, and says when the name was never kept', async () => {
+    const { documentPeople } = await import('./pdf.service.js');
+    expect(documentPeople(undefined)).toBeNull();
+    expect(documentPeople({ createdBy: null, createdAt: '24.12.2026 09:00' }))
+      .toEqual({ createdBy: null, createdAt: '24.12.2026 09:00', changes: [] });
+  });
+
+  it('takes whatever a caller sends without breaking the sheet — the endpoint is public', async () => {
+    const { documentPeople } = await import('./pdf.service.js');
+    const out = documentPeople({ createdBy: 'a'.repeat(5000), createdAt: 7, changes: [null, { name: 3 }, { name: ' boss ', when: 'x' }, ...Array(500).fill({ name: 'n', when: 'w' })] } as never)!;
+    expect(out.createdBy).toHaveLength(120);
+    expect(out.createdAt).toBe('');
+    expect(out.changes[0]).toEqual({ name: 'boss', when: 'x' });
+    expect(out.changes).toHaveLength(50);
+  });
+});
+
+describe('the payments on the sheet', () => {
+  it('are printed as sent, and a figure that is not one is left out', async () => {
+    const { documentPayments } = await import('./pdf.service.js');
+    expect(documentPayments(undefined)).toEqual([]);
+    expect(documentPayments([{ amountCents: 5_000, when: 'x' }, { amountCents: 'a' }, { amountCents: -3 }, null] as never))
+      .toEqual([{ amountCents: 5_000, when: 'x' }]);
+  });
+});

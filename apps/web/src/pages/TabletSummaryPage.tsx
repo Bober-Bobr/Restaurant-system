@@ -1,5 +1,5 @@
 import { chargedExtras } from '../utils/tablePricing';
-import { sectionOfRole } from '../utils/section';
+import { sectionOfRole, takesSmallBanquetBookings } from '../utils/section';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { usePriceCalculator } from '../hooks/usePriceCalculator';
@@ -815,7 +815,7 @@ export const TabletSummaryPage = () => {
             rather than resetting to the package chooser. A dining booking has
             no menu behind it, so "back" is back to the question: the session is
             cleared and the chooser is what /tablet then shows. */}
-        {role === 'SUPERVISOR' && surface.menu && (
+        {takesSmallBanquetBookings(role) && surface.menu && (
           <KioskBookingSteps stage={5} locale={locale} onClose={() => { reset(); navigate('/'); }} />
         )}
         <PageHeader title={t('selection_summary')} locale={locale} setLocale={setLocale} isLoading={isLoading} t={t} restaurantLogoUrl={restaurantLogoUrl} restaurantName={restaurantName}
@@ -827,7 +827,7 @@ export const TabletSummaryPage = () => {
         {/* The booking's last stage, so the figure being agreed to is the
             first thing on it — set large, above the details, and repeated
             with its breakdown in the pricing block below. */}
-        {role === 'SUPERVISOR' && surface.menu && (
+        {takesSmallBanquetBookings(role) && surface.menu && (
           <section className="rg-card px-4 py-4 sm:px-6 sm:py-5 flex flex-wrap items-baseline justify-between gap-3"
             aria-live="polite"
             style={{ borderTop: '4px solid var(--rg-accent)' }}>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { EventPeople } from '../components/events/EventPeople';
 import { EventList } from '../components/events/EventList';
 import { eventService } from '../services/event.service';
 import { hallService } from '../services/hall.service';
@@ -175,6 +176,8 @@ export const AdminEventsPage = () => {
         restaurantLogoUrl,
         locale,
         t,
+        // Who created and changed it. The document is still worth having without.
+        activity: await eventService.activity(event.id).catch(() => null),
       });
       const response = await httpClient.post('/public/export/pdf', payload, { responseType: 'blob' });
       const downloadUrl = window.URL.createObjectURL(new Blob([response.data]));
@@ -1024,6 +1027,10 @@ export const AdminEventsPage = () => {
                     <p style={{ margin: '2px 0 0', fontSize: '0.85rem', color: 'rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0)))' }}>{searchResult.notes}</p>
                   </div>
                 )}
+              </div>
+
+              <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.08)' }}>
+                <EventPeople event={searchResult} t={t} showPayment />
               </div>
 
               <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end' }}>

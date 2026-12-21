@@ -6,7 +6,7 @@ import { authService } from '../services/auth.service';
 import { useAuthStore } from '../store/auth.store';
 import { useAdminStore } from '../store/admin.store';
 import { translate, locales, type Locale } from '../utils/translate';
-import { buildSubdomainUrl, buildBanquetUrl, buildFoodAdminUrl, isRootDomain, toSubdomainSlug, isFoodAdminHost } from '../utils/subdomain';
+import { buildSubdomainUrl, buildBanquetUrl, buildFoodAdminUrl, buildHostessUrl, buildSupervisorUrl, isRootDomain, toSubdomainSlug, isFoodAdminHost } from '../utils/subdomain';
 import logoSrc from '../assets/networking-logo.png';
 import { PWAInstallPrompt } from '../components/PWAInstallPrompt';
 
@@ -69,6 +69,18 @@ export const LoginPage = () => {
       });
     } else if ((isRootDomain() || isFoodAdminHost()) && data.role === 'CATERING_ADMIN' && data.restaurantName) {
       window.location.href = buildFoodAdminUrl(toSubdomainSlug(data.restaurantName), {
+        _at: data.accessToken, _rt: data.refreshToken, _u: data.username, _r: data.role,
+        _rid: data.restaurantId ?? '', _rn: data.restaurantName ?? '', _exp: String(data.expiresIn),
+      });
+    } else if (isRootDomain() && data.role === 'HOSTESS' && data.restaurantName) {
+      window.location.href = buildHostessUrl(toSubdomainSlug(data.restaurantName), {
+        _at: data.accessToken, _rt: data.refreshToken, _u: data.username, _r: data.role,
+        _rid: data.restaurantId ?? '', _rn: data.restaurantName ?? '', _exp: String(data.expiresIn),
+      });
+    } else if (isRootDomain() && (data.role === 'SUPERVISOR' || data.role === 'SMALL_KITCHEN') && data.restaurantName) {
+      // To the section's own host. The branch below sent them to the banquet
+      // app, whose door is shut when the restaurant has no banquet module.
+      window.location.href = buildSupervisorUrl(toSubdomainSlug(data.restaurantName), {
         _at: data.accessToken, _rt: data.refreshToken, _u: data.username, _r: data.role,
         _rid: data.restaurantId ?? '', _rn: data.restaurantName ?? '', _exp: String(data.expiresIn),
       });

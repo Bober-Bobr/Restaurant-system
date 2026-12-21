@@ -1,3 +1,4 @@
+import { takesSmallBanquetBookings } from './section';
 // Per-restaurant tablet/summary color palette. The manager sets two colors —
 // an accent and a background — and everything else (lighter accent, darker
 // background used in gradients, and the rgb channel triples used by the many
@@ -79,7 +80,7 @@ export function kioskTheme(
   role: string | null | undefined,
   saved?: { accent?: string | null; bg?: string | null } | null,
 ): { accent?: string | null; bg?: string | null; accentSoft?: string; bgDark?: string } {
-  return role === 'SUPERVISOR' ? SMALL_BANQUET_TABLET_THEME : (saved ?? {});
+  return takesSmallBanquetBookings(role) ? SMALL_BANQUET_TABLET_THEME : (saved ?? {});
 }
 
 export function tabletThemeVars(theme?: { accent?: string | null; bg?: string | null; accentSoft?: string; bgDark?: string } | null): Record<string, string> {

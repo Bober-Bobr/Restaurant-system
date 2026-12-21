@@ -2417,7 +2417,6 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
         .fm-whole-btn.is-on { box-shadow: 0 0 0 3px rgba(var(--adm-accent-rgb), 0.3); }
         .fm-whole-btn:disabled { border-style: dashed !important; opacity: 0.55; }
         .fm-flow-next { margin-left: auto; min-width: 170px; font-weight: 800; }
-        .fm-flow-next:disabled { opacity: 0.45; cursor: not-allowed; }
         .fm-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
         .fm-photo {
           position: relative; display: block; padding: 0; border: 1px solid var(--adm-line); border-radius: 4px;
@@ -2528,7 +2527,7 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           border: 1px solid var(--adm-line); background: rgba(var(--adm-text-rgb), 0.03);
         }
         .fm-draw-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-        .fm-draw-kinds button { flex: 1 1 auto; font-size: 12px; padding: 6px 10px; }
+        .fm-draw-kinds button { flex: 1 1 auto; padding: 8px 10px; }
         .fm-feature-list { display: grid; gap: 4px; margin-top: 6px; max-height: 220px; overflow: auto; padding-right: 4px; }
         .fm-feature-row {
           display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center;
@@ -2540,8 +2539,8 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
         /* min-width: 0 on the name, or a long zone name makes the row wider
            than the panel and the overflow is CLIPPED by .adm-bg with no
            scrollbar to say so. */
-        .fm-feature-row-name { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .fm-feature-row-kind { font-size: 11px; color: rgba(var(--adm-text-rgb), calc(0.5 + var(--lx-boost, 0))); }
+        .fm-feature-row-name { font-size: 14px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fm-feature-row-kind { font-size: 12.5px; color: rgba(var(--adm-text-rgb), calc(0.5 + var(--lx-boost, 0))); }
         .fm-colors { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
         .fm-color-input {
           width: 44px; height: 30px; padding: 0; border: 1px solid var(--adm-line);
@@ -2735,12 +2734,32 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
         .fm-stepper button { min-width: 40px; }
         .fm-size-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
         .fm-size-row output { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .fm-segmented { display: flex; margin-top: 6px; border: 1px solid var(--adm-line); border-radius: 4px; overflow: hidden; }
+        .fm-segmented { display: flex; margin-top: 6px; border: 1.5px solid rgba(var(--adm-accent-rgb), 0.55); border-radius: 4px; overflow: hidden; }
         .fm-segmented button {
-          flex: 1; padding: 8px 6px; font-size: 12px; font-weight: 600; cursor: pointer;
-          background: transparent; border: 0; color: rgba(var(--adm-text-rgb), calc(0.7 + var(--lx-boost, 0)));
+          flex: 1; min-height: 40px; padding: 8px 6px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+          background: transparent; border: 0; color: var(--adm-title);
         }
-        .fm-segmented button.is-on { background: rgba(var(--adm-accent-rgb), 0.16); color: var(--adm-accent); }
+        .fm-segmented button.is-on { background: var(--adm-accent); color: var(--adm-accent-ink); }
+        .fm-segmented button:not(.is-on):hover { background: rgba(var(--adm-accent-rgb), 0.1); }
+        /* Every button beside the plan and over it: grey text on a grey ground
+           could not be read from a step back. A clear outline, the title ink
+           and one size of type; the filled buttons are untouched. */
+        .fm-page .adm-btn-ghost {
+          font-size: 14px; font-weight: 700; color: var(--adm-title);
+          background: rgb(var(--adm-surface-rgb)); border: 1.5px solid rgba(var(--adm-accent-rgb), 0.55);
+        }
+        .fm-page .adm-btn-ghost:hover:not(:disabled) { background: rgba(var(--adm-accent-rgb), 0.12); border-color: var(--adm-accent); }
+        .fm-page .adm-btn-ghost:disabled {
+          color: rgba(var(--adm-text-rgb), 0.72); border-color: rgba(var(--adm-text-rgb), 0.28); border-style: dashed; cursor: not-allowed;
+        }
+        /* The wizard's toolbar shares its row with the area tabs. */
+        .fm-page.is-flow .fm-toolbar button { padding-left: 11px; padding-right: 11px; }
+        .fm-panel .adm-btn-primary, .fm-panel .adm-btn-danger { min-height: 44px; font-size: 15px; font-weight: 700; }
+        .fm-panel .adm-btn-ghost { min-height: 40px; }
+        .fm-panel .fm-stepper .adm-btn-ghost { font-size: 20px; line-height: 1; }
+        .fm-panel .fm-caption, .fm-panel label > span { font-size: 14px; }
+        .fm-panel .fm-facts { font-size: 15px; }
+        .fm-panel .fm-facts dd { font-weight: 700; }
         .fm-default {
           display: grid; gap: 8px; padding: 12px; border-radius: 4px;
           border: 1px solid var(--adm-line); background: rgba(var(--adm-text-rgb), 0.03);

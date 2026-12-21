@@ -7,11 +7,12 @@ import type { AreaRow, TableRow } from './floorMap.repository.js';
 /**
  * The printable plan of one area for one day — the sheet that goes on the pass.
  *
- * Laid out for somebody standing up with it: the map fills the page, every
- * table carries its number and its head count, taken tables are filled in and
- * free ones are left open, and the day's bookings are listed underneath with
- * who and when. A legend says which is which, because a photocopy in black and
- * white loses the colours and the fills have to survive that.
+ * Laid out for somebody standing up with it, and built round one question:
+ * WHICH TABLES ARE RESERVED. On the plan a reserved table is filled and carries
+ * a large number, and a free one is a quiet outline. In the list every booking
+ * opens with its table numbers as chips in the same colours, then the time, the
+ * name, the guests and the phone with a small icon each. The booking's own
+ * number is last and small: staff look a party up by table, not by it.
  *
  * Server-side, like every other export here, so the sheet is the same document
  * whoever prints it and whatever their browser is set to. The geometry it
@@ -37,12 +38,12 @@ type Strings = {
   wholeArea: string;
   bookings: string;
   noBookings: string;
-  guests: string;
-  table: string;
   /** Heading over the bookings that name this area and hold no table. */
   noTables: string;
   /** "3 seats free", said of a table or a booking that is not full. */
   seatsFree: string;
+  /** Before the booking's number, at the foot of its entry. */
+  booking: string;
 };
 
 const EN: Strings = {
@@ -53,10 +54,9 @@ const EN: Strings = {
   wholeArea: 'Whole area reserved',
   bookings: 'Bookings on this day',
   noBookings: 'No bookings on this day.',
-  guests: 'guests',
-  table: 'Table',
   noTables: 'No tables assigned yet',
   seatsFree: 'seats free',
+  booking: 'Booking',
 };
 
 const RU: Strings = {
@@ -67,10 +67,9 @@ const RU: Strings = {
   wholeArea: 'Вся зона забронирована',
   bookings: 'Брони на этот день',
   noBookings: 'На этот день броней нет.',
-  guests: 'гостей',
-  table: 'Стол',
   noTables: 'Столы ещё не назначены',
   seatsFree: 'мест свободно',
+  booking: 'Бронь',
 };
 
 // uz avoids apostrophes, like every other uz string in this product.
@@ -82,10 +81,9 @@ const UZ: Strings = {
   wholeArea: 'Butun hudud band qilingan',
   bookings: 'Shu kundagi bronlar',
   noBookings: 'Shu kunga bron yoq.',
-  guests: 'mehmon',
-  table: 'Stol',
   noTables: 'Stollar hali tayinlanmagan',
   seatsFree: 'joy bosh',
+  booking: 'Bron',
 };
 
 const LANGS: Record<string, Strings> = { en: EN, ru: RU, uz: UZ };
@@ -113,8 +111,10 @@ export type PrintablePlan = {
 };
 
 const INK = '#111827';
-const MUTED = '#6b7280';
+const MUTED = '#4b5563';
 const LINE = '#d1d5db';
+/** A free table: there, readable, and out of the way of the reserved ones. */
+const FREE_LINE = '#9ca3af';
 /**
  * Taken is RED, part-filled is YELLOW, free is left open.
  *
@@ -164,11 +164,6 @@ export function heldTables(bookings: BookingRow[], areaId: string) {
   return { held, guests, whole };
 }
 
-/**
- * The bookings this sheet lists: the ones holding a table ON this area's map,
- * plus one taking the area whole. A booking in the room next door is on that
- * room's sheet, not this one.
- */
 /** How full a reserved table is, which is what the sheet has to show. */
 export type TableFill = 'free' | 'partly' | 'taken';
 
@@ -192,6 +187,11 @@ export function fillOf(
   return seated > 0 && seated < table.seats ? 'partly' : 'taken';
 }
 
+/**
+ * The bookings this sheet lists: the ones holding a table ON this area's map,
+ * plus one taking the area whole. A booking in the room next door is on that
+ * room's sheet, not this one.
+ */
 export function bookingsForArea(
   bookings: BookingRow[],
   areaId: string,
@@ -216,6 +216,47 @@ export function timeOf(date: Date | string, tzOffsetMinutes = 0): string {
   return new Date(d.getTime() + tzOffsetMinutes * 60_000).toISOString().slice(11, 16);
 }
 
+/** A booking's tables on this map, by number, with how full each one is. */
+export function tableChips(
+  booking: BookingRow,
+  tables: { id: string; label: string; seats: number }[],
+): { label: string; fill: TableFill }[] {
+  const byId = new Map(tables.map((t) => [t.id, t]));
+  return booking.floorTables
+    .flatMap((held) => {
+      const table = byId.get(held.floorTableId);
+      if (!table) return [];
+      const partly = held.guestCount > 0 && held.guestCount < table.seats;
+      return [{ label: table.label, fill: (partly ? 'partly' : 'taken') as TableFill }];
+    })
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+}
+
+/** `2026-12-24` as people here write it. */
+const printedDay = (day: string) => day.split('-').reverse().join('.');
+
+type Icon = 'clock' | 'guests' | 'phone' | 'seat';
+
+/** Small line icons, drawn rather than typed: DejaVu has no matching set. */
+function icon(doc: PDFKit.PDFDocument, kind: Icon, x: number, y: number, size: number) {
+  const u = size / 10;
+  doc.save().translate(x, y).lineWidth(1.1 * u).lineCap('round').lineJoin('round').strokeColor(INK).fillColor(INK);
+  if (kind === 'clock') {
+    doc.circle(5 * u, 5 * u, 4.4 * u).stroke();
+    doc.moveTo(5 * u, 2.4 * u).lineTo(5 * u, 5.2 * u).lineTo(7 * u, 6.4 * u).stroke();
+  } else if (kind === 'guests') {
+    doc.circle(5 * u, 2.7 * u, 2.2 * u).fill();
+    doc.path(`M ${0.8 * u} ${10 * u} C ${0.8 * u} ${4.6 * u} ${9.2 * u} ${4.6 * u} ${9.2 * u} ${10 * u} Z`).fill();
+  } else if (kind === 'phone') {
+    doc.roundedRect(2.2 * u, 0.3 * u, 5.6 * u, 9.4 * u, 1.2 * u).stroke();
+    doc.moveTo(4.2 * u, 7.9 * u).lineTo(5.8 * u, 7.9 * u).stroke();
+  } else {
+    // A free seat: an open circle, as an open table is on the plan.
+    doc.circle(5 * u, 5 * u, 3.6 * u).lineWidth(1.8 * u).stroke();
+  }
+  doc.restore();
+}
+
 export function buildFloorPlanPdf(plan: PrintablePlan): PDFKit.PDFDocument {
   const s = { ...stringsFor(plan.lang), ...(plan.strings ?? {}) };
   const tz = plan.tzOffsetMinutes ?? 0;
@@ -235,26 +276,31 @@ export function buildFloorPlanPdf(plan: PrintablePlan): PDFKit.PDFDocument {
     B = 'B';
   } catch { /* keep Helvetica */ }
 
+  const [pageW, pageH] = A4_LANDSCAPE;
+  const bottom = pageH - MARGIN;
+  /** One line, never wrapped: `y` is its top, and the caller has measured the room. */
+  const line = (text: string, x: number, y: number, options: PDFKit.Mixins.TextOptions = {}) =>
+    doc.text(text, x, y, { lineBreak: false, ...options });
+
   const { held, guests: guestsAt, whole: wholeAreaBooking } = heldTables(plan.bookings, plan.area.id);
 
-  // ── Heading ──────────────────────────────────────────────────────────────
-  doc.fillColor(INK).font(B).fontSize(18).text(plan.area.name, MARGIN, MARGIN);
-  doc.font(R).fontSize(10).fillColor(MUTED)
-    .text(`${plan.restaurantName ? `${plan.restaurantName} · ` : ''}${s.title} · ${plan.day}`,
-      MARGIN, MARGIN + 24);
-  if (wholeAreaBooking) {
-    doc.font(B).fontSize(10).fillColor(INK)
-      .text(`${s.wholeArea}: #${wholeAreaBooking.eventNumber} ${wholeAreaBooking.customerName}`,
-        MARGIN, MARGIN + 40);
+  // ── Heading: the area and the DAY, the two things a sheet is picked up by ──
+  doc.fillColor(INK).font(B).fontSize(22);
+  const dayText = printedDay(plan.day);
+  const dayWidth = doc.widthOfString(dayText);
+  line(dayText, pageW - MARGIN - dayWidth, MARGIN);
+  line(plan.area.name, MARGIN, MARGIN, { width: pageW - MARGIN * 2 - dayWidth - 20, height: 26, ellipsis: true });
+  if (plan.restaurantName) {
+    doc.font(B).fontSize(10).fillColor(MUTED);
+    line(`${plan.restaurantName} · ${s.title}`, MARGIN, MARGIN + 27);
   }
 
   // ── The map ──────────────────────────────────────────────────────────────
-  // The right third of the page carries the booking list, so the plan is
-  // fitted to the left two thirds and centred in it.
-  const top = MARGIN + (wholeAreaBooking ? 58 : 44);
-  const listWidth = 240;
-  const boxW = A4_LANDSCAPE[0] - MARGIN * 2 - listWidth - 16;
-  const boxH = A4_LANDSCAPE[1] - top - MARGIN - 34;
+  const top = MARGIN + 46;
+  const listWidth = 246;
+  const gap = 14;
+  const boxW = pageW - MARGIN * 2 - listWidth - gap;
+  const boxH = bottom - top - 24;
   const room = areaSize(plan.area);
   const scale = Math.min(boxW / room.width, boxH / room.height);
   const offX = MARGIN + (boxW - room.width * scale) / 2;
@@ -282,133 +328,227 @@ export function buildFloorPlanPdf(plan: PrintablePlan): PDFKit.PDFDocument {
       const [lx, ly] = f.shape === 'polygon'
         ? [f.points.reduce((a, p) => a + p[0], 0) / f.points.length, f.points.reduce((a, p) => a + p[1], 0) / f.points.length]
         : f.shape === 'point' ? [f.x, f.y] : [f.x + f.width / 2, f.y + f.height / 2];
-      doc.fillColor(MUTED).font(R).fontSize(7)
-        .text(f.label, X(lx) - 50, Y(ly) - 4, { width: 100, align: 'center' });
+      doc.fillColor(MUTED).font(B).fontSize(8)
+        .text(f.label, X(lx) - 60, Y(ly) - 4.5, { width: 120, align: 'center' });
     }
   }
 
   // The tables.
+  const counts: Record<TableFill, number> = { free: 0, partly: 0, taken: 0 };
   for (const table of plan.tables) {
     const { width, height } = tableSize(table.shape, table.seats, table);
     const w = width * scale;
     const h = height * scale;
-    const booking = held.get(table.id) ?? wholeAreaBooking;
     const state = fillOf(table, held, guestsAt, wholeAreaBooking);
+    counts[state] += 1;
     const fill = state === 'taken' ? TAKEN_FILL : state === 'partly' ? PARTLY_FILL : FREE_FILL;
 
     doc.save();
     doc.translate(X(table.x), Y(table.y)).rotate(table.rotation);
     if (table.shape === 'ROUND') doc.ellipse(0, 0, w / 2, h / 2);
     else doc.roundedRect(-w / 2, -h / 2, w, h, Math.min(3, w / 6));
-    // A part-filled table is outlined heavier as well as filled. That began as
-    // the only thing separating two greys; it is kept now that they are
-    // colours, because it is also what survives the photocopy and what a
-    // red/green reader has left when red and yellow converge.
-    doc.lineWidth(state === 'partly' ? 1.6 : 0.7).fillAndStroke(fill, INK);
+    // A part-filled table is outlined heavier as well as filled: it is what
+    // survives the photocopy, and what a red/green reader has left when red and
+    // yellow converge. A free one is a thin grey outline, so the reserved
+    // tables are what the eye lands on.
+    doc.lineWidth(state === 'partly' ? 1.6 : 0.8).fillAndStroke(fill, state === 'free' ? FREE_LINE : INK);
     doc.restore();
     doc.lineWidth(1);
 
     // The number is drawn UPRIGHT whatever the table's rotation — a label
     // turned 45° is a label nobody reads across a room.
-    const size = Math.max(5, Math.min(11, Math.min(w, h) * 0.42));
+    const side = Math.min(w, h);
+    // A full table says its number and nothing else, as large as it will go:
+    // the colour has already said it is full. The others keep a second line —
+    // how many of the seats are taken, or how many there are.
+    const second = state === 'partly' ? `${guestsAt.get(table.id)}/${table.seats}`
+      : state === 'free' ? String(table.seats) : null;
+    const wanted = Math.max(6, Math.min(16, side * (second ? 0.5 : 0.66)));
+    doc.font(B).fontSize(wanted);
+    // "101" and "VIP 2" are wider than "7"; none of them may leave the table.
+    const size = Math.max(5, Math.min(wanted, wanted * ((w * 0.9) / Math.max(1, doc.widthOfString(table.label)))));
+    const under = Math.max(4.6, size * 0.6);
+    // Centred on the DIGITS, not on the line box: a DejaVu digit runs from 0.2 to
+    // 0.93 of its size below the line's top.
+    const blockTop = Y(table.y) - (second ? size * 0.62 + under * 0.465 : size * 0.565);
     // White on the red, ink on the yellow and on the open table. White on
     // #ffd43b would be unreadable, which is what sets this apart per state
     // rather than one colour for every number.
     doc.fillColor(state === 'taken' ? '#ffffff' : INK).font(B).fontSize(size)
-      .text(table.label, X(table.x) - 30, Y(table.y) - size * 0.75, { width: 60, align: 'center' });
-    const seated = guestsAt.get(table.id);
-    doc.font(R).fontSize(Math.max(4, size * 0.62)).fillColor(state === 'taken' ? '#f3f4f6' : MUTED)
-      // Seated of capacity whenever a booking is on it, so a party of 3 at a
-      // ten-top says so; free tables carry their capacity alone.
-      .text(booking ? `${seated ?? table.seats}/${table.seats}` : String(table.seats),
-        X(table.x) - 30, Y(table.y) + size * 0.35, { width: 60, align: 'center' });
+      .text(table.label, X(table.x) - 40, blockTop, { width: 80, align: 'center' });
+    if (second) {
+      doc.font(B).fontSize(under).fillColor(state === 'partly' ? INK : MUTED)
+        .text(second, X(table.x) - 40, blockTop + size * 1.04, { width: 80, align: 'center' });
+    }
   }
   doc.restore();
 
   // Map frame + legend. Three entries, because "reserved" and "reserved but
-  // not full" are different answers to what a waiter is asking the sheet.
+  // not full" are different answers to what a waiter is asking the sheet, and
+  // each says how many: the state of the room in one line.
   doc.lineWidth(0.7).strokeColor(LINE).rect(MARGIN, top, boxW, boxH).stroke();
   doc.lineWidth(1);
-  const legendY = top + boxH + 10;
+  const legendY = top + boxH + 9;
   let lx = MARGIN;
-  for (const [label, fill] of [[s.free, FREE_FILL], [s.partly, PARTLY_FILL], [s.taken, TAKEN_FILL]] as const) {
-    doc.rect(lx, legendY, 12, 9).fillAndStroke(fill, INK);
-    doc.fillColor(MUTED).font(R).fontSize(8).text(label, lx + 16, legendY + 1);
-    lx += 22 + doc.widthOfString(label);
+  for (const [label, fill, n] of [
+    [s.taken, TAKEN_FILL, counts.taken], [s.partly, PARTLY_FILL, counts.partly], [s.free, FREE_FILL, counts.free],
+  ] as const) {
+    doc.roundedRect(lx, legendY, 13, 11, 2).fillAndStroke(fill, INK);
+    doc.fillColor(INK).font(B).fontSize(10);
+    const text = `${label}: ${n}`;
+    line(text, lx + 18, legendY - 0.5);
+    lx += 36 + doc.widthOfString(text);
   }
 
   // ── The day's bookings ───────────────────────────────────────────────────
-  const listX = MARGIN + boxW + 16;
-  let y = top;
-  doc.fillColor(INK).font(B).fontSize(11).text(s.bookings, listX, y, { width: listWidth });
-  y += 18;
-
   const shown = bookingsForArea(plan.bookings, plan.area.id, plan.tables);
   // Bookings in this room that hold no table yet. They are on the sheet with
   // the rest — an evening the restaurant has sold does not become invisible
   // because nobody has said where it sits — under their own heading, since
   // there is no table on the plan to look for them at.
   const pending = unassignedBookings(plan.bookings, plan.area.id);
-
-  if (shown.length === 0 && pending.length === 0) {
-    doc.font(R).fontSize(9).fillColor(MUTED).text(s.noBookings, listX, y, { width: listWidth });
-  }
-  const labelOf = new Map(plan.tables.map((t) => [t.id, t.label]));
   const seatsOf = new Map(plan.tables.map((t) => [t.id, t.seats]));
 
-  /** One booking's two lines, wrapping onto a second page when it must. */
-  const row = (booking: BookingRow, second: string) => {
-    // Runs off the page rather than silently dropping the rest: a sheet that
-    // stops at the eleventh booking with no sign is worse than a second page.
-    if (y > A4_LANDSCAPE[1] - MARGIN - 40) {
+  // The list runs down the column beside the plan, then onto further pages
+  // three columns at a time. It never stops short: a sheet that ends at the
+  // eighth booking with no sign is worse than a second page.
+  let listX = pageW - MARGIN - listWidth;
+  let y = top;
+  let columnTop = top;
+  let beside = true;
+  const need = (height: number) => {
+    if (y + height <= bottom) return;
+    const nextX = listX + listWidth + gap;
+    if (!beside && nextX + listWidth <= pageW - MARGIN + 1) {
+      listX = nextX;
+    } else {
       doc.addPage({ size: A4_LANDSCAPE, margin: MARGIN });
-      y = MARGIN;
+      beside = false;
+      listX = MARGIN;
+      // A loose second page has to say what it is a page of.
+      doc.fillColor(MUTED).font(B).fontSize(11);
+      line(`${plan.area.name} · ${dayText}`, MARGIN, MARGIN, { width: pageW - MARGIN * 2, height: 14, ellipsis: true });
+      columnTop = MARGIN + 24;
     }
-    doc.fillColor(INK).font(B).fontSize(9)
-      .text(`${at(booking.eventDate)}  #${booking.eventNumber}  ${booking.customerName}`, listX, y, { width: listWidth });
-    y = doc.y + 1;
-    doc.font(R).fontSize(8).fillColor(MUTED).text(second, listX, y, { width: listWidth });
-    y = doc.y + 7;
-    doc.strokeColor(LINE).lineWidth(0.5).moveTo(listX, y - 3).lineTo(listX + listWidth, y - 3).stroke();
-    doc.lineWidth(1);
+    y = columnTop;
   };
 
+  const heading = (text: string) => {
+    doc.fillColor(INK).font(B).fontSize(13);
+    line(text, listX, y, { width: listWidth, height: 16, ellipsis: true });
+    y += 21;
+  };
+
+  const CHIP_H = 18;
+  /** Lay the chips out without drawing them, so the entry's height is known first. */
+  const layChips = (chips: { label: string; fill: TableFill }[], width: number) => {
+    doc.font(B).fontSize(13);
+    let cx = 0;
+    let row = 0;
+    const placed = chips.map((chip) => {
+      const w = Math.min(width, Math.max(24, doc.widthOfString(chip.label) + 12));
+      if (cx > 0 && cx + w > width) { cx = 0; row += 1; }
+      const spot = { ...chip, x: cx, row, w };
+      cx += w + 4;
+      return spot;
+    });
+    return { placed, rows: row + 1 };
+  };
+
+  /**
+   * One booking: its tables, large; the time; the name; guests and phone; and
+   * in the bottom corner, small, its number. Kept to three lines, so an
+   * ordinary evening stays on one sheet.
+   */
+  const entry = (booking: BookingRow, chips: { label: string; fill: TableFill }[], free: number) => {
+    const time = at(booking.eventDate);
+    const timeRoom = 58;
+    const { placed, rows } = layChips(chips, listWidth - timeRoom);
+    doc.font(B).fontSize(11.5);
+    const name = booking.customerName || '—';
+    const nameHeight = Math.min(29, doc.heightOfString(name, { width: listWidth }));
+    const chipsHeight = chips.length > 0 ? rows * (CHIP_H + 4) : 0;
+
+    // The booking's number, small, at the right-hand end of the LAST line. That
+    // is the line with the phone, unless there are free seats to mention or the
+    // phone needs the whole width: a phone number is never cut short.
+    const number = `${s.booking} #${booking.eventNumber}`;
+    const guests = String(booking.guestCount);
+    const phone = booking.customerPhone ?? '';
+    const numberX = listX + listWidth - doc.font(R).fontSize(7).widthOfString(number);
+    doc.font(B).fontSize(10);
+    const phoneX = listX + 13 + doc.widthOfString(guests) + 12;
+    const phoneWidth = doc.widthOfString(phone);
+    const lastLine = free > 0 || phoneX + 12 + phoneWidth > numberX - 6;
+    const height = (chips.length > 0 ? chipsHeight : 2) + nameHeight + 2 + 14 + (lastLine ? 14 : 0);
+    need(height);
+
+    for (const chip of placed) {
+      const cy = y + chip.row * (CHIP_H + 4);
+      doc.lineWidth(chip.fill === 'partly' ? 1.4 : 0.8)
+        .roundedRect(listX + chip.x, cy, chip.w, CHIP_H, 3)
+        .fillAndStroke(chip.fill === 'partly' ? PARTLY_FILL : TAKEN_FILL, INK);
+      doc.fillColor(chip.fill === 'partly' ? INK : '#ffffff').font(B).fontSize(13);
+      // A number always fits its chip; "the whole area", in words, may not.
+      const type = Math.min(13, 13 * ((chip.w - 10) / Math.max(1, doc.widthOfString(chip.label))));
+      doc.fontSize(type);
+      line(chip.label, listX + chip.x + (chip.w - doc.widthOfString(chip.label)) / 2, cy + CHIP_H / 2 - type * 0.565);
+    }
+    doc.lineWidth(1);
+    // The time stands at the right of the first line, whatever that line is.
+    doc.fillColor(INK).font(B).fontSize(13);
+    const timeX = listX + listWidth - doc.widthOfString(time);
+    icon(doc, 'clock', timeX - 15, y + 4, 10.5);
+    doc.fillColor(INK).font(B).fontSize(13);
+    line(time, timeX, y + 2);
+
+    y += chips.length > 0 ? chipsHeight : 2;
+    doc.fillColor(INK).font(B).fontSize(11.5)
+      .text(name, listX, y, { width: chips.length > 0 ? listWidth : listWidth - timeRoom, height: nameHeight, ellipsis: true });
+    y += nameHeight + 2;
+
+    icon(doc, 'guests', listX, y, 9);
+    doc.fillColor(INK).font(B).fontSize(10);
+    line(guests, listX + 13, y - 1);
+    if (phone) {
+      icon(doc, 'phone', phoneX, y, 9);
+      const room = listX + listWidth - phoneX - 12;
+      doc.fillColor(INK).font(B).fontSize(Math.min(10, 10 * (room / Math.max(1, phoneWidth))));
+      line(phone, phoneX + 12, y - 1);
+    }
+    if (lastLine) y += 14;
+    // What decides whether the room can still take somebody else.
+    if (free > 0) {
+      icon(doc, 'seat', listX, y, 9);
+      doc.fillColor(INK).font(B).fontSize(9);
+      line(`${free} ${s.seatsFree}`, listX + 13, y - 0.5);
+    }
+    doc.font(R).fontSize(7).fillColor(MUTED);
+    line(number, numberX, y + 2);
+    y += 14;
+    doc.strokeColor(LINE).lineWidth(0.7).moveTo(listX, y).lineTo(listX + listWidth, y).stroke();
+    doc.lineWidth(1);
+    y += 6;
+  };
+
+  heading(s.bookings);
+  if (shown.length === 0 && pending.length === 0) {
+    doc.font(B).fontSize(10).fillColor(MUTED).text(s.noBookings, listX, y, { width: listWidth });
+  }
   for (const booking of shown) {
-    const tables = booking.wholeHall
-      ? s.wholeArea
-      : booking.floorTables
-        .map((t) => labelOf.get(t.floorTableId))
-        .filter(Boolean)
-        .map((l) => `${s.table} ${l}`)
-        .join(', ');
-    // How many seats this party leaves unsold at the tables it holds. Said on
-    // the line rather than left to be worked out from the plan: it is what
-    // decides whether the room can still take somebody else.
+    const chips = booking.wholeHall ? [{ label: s.wholeArea, fill: 'taken' as TableFill }] : tableChips(booking, plan.tables);
+    // How many seats this party leaves unsold at the tables it holds.
     const free = booking.wholeHall ? 0 : booking.floorTables.reduce(
       (sum, t) => sum + Math.max(0, (seatsOf.get(t.floorTableId) ?? 0) - t.guestCount), 0,
     );
-    row(booking, [
-      tables,
-      `${booking.guestCount} ${s.guests}`,
-      ...(free > 0 ? [`${free} ${s.seatsFree}`] : []),
-      ...(booking.customerPhone ? [booking.customerPhone] : []),
-    ].join(' · '));
+    entry(booking, chips, free);
   }
-
   if (pending.length > 0) {
-    if (y > A4_LANDSCAPE[1] - MARGIN - 60) {
-      doc.addPage({ size: A4_LANDSCAPE, margin: MARGIN });
-      y = MARGIN;
-    }
-    y += 6;
-    doc.fillColor(INK).font(B).fontSize(10).text(s.noTables, listX, y, { width: listWidth });
-    y = doc.y + 6;
-    for (const booking of pending) {
-      row(booking, [
-        `${booking.guestCount} ${s.guests}`,
-        ...(booking.customerPhone ? [booking.customerPhone] : []),
-      ].join(' · '));
-    }
+    // With its first entry, or the heading is left alone at a column's foot.
+    need(90);
+    y += 4;
+    heading(s.noTables);
+    for (const booking of pending) entry(booking, [], 0);
   }
 
   return doc;

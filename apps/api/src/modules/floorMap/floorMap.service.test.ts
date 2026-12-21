@@ -443,6 +443,41 @@ describe('the wiring', () => {
   });
 });
 
+describe('a hostess changes one day\'s tables, never the standing plan', () => {
+  const DAY = '2026-12-24';
+  const MERGED = { seats: 8, x: 460, y: 200, width: 300, height: 56, rotation: 0 };
+
+  it('every way of changing a standing table is refused, and nothing is touched', async () => {
+    const [a, b] = await Promise.all(['1', '2'].map((label) =>
+      service.createTable('r1', 'SMALL_BANQUET', { ...TABLE, hallId: mine.id, label })));
+    const before = JSON.stringify(store.tables);
+    for (const run of [
+      () => service.createTable('r1', 'SMALL_BANQUET', { ...TABLE, hallId: mine.id, label: '3' }, true),
+      () => service.updateTable('r1', 'SMALL_BANQUET', a.id, { x: 500 }, true),
+      () => service.mergeTables('r1', 'SMALL_BANQUET', { tableIds: [a.id, b.id], ...MERGED }, true),
+      () => service.deleteTable('r1', 'SMALL_BANQUET', a.id, true),
+    ]) expect(await statusOf(run)).toBe(403);
+    expect(JSON.stringify(store.tables)).toBe(before);
+  });
+
+  it('while the same changes to that day\'s own layout go through', async () => {
+    await service.createTable('r1', 'SMALL_BANQUET', { ...TABLE, hallId: mine.id, label: '1' });
+    const added = await service.createTable('r1', 'SMALL_BANQUET', { ...TABLE, hallId: mine.id, label: '2', day: DAY }, true);
+    expect((await service.updateTable('r1', 'SMALL_BANQUET', added.id, { x: 500 }, true)).x).toBe(500);
+    await service.deleteTable('r1', 'SMALL_BANQUET', added.id, true);
+    // The standing table is still there for every other day.
+    expect(store.tables.filter((t) => t.day === null).map((t) => t.label)).toEqual(['1']);
+  });
+
+  it('and the controller says when the caller is one', () => {
+    const src = fs.readFileSync(new URL('./floorMap.controller.ts', import.meta.url), 'utf8');
+    for (const call of ['createTable', 'updateTable', 'mergeTables', 'deleteTable']) {
+      const at = src.indexOf(`service.${call}(`);
+      expect(src.slice(at, src.indexOf(';', at)), call).toContain('dayOnly(request)');
+    }
+  });
+});
+
 describe('merging tables into one', () => {
   /** Three four-tops in a row in R1's Small Banquets hall. */
   const row = async () => Promise.all([1, 2, 3].map((n) => service.createTable('r1', 'SMALL_BANQUET', {

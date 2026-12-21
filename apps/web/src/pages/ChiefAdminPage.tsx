@@ -42,7 +42,7 @@ const RESTAURANT_AFFILIATED: AdminRole[] = [
   // A supervisor runs one restaurant's Small Banquets section and its kitchen
   // cooks for it; the server refuses to create either without a restaurant, so
   // the picker must appear.
-  'SUPERVISOR', 'SMALL_KITCHEN',
+  'SUPERVISOR', 'SMALL_KITCHEN', 'HOSTESS',
 ];
 
 // Every role this page can give, in ONE list: the create form and the role menu
@@ -55,6 +55,7 @@ const ASSIGNABLE_ROLES: [AdminRole, string][] = [
   ['ADMIN', 'ADMIN'],
   ['SUPERVISOR', 'SUPERVISOR (SMALL BANQUETS)'],
   ['SMALL_KITCHEN', 'SMALL KITCHEN (SMALL BANQUETS)'],
+  ['HOSTESS', 'HOSTESS (SMALL BANQUETS)'],
   ['CATERING_ADMIN', 'FOOD ADMIN'],
   ['CATERING_EMPLOYEE', 'FOOD EMPLOYEE'],
   ['RESTAURANT_MANAGER', 'RESTAURANT MANAGER'],

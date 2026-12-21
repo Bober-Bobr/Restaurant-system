@@ -161,7 +161,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
                 className="w-full rounded-lg py-2 text-sm font-semibold transition-all duration-200 active:scale-[0.98]"
                 style={selected
                   ? (dark ? { background: 'var(--rg-accent)', color: 'var(--rg-bg)' } : { background: '#1c1917', color: 'white' })
-                  : (dark ? { background: 'rgba(var(--rg-accent-rgb),0.15)', color: 'var(--rg-accent)', border: '1px solid rgba(var(--rg-accent-rgb),0.35)' } : { background: '#1c1917', color: 'white' })}
+                  : (dark ? { background: 'rgba(var(--rg-accent-rgb),0.15)', color: 'var(--lx-kiosk-gold, var(--rg-accent))', border: '1px solid rgba(var(--rg-accent-rgb),0.35)' } : { background: '#1c1917', color: 'white' })}
               >
                 {selected ? `✓ ${translate('selected', locale)}` : translate('add', locale)}
               </button>
@@ -190,7 +190,7 @@ export const MenuItemCard = ({ item, quantity, onQuantityChange, dark = false, l
               onClick={() => onQuantityChange(1)}
               className="w-full rounded-lg py-2 text-sm font-semibold transition-all duration-200 active:scale-[0.98]"
               style={dark
-                ? { background: 'rgba(var(--rg-accent-rgb),0.15)', color: 'var(--rg-accent)', border: '1px solid rgba(var(--rg-accent-rgb),0.35)' }
+                ? { background: 'rgba(var(--rg-accent-rgb),0.15)', color: 'var(--lx-kiosk-gold, var(--rg-accent))', border: '1px solid rgba(var(--rg-accent-rgb),0.35)' }
                 : { background: '#1c1917', color: 'white' }}
             >
               {translate('add', locale)}

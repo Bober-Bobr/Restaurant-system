@@ -113,6 +113,38 @@ describe('the section has its own look without forking a page', () => {
   });
 });
 
+/** The hostess: the calendar and new bookings, on hostess.v-menu.uz. */
+describe('the hostess gets the calendar and the booking pages, and nothing else', () => {
+  const hostess = routeTable('HostessRoutes');
+
+  it('mounts exactly these pages', () => {
+    expect([...paths(hostess)].sort()).toEqual([
+      '*', '/', '/book', '/login', '/tablet', '/tablet/additional-services', '/tablet/summary',
+    ]);
+    expect(hostess).toContain('<Route path="/" element={<CalendarPage />} />');
+    // The supervisor's own wizard, not a copy of it.
+    expect(hostess).toContain('<BookingWizardPage />');
+  });
+
+  it('is sent to her own host before the banquet catch-all, from the page and from sign-in', () => {
+    const redirect = APP.indexOf("role === 'HOSTESS' && restaurantName");
+    expect(redirect).toBeGreaterThan(-1);
+    expect(redirect).toBeLessThan(APP.indexOf('window.location.href = buildBanquetUrl('));
+    const login = readFileSync(join(__dirname, '..', 'pages', 'LoginPage.tsx'), 'utf8');
+    for (const url of ['buildHostessUrl(toSubdomainSlug', 'buildSupervisorUrl(toSubdomainSlug']) {
+      expect(login.indexOf(url), url).toBeGreaterThan(-1);
+      expect(login.indexOf(url), url).toBeLessThan(login.indexOf('buildBanquetUrl(toSubdomainSlug'));
+    }
+  });
+
+  it('has no menu of pages, and no Edit button that leads nowhere', () => {
+    const layout = readFileSync(join(__dirname, 'HostessLayout.tsx'), 'utf8');
+    expect([...layout.matchAll(/ to="([^"]+)"/g)].map((m) => m[1])).toEqual(['/login', '/book']);
+    const calendar = readFileSync(join(__dirname, '..', 'pages', 'CalendarPage.tsx'), 'utf8');
+    expect(calendar).toContain('{opensEventEditor(role) && <button');
+  });
+});
+
 /**
  * The Small Banquets section's kitchen.
  *

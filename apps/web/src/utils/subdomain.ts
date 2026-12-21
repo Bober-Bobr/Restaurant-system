@@ -153,6 +153,18 @@ export function getSupervisorSlug(): string | null {
   return firstPathSegment();
 }
 
+// hostess.v-menu.uz/<slug> — the Small Banquets hostess: the calendar and new
+// bookings. A host of its own so the desk has its own bookmark; the slug is
+// cosmetic, as above.
+export function isHostessHost(): boolean {
+  return window.location.hostname === `hostess.${ROOT_DOMAIN}`;
+}
+
+export function buildHostessUrl(slug: string, params: Record<string, string> = {}): string {
+  const qs = new URLSearchParams(params).toString();
+  return `https://hostess.${ROOT_DOMAIN}/${slug}/${qs ? `?${qs}` : ''}`;
+}
+
 // Build a supervisor-app URL: https://supervisor.v-menu.uz/<slug>/?<params>
 export function buildSupervisorUrl(slug: string, params: Record<string, string> = {}): string {
   const qs = new URLSearchParams(params).toString();
@@ -211,14 +223,14 @@ export function buildFoodSiteUrl(slug: string): string {
   return `https://test.${ROOT_DOMAIN}/${slug}`;
 }
 
-// Router basename: the banquet, supervisor and food-admin apps live under
+// Router basename: the banquet, supervisor, hostess and food-admin apps live under
 // /<slug>, so the app's
 // routes (/, /admin/menu …) resolve beneath the cosmetic slug. The public catering
 // site likewise lives under /<slug> so its internal pages (/halls, /reviews …)
 // resolve correctly. Everything else (root login/tablet, admin/manager/cabinet/
 // rmanager subdomains, flyers, invitations) uses no basename.
 export function routerBasename(): string {
-  if (isBanquetHost() || isFoodAdminHost() || isSupervisorHost()) {
+  if (isBanquetHost() || isFoodAdminHost() || isSupervisorHost() || isHostessHost()) {
     const seg = firstPathSegment();
     return seg ? `/${seg}` : '';
   }

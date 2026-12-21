@@ -150,8 +150,8 @@ describe('the Small Banquets booking screens', () => {
 
   it('the kiosk has no greeting for the section, shows its stages and drops "← events" after a package', () => {
     const menu = src('pages/TabletMenuPage.tsx');
-    expect(menu).toContain("isTabletWelcomeShown() || useAuthStore.getState().role === 'SUPERVISOR'");
-    expect(menu).toContain("!(role === 'SUPERVISOR' && selectedTableCategoryId)");
+    expect(menu).toContain("isTabletWelcomeShown() || takesSmallBanquetBookings(useAuthStore.getState().role)");
+    expect(menu).toContain("!(takesSmallBanquetBookings(role) && selectedTableCategoryId)");
     expect(menu).toContain('<KioskBookingSteps stage={4}');
     expect(src('pages/TabletSummaryPage.tsx')).toContain('<KioskBookingSteps stage={5}');
   });

@@ -61,6 +61,7 @@ export const RESTAURANT_ROLES: readonly AdminRole[] = [
   'SUPERVISOR',
   // The section's kitchen, restaurant-scoped exactly as KITCHEN is.
   'SMALL_KITCHEN',
+  'HOSTESS',
 ];
 
 export type TitleContext = {

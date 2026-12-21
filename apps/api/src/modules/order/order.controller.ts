@@ -89,6 +89,8 @@ export class OrderController {
       payload.items,
       payload.comment ?? null,
       payload.replace === true,
+      // A hostess orders for her own bookings only.
+      request.admin!.role === AdminRole.HOSTESS ? request.admin!.id : null,
     );
     response.status(201).json(order);
   }

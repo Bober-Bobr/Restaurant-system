@@ -1,6 +1,7 @@
 import createHttpError from 'http-errors';
 import type { Section } from '../../utils/section.js';
 import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
+import { diffEvent, type Actor, type ActivityRow } from './event.activity.js';
 import { EventRepository, type CreateEventData } from './event.repository.js';
 import { syncEventToLedger } from './event.ledgerSync.js';
 import { releaseDayLayoutTables, resolveFloorTables, writeFloorTables, type FloorTablesPayload } from './event.floorTables.js';
@@ -22,7 +23,8 @@ export class EventService {
    */
   private mapEventToExternalId(event: any) {
     if (!event) return event;
-    const { eventNumber, ...rest } = event;
+    // `createdById` stays inside: it is what a hostess's rights are checked by.
+    const { eventNumber, createdById: _createdById, ...rest } = event;
     return {
       ...rest,
       id: eventNumber,
@@ -41,12 +43,68 @@ export class EventService {
     };
   }
 
+  /**
+   * Add a line to the booking's history. Never fails the act it describes: the
+   * payment is already taken, and answering 500 would have it taken twice. The
+   * names on the booking and on the payment are written WITH them, so losing a
+   * line here cannot lose who took the money.
+   */
+  private async record(eventId: string, actor: Actor | undefined, row: Omit<ActivityRow, 'actor' | 'actorRole'>) {
+    try {
+      await this.eventRepository.addActivity(eventId, {
+        ...row, actor: actor?.username ?? null, actorRole: actor?.role ?? null,
+      });
+    } catch (error) {
+      console.error('Booking history was not written', error);
+    }
+  }
+
+  /**
+   * A HOSTESS may change only a booking she took herself — the wizard creates
+   * it and then writes its menu onto it — and only while it is an open one.
+   * Closing, cancelling and settling dates are the supervisor's. An EMPLOYEE
+   * reaches only the create route, from the tablet, under the same limits.
+   */
+  private assertMayChange(actor: Actor | undefined, event: any, payload: { status?: string; debtDeadline?: unknown }) {
+    if (actor?.role !== 'HOSTESS' && actor?.role !== 'EMPLOYEE') return;
+    if (event && event.createdById !== actor.id) {
+      throw createHttpError(403, 'You can only change a booking you took yourself.');
+    }
+    const settled = ['CANCELLED', 'COMPLETED'];
+    if (settled.includes(event?.status) || settled.includes(payload.status ?? '') || payload.debtDeadline !== undefined) {
+      throw createHttpError(403, 'Only an administrator can cancel or close a booking.');
+    }
+  }
+
+  /** Record a change and put the name on the booking itself; returns the row carrying it. */
+  private async noteChange<T>(eventId: string, event: T, actor: Actor | undefined, row: Omit<ActivityRow, 'actor' | 'actorRole'>): Promise<T> {
+    await this.record(eventId, actor, row);
+    if (!actor) return event;
+    try {
+      await this.eventRepository.markChanged(eventId, actor.username);
+    } catch (error) {
+      // As in `record`: the change itself is already saved.
+      console.error('Booking history was not written', error);
+      return event;
+    }
+    return event ? { ...event, lastChangedBy: actor.username, lastChangedAt: new Date() } : event;
+  }
+
+  /** What was done to a booking, newest first. */
+  async listActivity(restaurantId: string, section: Section, eventId: number) {
+    const event = await this.eventRepository.getByNumber(restaurantId, section, eventId);
+    if (!event) throw createHttpError(404, 'Event not found');
+    const rows = await this.eventRepository.listActivity(event.id);
+    return rows.map((row) => ({ ...row, amountCents: row.amountCents === null ? null : Number(row.amountCents) }));
+  }
+
   async listEvents(restaurantId: string, section: Section, params?: { skip: number; take: number }) {
     const events = await this.eventRepository.list(restaurantId, section, params);
     return events.map((event) => this.mapEventToExternalId(event));
   }
 
-  async createEvent(restaurantId: string, section: Section, payload: CreateEventData & FloorTablesPayload) {
+  async createEvent(restaurantId: string, section: Section, payload: CreateEventData & FloorTablesPayload, actor?: Actor) {
+    this.assertMayChange(actor, null, payload);
     const { floorTables, wholeHall, ...rest } = payload;
     // Which tables this booking takes, checked against the day BEFORE the
     // event row is written — a booking created and then refused its tables
@@ -64,17 +122,25 @@ export class EventService {
       hallId: floor.hallId ?? rest.hallId,
       guestCount: floor.guestCount,
       wholeHall: floor.wholeHall,
+      ...(actor ? { createdBy: actor.username, createdById: actor.id } : {}),
     });
     if (floor.selections.length > 0) await writeFloorTables(event.id, floor.selections);
+    // A deposit taken with the booking is money somebody took, so it is said here.
+    const deposit = Number(rest.depositCents ?? 0);
+    await this.record(event.id, actor, {
+      kind: 'CREATED',
+      ...(deposit > 0 ? { detail: { changes: [{ field: 'depositCents', from: null, to: deposit }] } } : {}),
+    });
     // Mirror the new event into the assigned restaurant manager's expense ledger
     // (morning → Nahor, afternoon → Fotiha, evening → Wedding). Best-effort.
     await syncEventToLedger(event);
     return this.mapEventToExternalId(event);
   }
 
-  async updateEvent(restaurantId: string, section: Section, eventId: number, payload: Partial<CreateEventData> & FloorTablesPayload) {
+  async updateEvent(restaurantId: string, section: Section, eventId: number, payload: Partial<CreateEventData> & FloorTablesPayload, actor?: Actor) {
     const existingEvent = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     if (!existingEvent) throw createHttpError(404, 'Event not found');
+    this.assertMayChange(actor, existingEvent, payload);
 
     const updateData: Record<string, any> = {
       customerName: payload.customerName,
@@ -139,7 +205,11 @@ export class EventService {
       await releaseDayLayoutTables(existingEvent.id, dayKey(payload.eventDate));
     }
 
-    const updatedEvent = await this.eventRepository.updateByNumber(restaurantId, section, eventId, updateData);
+    let updatedEvent = await this.eventRepository.updateByNumber(restaurantId, section, eventId, updateData);
+    // A form sends every field it has, changed or not, so what counts as a
+    // change is the difference in what is stored.
+    const changes = diffEvent(existingEvent, updatedEvent);
+    if (changes.length > 0) updatedEvent = await this.noteChange(existingEvent.id, updatedEvent, actor, { kind: 'UPDATED', detail: { changes } });
     // Keep the manager's ledger in sync when details change (e.g. a blank event
     // is filled in after creation, or the guest count / date is edited).
     if (updatedEvent) await syncEventToLedger(updatedEvent);
@@ -148,7 +218,7 @@ export class EventService {
 
   // ── Partial (installment) payments ──
 
-  async addPayment(restaurantId: string, section: Section, eventId: number, amountCents: number, note?: string) {
+  async addPayment(restaurantId: string, section: Section, eventId: number, amountCents: number, note?: string, actor?: Actor) {
     const event = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     if (!event) throw createHttpError(404, 'Event not found');
     // A payment can never exceed what is left to pay. Without this an invoice
@@ -165,7 +235,8 @@ export class EventService {
           : `A payment cannot exceed the outstanding balance (${outstanding} tiyin).`,
       );
     }
-    await this.eventRepository.addPayment(event.id, amountCents, note);
+    await this.eventRepository.addPayment(event.id, amountCents, note, actor?.username ?? null);
+    await this.record(event.id, actor, { kind: 'PAYMENT', amountCents });
     const updated = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     return this.mapEventToExternalId(updated);
   }
@@ -185,7 +256,7 @@ export class EventService {
    */
   async addAdjustment(
     restaurantId: string, section: Section, eventId: number,
-    amountCents: number, comment: string, createdBy: string | null,
+    amountCents: number, comment: string, actor?: Actor,
   ) {
     const event = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     if (!event) throw createHttpError(404, 'Event not found');
@@ -203,21 +274,25 @@ export class EventService {
       throw createHttpError(400, `The total cannot go below what has already been paid (${paid} tiyin).`);
     }
     await this.eventRepository.addAdjustment(event.id, {
-      amountCents, previousTotalCents, newTotalCents, comment: reason, createdBy,
+      amountCents, previousTotalCents, newTotalCents, comment: reason, createdBy: actor?.username ?? null,
     });
+    await this.noteChange(event.id, null, actor, { kind: 'TOTAL_CHANGED', amountCents, detail: { comment: reason } });
     const updated = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     return this.mapEventToExternalId(updated);
   }
 
-  async removePayment(restaurantId: string, section: Section, eventId: number, paymentId: string) {
+  async removePayment(restaurantId: string, section: Section, eventId: number, paymentId: string, actor?: Actor) {
     const event = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     if (!event) throw createHttpError(404, 'Event not found');
+    const removed = (event.payments ?? []).find((p: { id: string }) => p.id === paymentId);
     await this.eventRepository.deletePayment(event.id, paymentId);
+    // Nothing was removed when the id is not this booking's; nothing to record.
+    if (removed) await this.noteChange(event.id, null, actor, { kind: 'PAYMENT_REMOVED', amountCents: Number(removed.amountCents) });
     const updated = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     return this.mapEventToExternalId(updated);
   }
 
-  async rescheduleEvent(restaurantId: string, section: Section, eventId: number, newDate: Date) {
+  async rescheduleEvent(restaurantId: string, section: Section, eventId: number, newDate: Date, actor?: Actor) {
     const existingEvent = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     if (!existingEvent) throw createHttpError(404, 'Event not found');
 
@@ -225,10 +300,12 @@ export class EventService {
     // first time (when it hasn't been set yet), so we always show the true origin.
     const originalEventDate = existingEvent.originalEventDate ?? existingEvent.eventDate;
 
-    const updatedEvent = await this.eventRepository.updateByNumber(restaurantId, section, eventId, {
+    let updatedEvent = await this.eventRepository.updateByNumber(restaurantId, section, eventId, {
       originalEventDate,
       eventDate: newDate
     });
+    const changes = diffEvent(existingEvent, updatedEvent);
+    if (changes.length > 0) updatedEvent = await this.noteChange(existingEvent.id, updatedEvent, actor, { kind: 'RESCHEDULED', detail: { changes } });
     // A reschedule moves the event to a new date/slot — mirror it there too.
     if (updatedEvent) await syncEventToLedger(updatedEvent);
     return this.mapEventToExternalId(updatedEvent);

@@ -83,11 +83,13 @@ describe('every screen that prices a table uses the one rule', () => {
     }
   });
 
-  it('the Events page rebuilds an old booking the same way', () => {
-    // It recomputes from the stored menuConfig, so it is the screen most likely
-    // to quote a price the guest never agreed to.
+  it('the Events page\'s PDF does not price the booking again at all', () => {
+    // It used to rebuild the price from the stored menuConfig, and so quoted a
+    // sum the Bills page did not. It prints the bill's own figure, which for a
+    // kiosk booking is the total the guest confirmed, removals included.
     const src = read('utils/eventPdf.ts');
-    expect(src).toContain('effectiveRatePerPerson(tableCategory, cfg?.removedPackageItemIds ?? [])');
+    expect(src).toContain('const totalCents = invoiceTotalCents(event);');
+    expect(src).not.toContain('* guestCount');
   });
 
   it('the removal survives a round trip through the stored config', () => {

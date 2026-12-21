@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ROLE_LABEL_KEY } from '../utils/roleLabels';
 import { useQuery } from '@tanstack/react-query';
 import { ActivityCalendar } from '../components/ActivityCalendar';
 import {
@@ -52,15 +53,7 @@ const DEPARTMENT_KEY: Record<string, TranslationKey> = {
   NAHOR: 'dept_nahor', FOTIHA: 'dept_fotiha', TUI: 'dept_tui', OTHERS: 'dept_others',
 };
 
-const ROLE_KEY: Record<string, TranslationKey> = {
-  CHIEF_ADMIN: 'chief_admin_role', MANAGER: 'manager_role', OWNER: 'owner_role',
-  COMPANY_OWNER: 'company_owner_role',
-  ADMIN: 'administrator_role', CATERING_ADMIN: 'catering_admin_role',
-  RESTAURANT_MANAGER: 'restaurant_manager_role', EMPLOYEE: 'employee_role',
-  KITCHEN: 'kitchen_role', NFC_MAKER: 'nfc_maker_role', SUPERVISOR: 'supervisor_role',
-  SMALL_KITCHEN: 'small_kitchen_role', PERFORMER: 'performer_role', HOST: 'host_role',
-  CATERING_EMPLOYEE: 'food_employee_role',
-};
+const ROLE_KEY: Record<string, TranslationKey> = ROLE_LABEL_KEY;
 
 const EVENT_TYPE_KEY: Record<string, TranslationKey> = {
   RESERVATION: 'event_type_reservation', BANQUET: 'event_type_banquet', WEDDING: 'event_type_wedding',

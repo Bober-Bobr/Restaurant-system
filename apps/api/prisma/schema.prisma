@@ -136,6 +136,15 @@ model Event {
   honoreePersonName    String?
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
+  // Who took the booking and who changed it last — usernames, snapshotted, so a
+  // deleted account still reads. Null on bookings made before this was recorded.
+  // `createdById` is what a HOSTESS's right to finish her own booking is checked
+  // against. The full history is EventActivity.
+  createdBy       String?
+  createdById     String?
+  lastChangedBy   String?
+  lastChangedAt   DateTime?
+  activities      EventActivity[]
   selections      EventMenuSelection[]
   payments        EventPayment[]
   // Changes to the invoice's TOTAL, up or down, each with the figure before
@@ -183,6 +192,22 @@ model Event {
 // carry a comment (the server refuses one without); rows are never edited or
 // deleted — a mistake is corrected by an adjustment the other way, which keeps
 // the history honest. BigInt like EventPayment, for the same reason.
+// Who did what to a booking: one row per act (see event.activity.ts for the
+// kinds). `detail` holds the changed fields as before → after.
+model EventActivity {
+  id          String   @id @default(cuid())
+  eventId     String
+  kind        String
+  actor       String?
+  actorRole   String?
+  amountCents BigInt?
+  detail      Json?
+  createdAt   DateTime @default(now())
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, createdAt])
+}
+
 model EventAdjustment {
   id                 String   @id @default(cuid())
   eventId            String
@@ -210,6 +235,8 @@ model EventPayment {
   // and the page had no error handler, so the button simply did nothing.
   amountCents BigInt
   note        String?
+  // Who took the money — the username, snapshotted. Null on older payments.
+  createdBy   String?
   createdAt   DateTime @default(now())
   event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
@@ -262,6 +289,11 @@ enum AdminRole {
   // (`canGrantRole` in auth.service.ts). NOT the OWNER role, which runs the
   // restaurants it owns. Not tied to a restaurant.
   COMPANY_OWNER
+  // Small Banquets — the hostess at hostess.v-menu.uz/<slug>: the calendar, the
+  // table packages and taking a NEW booking, nothing else. Pinned to
+  // SMALL_BANQUET like SUPERVISOR; what it may call is an allow-list
+  // (middleware/hostess.middleware.ts), so a new route is closed to it.
+  HOSTESS
 }
 
 model AdminUser {

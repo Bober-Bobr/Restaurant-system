@@ -14,6 +14,9 @@ const service = new FloorMapService(new FloorMapRepository());
 // Both set by `requireRestaurant`, which the router is mounted behind.
 const scope = (request: Request) => [request.restaurantId!, request.section ?? DEFAULT_SECTION] as const;
 
+// A hostess changes one day's tables only — see `assertDayOnly`.
+const dayOnly = (request: Request) => request.admin?.role === 'HOSTESS';
+
 export class FloorMapController {
   /** With `?date=`, the tables that day is drawn from; without, the standing layout. */
   async get(request: Request, response: Response) {
@@ -74,24 +77,24 @@ export class FloorMapController {
 
   async createTable(request: Request, response: Response) {
     const payload = createTableSchema.parse(request.body);
-    response.status(201).json(await service.createTable(...scope(request), payload));
+    response.status(201).json(await service.createTable(...scope(request), payload, dayOnly(request)));
   }
 
   async updateTable(request: Request, response: Response) {
     const { id } = idSchema.parse(request.params);
     const payload = updateTableSchema.parse(request.body);
-    response.json(await service.updateTable(...scope(request), id, payload));
+    response.json(await service.updateTable(...scope(request), id, payload, dayOnly(request)));
   }
 
   /** Several tables pushed together into one; the first id is the one that stays. */
   async mergeTables(request: Request, response: Response) {
     const payload = mergeTablesSchema.parse(request.body);
-    response.json(await service.mergeTables(...scope(request), payload));
+    response.json(await service.mergeTables(...scope(request), payload, dayOnly(request)));
   }
 
   async deleteTable(request: Request, response: Response) {
     const { id } = idSchema.parse(request.params);
-    await service.deleteTable(...scope(request), id);
+    await service.deleteTable(...scope(request), id, dayOnly(request));
     response.status(204).send();
   }
 }

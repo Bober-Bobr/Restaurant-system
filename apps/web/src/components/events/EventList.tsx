@@ -1,7 +1,7 @@
 import type { Event, MenuItem } from '../../types/domain';
-import { Button } from '../ui/button';
 import { useAdminStore } from '../../store/admin.store';
 import { translate } from '../../utils/translate';
+import { EventPeople } from './EventPeople';
 import { banquetMenuOf, diningOrderOf, diningPortions } from '../../utils/eventMenuKind';
 
 type EventListProps = {
@@ -80,13 +80,14 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
             <th>#</th>
             <th>{t('ev_col_customer')}</th>
             <th>{t('ev_col_datetime')}</th>
+            <th>{t('hist_column')}</th>
             <th>{t('event_type')}</th>
             <th>{t('guests')}</th>
             <th>{t('ev_col_hall_table')}</th>
             <th>{t('menu')}</th>
             <th>{t('notes')}</th>
             <th>{t('status')}</th>
-            {hasActions ? <th>{t('actions')}</th> : null}
+            {hasActions ? <th className="ev-acts-cell">{t('actions')}</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -126,6 +127,11 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
                     {rescheduled && '→ '}{date}
                   </p>
                   <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0)))' }}>{time}</p>
+                </td>
+
+                {/* Near the front, so who took it is on screen without scrolling the table. */}
+                <td style={{ minWidth: 250 }}>
+                  <EventPeople event={event} t={t} showPayment />
                 </td>
 
                 <td style={{ whiteSpace: 'nowrap', color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))' }}>
@@ -226,52 +232,23 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
                 </td>
 
                 {hasActions ? (
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <div style={{ display: 'flex', gap: 8 }}>
+                  <td className="ev-acts-cell">
+                    <div className="ev-acts">
+                      {onEdit && (
+                        <Act kind="edit" label={t('edit')} onClick={() => onEdit(event.id)} />
+                      )}
                       {onDownloadPdf && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onDownloadPdf(event.id)}
-                        >
-                          {t('download_pdf')}
-                        </Button>
+                        <Act kind="pdf" label={t('download_pdf')} onClick={() => onDownloadPdf(event.id)} />
                       )}
                       {onReschedule && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onReschedule(event.id)}
-                        >
-                          {t('reschedule')}
-                        </Button>
-                      )}
-                      {onEdit && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onEdit(event.id)}
-                        >
-                          {t('edit')}
-                        </Button>
+                        <Act kind="move" label={t('reschedule')} onClick={() => onReschedule(event.id)} />
                       )}
                       {onDelete && (
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
+                        <Act kind="delete" label={deletingId === event.id ? t('deleting') : t('delete')}
                           disabled={deletingId === event.id}
                           onClick={() => {
-                            if (window.confirm(t('confirm_delete_event', { name: event.customerName }))) {
-                              onDelete(event.id);
-                            }
-                          }}
-                        >
-                          {deletingId === event.id ? t('deleting') : t('delete')}
-                        </Button>
+                            if (window.confirm(t('confirm_delete_event', { name: event.customerName }))) onDelete(event.id);
+                          }} />
                       )}
                     </div>
                   </td>
@@ -281,6 +258,54 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
           })}
         </tbody>
       </table>
+      <style>{ACTS_CSS}</style>
     </div>
   );
 };
+
+const ACT_ICON = {
+  edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  pdf: 'M12 3v12m0 0-4-4m4 4 4-4M4 19h16',
+  move: 'M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 15h6m0 0-2-2m2 2-2 2',
+  delete: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+} as const;
+
+/** One action on a booking. On a phone only the icon is drawn; the name stays for a screen reader. */
+const Act = ({ kind, label, onClick, disabled }: {
+  kind: keyof typeof ACT_ICON; label: string; onClick: () => void; disabled?: boolean;
+}) => (
+  <button type="button" className={`ev-act is-${kind}`} onClick={onClick} disabled={disabled} title={label} aria-label={label}>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={ACT_ICON[kind]} />
+    </svg>
+    <span>{label}</span>
+  </button>
+);
+
+/* The table is wider than any screen it is read on, so its last column was
+   always off the right-hand edge and the buttons with it. The column is pinned
+   there instead, on a ground of its own, and the rest scrolls beneath it.
+   No backticks inside: it is a template literal (styleBlocks.test.ts). */
+const ACTS_CSS = `
+  .ev-acts-cell { position: sticky; right: 0; z-index: 1; padding-left: 14px !important; padding-right: 14px !important;
+    background: var(--adm-surface-solid) !important; border-left: 1px solid var(--adm-line); box-shadow: -10px 0 16px -12px rgba(0, 0, 0, 0.45); }
+  .ev-acts { display: grid; gap: 6px; width: max-content; min-width: 100%; }
+  .ev-act { display: flex; align-items: center; gap: 8px; min-width: 156px; min-height: 36px; padding: 6px 12px; cursor: pointer; white-space: nowrap;
+    font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; text-align: left; border-radius: 6px;
+    color: var(--adm-title); background: transparent; border: 1.5px solid rgba(var(--adm-accent-rgb), 0.55); }
+  .ev-act svg { flex-shrink: 0; }
+  .ev-act:hover:not(:disabled) { background: rgba(var(--adm-accent-rgb), 0.12); border-color: var(--adm-accent); }
+  .ev-act:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+  .ev-act.is-edit { color: var(--adm-accent-ink); background: var(--adm-accent); border-color: var(--adm-accent); }
+  .ev-act.is-edit:hover:not(:disabled) { background: var(--adm-accent-soft); }
+  .ev-act.is-delete { color: var(--lx-fca5a5, #fca5a5); border-color: rgba(220, 38, 38, 0.6); }
+  .ev-act.is-delete:hover:not(:disabled) { background: rgba(220, 38, 38, 0.12); border-color: #dc2626; }
+  .ev-act:disabled { opacity: 0.7; cursor: default; }
+  @media (max-width: 760px) {
+    .ev-acts-cell { padding-left: 8px !important; padding-right: 8px !important; }
+    /* The buttons are icons there, so their heading would only widen the column. */
+    th.ev-acts-cell { font-size: 0 !important; }
+    .ev-act { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+    .ev-act span { display: none; }
+  }
+`;

@@ -4,6 +4,7 @@ import { eventService } from '../services/event.service';
 import { useAdminStore } from '../store/admin.store';
 import { translate, type Locale } from '../utils/translate';
 import { formatSum, groupDigits, parseSumToTiyin } from '../utils/currency';
+import { EventPeople } from '../components/events/EventPeople';
 import { MoneyInput } from '../components/ui/MoneyInput';
 import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents, isDebt, isFullyPaid, isOverdueDebt, isPendingDebt } from '../utils/invoice';
 import type { Event } from '../types/domain';
@@ -107,6 +108,8 @@ export const AdminInvoicesPage = () => {
       const payload = buildEventExportPayload(event, {
         menuItems: menuItems ?? [], tableCategories: tableCategories ?? [], halls: halls ?? [],
         restaurantName, restaurantLogoUrl, locale, t,
+        // Who created and changed it. The document is still worth having without.
+        activity: await eventService.activity(event.id).catch(() => null),
       });
       const response = await httpClient.post('/public/export/pdf', payload, { responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -440,7 +443,7 @@ export const AdminInvoicesPage = () => {
                 {payments.map((p) => (
                   <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 13 }}>
                     <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))' }}>
-                      {t('payment')} · {formatDate(p.createdAt, locale)}
+                      {t('payment')} · {formatDate(p.createdAt, locale)} · <strong style={{ color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{p.createdBy || t('hist_unknown')}</strong>
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
                       <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0)))', fontWeight: 600 }}>−{formatSum(p.amountCents)}</span>
@@ -607,6 +610,10 @@ export const AdminInvoicesPage = () => {
                     </button>
                   </div>
                 )}
+              </div>
+
+              <div style={{ borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 10, marginTop: 12 }}>
+                <EventPeople event={event} t={t} />
               </div>
 
               {/* Action */}

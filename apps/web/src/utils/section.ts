@@ -34,6 +34,7 @@ export function sectionForRole(role: AdminRole | null | undefined): Section | nu
     // The section's kitchen — KITCHEN's counterpart on the other book. See the
     // API copy for why this one line is the whole of the separation.
     case 'SMALL_KITCHEN':
+    case 'HOSTESS':
       return 'SMALL_BANQUET';
     case 'ADMIN':
     case 'EMPLOYEE':
@@ -42,6 +43,16 @@ export function sectionForRole(role: AdminRole | null | undefined): Section | nu
     default:
       return null;
   }
+}
+
+/**
+ * Whether this role takes Small Banquets bookings — the supervisor and the
+ * hostess. They share the booking wizard and the section's kiosk (its look, its
+ * stages, its two kinds of evening). A positive list: the section's kitchen is
+ * in the same section and takes no bookings.
+ */
+export function takesSmallBanquetBookings(role: string | null | undefined): boolean {
+  return role === 'SUPERVISOR' || role === 'HOSTESS';
 }
 
 /**

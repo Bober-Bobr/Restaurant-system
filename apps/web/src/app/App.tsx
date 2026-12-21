@@ -41,9 +41,10 @@ import { AccountsPage } from '../pages/AccountsPage';
 import { AdditionalExpensesPage } from '../pages/AdditionalExpensesPage';
 import { TabletLayout } from './TabletLayout';
 import { SupervisorLayout } from './SupervisorLayout';
+import { HostessLayout } from './HostessLayout';
 import { useAuthStore } from '../store/auth.store';
 import type { AdminRole } from '../store/auth.store';
-import { isConnectHost, isNfcBuilderHost, getPlaqueSlug, isRootDomain, isAdminSubdomain, isCabinetSubdomain, isManagerSubdomain, isRestaurantManagerSubdomain, isPerformerSubdomain, isBanquetHost, getBanquetSlug, isSupervisorHost, buildSupervisorUrl, isFoodAdminHost, isFoodSiteHost, getFoodSiteSlug, getInvitationSubdomainSlug, isEventSubdomain, getCateringSlug, toSubdomainSlug, buildAbsoluteUrl, buildSubdomainBase, buildBanquetUrl, buildFoodAdminUrl } from '../utils/subdomain';
+import { isConnectHost, isNfcBuilderHost, getPlaqueSlug, isRootDomain, isAdminSubdomain, isCabinetSubdomain, isManagerSubdomain, isRestaurantManagerSubdomain, isPerformerSubdomain, isBanquetHost, getBanquetSlug, isSupervisorHost, buildSupervisorUrl, isHostessHost, buildHostessUrl, isFoodAdminHost, isFoodSiteHost, getFoodSiteSlug, getInvitationSubdomainSlug, isEventSubdomain, getCateringSlug, toSubdomainSlug, buildAbsoluteUrl, buildSubdomainBase, buildBanquetUrl, buildFoodAdminUrl } from '../utils/subdomain';
 import { applyAppTitle } from '../utils/applyAppTitle';
 import { consumeHandoff } from '../utils/handoff';
 import { publicRestaurantService } from '../services/publicRestaurant.service';
@@ -292,6 +293,11 @@ export const App = () => {
       window.location.href = buildSupervisorUrl(toSubdomainSlug(restaurantName));
       return null;
     }
+    // HOSTESS → hostess.v-menu.uz/<slug>, before the catch-all for the same reason.
+    if (accessToken && role === 'HOSTESS' && restaurantName && window.location.pathname !== '/login') {
+      window.location.href = buildHostessUrl(toSubdomainSlug(restaurantName));
+      return null;
+    }
     // Authenticated ADMIN/EMPLOYEE/KITCHEN on root domain → send to banquet.v-menu.uz/<slug>
     if (accessToken && restaurantName && window.location.pathname !== '/login') {
       window.location.href = buildBanquetUrl(toSubdomainSlug(restaurantName));
@@ -412,6 +418,24 @@ export const App = () => {
     return <SupervisorRoutes />;
   }
 
+  // hostess.v-menu.uz/<slug> — the calendar and new bookings, nothing else.
+  if (isHostessHost()) {
+    const { accessToken, role: hostRole } = useAuthStore.getState();
+    if (!accessToken || hostRole !== 'HOSTESS') {
+      if (window.location.pathname !== '/login') {
+        window.location.href = buildAbsoluteUrl('/login');
+        return null;
+      }
+      return (
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      );
+    }
+    return <HostessRoutes />;
+  }
+
   // banquet.v-menu.uz/<slug> — a restaurant without the banquet module gets the
   // Additional Services page here instead of the admin panel or a login screen
   // it could never get past. Every host check above is false on this host, so
@@ -501,6 +525,29 @@ const SupervisorRoutes = () => (
 );
 
 /**
+ * The hostess: the calendar, and taking a booking.
+ *
+ * The same wizard and the same kiosk pages the supervisor books with, since a
+ * booking is one thing whoever takes it; no other page is mounted, and the API
+ * refuses the rest on its own (middleware/hostess.middleware.ts).
+ */
+const HostessRoutes = () => (
+  <Routes>
+    <Route path="/login" element={<LoginPage />} />
+    <Route element={<TabletLayout />}>
+      <Route path="/tablet" element={<TabletMenuPage />} />
+      <Route path="/tablet/summary" element={<TabletSummaryPage />} />
+      <Route path="/tablet/additional-services" element={<AdditionalServicesPage />} />
+    </Route>
+    <Route path="/book" element={<BookingWizardPage />} />
+    <Route element={<HostessLayout />}>
+      <Route path="/" element={<CalendarPage />} />
+    </Route>
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>
+);
+
+/**
  * The floor staff's routes: EMPLOYEE, KITCHEN and SMALL_KITCHEN.
  *
  * ONE table for all three, deliberately. SMALL_KITCHEN is required to work
@@ -561,6 +608,7 @@ const RoleRoutes = () => {
   // v-menu.local, where dev keeps role-based routing at root paths; in
   // production the host branch above catches it first.
   if (role === 'SUPERVISOR') return <SupervisorRoutes />;
+  if (role === 'HOSTESS') return <HostessRoutes />;
 
   // CATERING_ADMIN → restaurant admin dashboard limited to a few pages, in the
   // monochrome catering-site theme.

@@ -9,6 +9,7 @@ import { restaurantService, type Restaurant } from '../services/restaurant.servi
 import { useAuthStore } from '../store/auth.store';
 import type { AdminRole } from '../store/auth.store';
 import { useAdminStore } from '../store/admin.store';
+import { ROLE_LABEL_KEY } from '../utils/roleLabels';
 import { locales, translate, type Locale } from '../utils/translate';
 import { getPhotoUrl } from '../utils/photoUrl';
 import { buildAbsoluteUrl } from '../utils/subdomain';
@@ -59,6 +60,15 @@ const MORE_TABS = TABS.filter((one) => one.id !== 'reports');
  */
 const OwnerReportsPage = lazy(() =>
   import('./OwnerReportsPage').then((module) => ({ default: module.OwnerReportsPage })));
+
+/** The staff an owner may move between. The server decides; this is what is offered. */
+const STAFF_ROLES: AdminRole[] = [
+  'ADMIN', 'SUPERVISOR', 'HOSTESS', 'SMALL_KITCHEN', 'CATERING_ADMIN', 'CATERING_EMPLOYEE',
+  'RESTAURANT_MANAGER', 'EMPLOYEE', 'KITCHEN',
+];
+const OWNER_CREATES: AdminRole[] = [...STAFF_ROLES, 'PERFORMER', 'HOST'];
+/** Accounts the server refuses to make without a restaurant. */
+const needsRestaurant = (role: AdminRole) => ['RESTAURANT_MANAGER', 'SUPERVISOR', 'HOSTESS', 'SMALL_KITCHEN'].includes(role);
 
 export const OwnerCabinetPage = () => {
   const username = useAuthStore((s) => s.username);
@@ -278,24 +288,6 @@ export const OwnerCabinetPage = () => {
     try { await authService.logout(); } catch {}
     logout();
     window.location.href = buildAbsoluteUrl('/login');
-  };
-
-  const ROLE_LABEL_KEY: Record<AdminRole, Parameters<typeof translate>[0]> = {
-    CHIEF_ADMIN: 'chief_admin_role',
-    MANAGER: 'manager_role',
-    OWNER: 'owner_role',
-    COMPANY_OWNER: 'company_owner_role',
-    ADMIN: 'administrator_role',
-    CATERING_ADMIN: 'catering_admin_role',
-    RESTAURANT_MANAGER: 'restaurant_manager_role',
-    EMPLOYEE: 'employee_role',
-    KITCHEN: 'kitchen_role',
-    NFC_MAKER: 'nfc_maker_role',
-    SUPERVISOR: 'supervisor_role',
-    SMALL_KITCHEN: 'small_kitchen_role',
-    PERFORMER: 'performer_role',
-    HOST: 'host_role',
-    CATERING_EMPLOYEE: 'food_employee_role',
   };
 
   return (
@@ -666,30 +658,23 @@ export const OwnerCabinetPage = () => {
                 <input placeholder={t('username')} value={uName} onChange={(e) => setUName(e.target.value)} style={inputStyle} />
                 <input placeholder={t('password')} type="password" value={uPwd} onChange={(e) => setUPwd(e.target.value)} style={inputStyle} />
                 <select value={uRole} onChange={(e) => setURole(e.target.value as AdminRole)} style={inputStyle}>
-                  <option value="ADMIN">{t('administrator_role')}</option>
-                  <option value="CATERING_ADMIN">{t('catering_admin_role')}</option>
-                  <option value="CATERING_EMPLOYEE">{t('food_employee_role')}</option>
-                  <option value="RESTAURANT_MANAGER">{t('restaurant_manager_role')}</option>
-                  <option value="EMPLOYEE">{t('employee_role')}</option>
-                  <option value="KITCHEN">{t('kitchen_role')}</option>
-                  <option value="PERFORMER">{t('performer_role')}</option>
-                  <option value="HOST">{t('host_role')}</option>
+                  {OWNER_CREATES.map((r) => <option key={r} value={r}>{t(ROLE_LABEL_KEY[r])}</option>)}
                 </select>
                 <select value={uRestaurantId} onChange={(e) => setURestaurantId(e.target.value)} style={inputStyle}>
                   <option value="">{t('select_restaurant_dash')}</option>
                   {restaurants.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
               </div>
-              {uRole === 'RESTAURANT_MANAGER' && (
+              {needsRestaurant(uRole) && (
                 <p style={{ color: 'rgba(226,232,240,0.5)', fontSize: 12, marginTop: 8 }}>
-                  {t('restaurant_manager_needs_restaurant')}
+                  {uRole === 'RESTAURANT_MANAGER' ? t('restaurant_manager_needs_restaurant') : t('small_banquet_needs_restaurant')}
                 </p>
               )}
               {uError && <p style={{ color: '#f87171', marginTop: 8 }}>{uError}</p>}
               <button
                 onClick={() => createUser.mutate()}
-                disabled={!uName.trim() || !uPwd || (uRole === 'RESTAURANT_MANAGER' && !uRestaurantId) || createUser.isPending}
-                style={{ ...btnStyle, marginTop: 12, opacity: (!uName.trim() || !uPwd || (uRole === 'RESTAURANT_MANAGER' && !uRestaurantId)) ? 0.5 : 1 }}
+                disabled={!uName.trim() || !uPwd || (needsRestaurant(uRole) && !uRestaurantId) || createUser.isPending}
+                style={{ ...btnStyle, marginTop: 12, opacity: (!uName.trim() || !uPwd || (needsRestaurant(uRole) && !uRestaurantId)) ? 0.5 : 1 }}
               >
                 {createUser.isPending ? t('creating') : t('create')}
               </button>
@@ -721,12 +706,10 @@ export const OwnerCabinetPage = () => {
                         onChange={(e) => updateRole.mutate({ id: u.id, role: e.target.value as AdminRole })}
                         style={{ ...inputStyle, width: 130 }}
                       >
-                        <option value="ADMIN">{t('administrator_role')}</option>
-                        <option value="CATERING_ADMIN">{t('catering_admin_role')}</option>
-                        <option value="CATERING_EMPLOYEE">{t('food_employee_role')}</option>
-                        <option value="RESTAURANT_MANAGER">{t('restaurant_manager_role')}</option>
-                        <option value="EMPLOYEE">{t('employee_role')}</option>
-                        <option value="KITCHEN">{t('kitchen_role')}</option>
+                        {/* A role this list does not offer is still shown as what it
+                            is: a <select> with no matching option shows its first. */}
+                        {(STAFF_ROLES.includes(u.role) ? STAFF_ROLES : [u.role, ...STAFF_ROLES])
+                          .map((r) => <option key={r} value={r}>{t(ROLE_LABEL_KEY[r])}</option>)}
                       </select>
                     )}
                     <button

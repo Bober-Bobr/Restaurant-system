@@ -333,9 +333,9 @@ export const SupervisorLayout = () => {
                     padding: '5px 9px', borderRadius: 3,
                     border: `1px solid ${locale === loc ? 'rgba(var(--adm-accent-rgb),0.5)' : 'var(--adm-line)'}`,
                     background: locale === loc ? 'rgba(var(--adm-accent-rgb),0.14)' : 'transparent',
-                    color: locale === loc ? 'var(--adm-accent)' : 'rgba(var(--adm-text-rgb),0.6)',
-                    fontWeight: locale === loc ? 700 : 500,
-                    cursor: 'pointer', fontSize: 11, letterSpacing: '0.06em',
+                    color: locale === loc ? 'var(--adm-title)' : 'rgba(var(--adm-text-rgb),0.82)',
+                    fontWeight: locale === loc ? 800 : 600,
+                    cursor: 'pointer', fontSize: 13, letterSpacing: '0.06em',
                   }}
                 >
                   {LOCALE_LABELS[loc]}

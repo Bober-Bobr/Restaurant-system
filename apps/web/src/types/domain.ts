@@ -22,6 +22,25 @@ export type EventPayment = {
   id: string;
   amountCents: number;
   note?: string | null;
+  /** Who took it. Null on payments made before names were recorded. */
+  createdBy?: string | null;
+  createdAt: string;
+};
+
+export type EventActivityKind =
+  | 'CREATED' | 'UPDATED' | 'RESCHEDULED' | 'PAYMENT' | 'PAYMENT_REMOVED' | 'TOTAL_CHANGED';
+
+/** One act in a booking's history — see the API's event.activity.ts. */
+export type EventActivity = {
+  id: string;
+  kind: EventActivityKind;
+  actor: string | null;
+  actorRole: string | null;
+  amountCents: number | null;
+  detail: {
+    changes?: { field: string; from?: string | number | null; to?: string | number | null }[];
+    comment?: string;
+  } | null;
   createdAt: string;
 };
 
@@ -151,6 +170,13 @@ export type Event = {
    */
   floorTables?: { floorTableId: string; guestCount: number; floorTable?: { label: string; hallId: string } }[];
   wholeHall?: boolean;
+  /** Which book it is in: banquets or Small Banquets. */
+  section?: 'BANQUET' | 'SMALL_BANQUET';
+  /** Who took the booking and who changed it last; null when it predates the record. */
+  createdBy?: string | null;
+  createdAt?: string;
+  lastChangedBy?: string | null;
+  lastChangedAt?: string | null;
 };
 
 export type Hall = {

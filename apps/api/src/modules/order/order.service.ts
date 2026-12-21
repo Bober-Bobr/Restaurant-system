@@ -145,15 +145,20 @@ export class OrderService {
     lines: OrderLineInput[],
     comment: string | null,
     replace = false,
+    /** Only when this account took the booking (a HOSTESS); null = anyone allowed here. */
+    onlyTakenBy: string | null = null,
   ) {
     const event = await prisma.event.findFirst({
       where: { restaurantId, eventNumber, section },
       select: {
-        id: true, eventNumber: true,
+        id: true, eventNumber: true, createdById: true,
         floorTables: { select: { floorTable: { select: { label: true } } } },
       },
     });
     if (!event) throw createHttpError(404, 'Booking not found');
+    if (onlyTakenBy && event.createdById !== onlyTakenBy) {
+      throw createHttpError(403, 'You can only order for a booking you took yourself.');
+    }
 
     const items = await this.resolveLines(restaurantId, lines, await smallBanquetOnSale(restaurantId), 'priceCentsSmallBanquet');
 

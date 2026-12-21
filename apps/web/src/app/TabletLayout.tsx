@@ -4,6 +4,7 @@ import { stopTabletMusic } from '../utils/tabletMusic';
 import { usePublicDataStore } from '../store/publicData.store';
 import { useAuthStore } from '../store/auth.store';
 import { adminLocale, useTabletStore } from '../store/tablet.store';
+import { takesSmallBanquetBookings } from '../utils/section';
 import { STILL_CLASS } from '../utils/shellSettings';
 
 /** The Small Banquets kiosk's scope class — see `.svr-kiosk` in index.css. */
@@ -45,7 +46,7 @@ export const TabletLayout = () => {
   // only to carry the classes the CSS scopes on.
   const classes = [
     animations ? '' : STILL_CLASS,
-    role === 'SUPERVISOR' ? SECTION_KIOSK_CLASS : '',
+    takesSmallBanquetBookings(role) ? SECTION_KIOSK_CLASS : '',
   ].filter(Boolean).join(' ');
 
   return (

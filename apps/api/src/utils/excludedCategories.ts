@@ -120,6 +120,7 @@ const SCOPE_BY_ROLE: Partial<Record<AdminRole, MenuScope>> = {
   [AdminRole.KITCHEN]: 'banquet',
   [AdminRole.SUPERVISOR]: 'smallBanquet',
   [AdminRole.SMALL_KITCHEN]: 'smallBanquet',
+  [AdminRole.HOSTESS]: 'smallBanquet',
   [AdminRole.CATERING_ADMIN]: 'catering',
   [AdminRole.CATERING_EMPLOYEE]: 'catering',
 };

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_WORK_AREA, type WorkArea } from '../utils/workArea';
 
-export type AdminRole = 'CHIEF_ADMIN' | 'MANAGER' | 'OWNER' | 'ADMIN' | 'CATERING_ADMIN' | 'RESTAURANT_MANAGER' | 'EMPLOYEE' | 'KITCHEN' | 'NFC_MAKER' | 'PERFORMER' | 'HOST' | 'CATERING_EMPLOYEE' | 'SUPERVISOR' | 'SMALL_KITCHEN' | 'COMPANY_OWNER';
+export type AdminRole = 'CHIEF_ADMIN' | 'MANAGER' | 'OWNER' | 'ADMIN' | 'CATERING_ADMIN' | 'RESTAURANT_MANAGER' | 'EMPLOYEE' | 'KITCHEN' | 'NFC_MAKER' | 'PERFORMER' | 'HOST' | 'CATERING_EMPLOYEE' | 'SUPERVISOR' | 'SMALL_KITCHEN' | 'COMPANY_OWNER' | 'HOSTESS';
 
 type AuthState = {
   accessToken: string | null;
