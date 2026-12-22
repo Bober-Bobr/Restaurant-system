@@ -8,9 +8,9 @@
  *     invoices, closed food-service orders. The three do not overlap, so they
  *     can be added. A small-banquet PARTY's order does not count as food
  *     service: its dishes are already inside that booking's invoice.
- *   · PROFIT — the expense ledger plus closed orders, the same rule and the same
- *     total as the Reports page (report.service.ts). Bookings are never added to
- *     it, because each one is already mirrored into the ledger.
+ *   · PROFIT — the expense ledger plus the dining room's closed orders, the same
+ *     rule and the same total as the Reports page (report.service.ts). Bookings
+ *     are never added to it: the ledger already contains their invoices.
  *
  * A restaurant where nobody keeps the ledger has `profit: null`, not zero: a
  * zero would read as a restaurant that broke even.
@@ -69,7 +69,7 @@ function systems(bookings: BookingRow[], orders: repo.OrderMonthRow[]) {
   };
 }
 
-/** Ledger plus EVERY closed order, the Reports page's headline rule. */
+/** Ledger plus the dining room's closed orders, the Reports page's headline rule. */
 function profitOf(ledger: Profit, ordersCents: number) {
   const revenueCents = ledger.revenueCents + ordersCents;
   return {
@@ -83,7 +83,7 @@ function profitOf(ledger: Profit, ordersCents: number) {
   };
 }
 
-const sumRevenue = (rows: repo.OrderMonthRow[]) => rows.reduce((sum, row) => sum + row.revenueCents, 0);
+const sumRevenue = (rows: repo.OrderMonthRow[]) => rows.filter(isDining).reduce((sum, row) => sum + row.revenueCents, 0);
 
 export function buildOverview(
   scope: ReportScope,

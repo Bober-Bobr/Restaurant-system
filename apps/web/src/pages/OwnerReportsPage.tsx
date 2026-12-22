@@ -36,7 +36,7 @@ import { translate, type Locale, type TranslationKey } from '../utils/translate'
  *     nothing", which is the opposite of "nobody is recording it".
  *   · spending is not recorded per dining area → the areas section reports what
  *     each room EARNED and says plainly that no per-area profit exists to show.
- *   · bookings are already mirrored into the ledger → they are reported beside
+ *   · the ledger already contains every booking’s invoice → they are reported beside
  *     the profit and never added to it.
  *
  * Charts are hand-drawn SVG (components/charts). This codebase has no charting
@@ -48,6 +48,8 @@ type Section = 'pl' | 'calendar' | 'areas' | 'menu' | 'staff';
 /** The tab order. Calendar sits beside Profit & loss: it is the same money, a day at a time. */
 const SECTIONS: Section[] = ['pl', 'calendar', 'areas', 'menu', 'staff'];
 const RANGES = [30, 90, 365] as const;
+/** Invoices and the ledger change at other desks while a report is open. */
+const REFRESH_MS = 120_000;
 
 const DEPARTMENT_KEY: Record<string, TranslationKey> = {
   NAHOR: 'dept_nahor', FOTIHA: 'dept_fotiha', TUI: 'dept_tui', OTHERS: 'dept_others',
@@ -121,11 +123,13 @@ export const OwnerReportsPage = ({ locale }: { locale: Locale }) => {
     queryKey: ['rep-finance', ...key],
     queryFn: () => reportService.finance(filters),
     enabled: section === 'pl',
+    refetchInterval: REFRESH_MS,
   });
   const areasQuery = useQuery({
     queryKey: ['rep-areas', ...key],
     queryFn: () => reportService.areas(filters),
     enabled: section === 'areas',
+    refetchInterval: REFRESH_MS,
   });
   const menuQuery = useQuery({
     queryKey: ['rep-menu', ...key],
@@ -136,6 +140,7 @@ export const OwnerReportsPage = ({ locale }: { locale: Locale }) => {
     queryKey: ['rep-calendar', restaurantId, calMonth],
     queryFn: () => reportService.calendar(restaurantId || undefined, calMonth),
     enabled: section === 'calendar',
+    refetchInterval: REFRESH_MS,
   });
   const staffQuery = useQuery({
     queryKey: ['rep-staff', ...key],
@@ -453,13 +458,6 @@ function ProfitSection({
 
       {/* ── Bookings, beside the profit and never inside it ── */}
       <Panel title={t('rep_bookings')} note={t('rep_bookings_note')}>
-        {data.bookings.bookingsBeyondLedger > 0 && (
-          <Notice
-            tone="warn"
-            title={t('rep_beyond_ledger', { count: data.bookings.bookingsBeyondLedger })}
-            body={t('rep_beyond_ledger_hint')}
-          />
-        )}
         <ShareBar parts={[
           { key: 'in', label: t('rep_collected'), value: data.bookings.collectedCents, color: CH.revenue, display: money(data.bookings.collectedCents) },
           { key: 'owed', label: t('rep_outstanding'), value: data.bookings.outstandingCents, color: CH.spend, display: money(data.bookings.outstandingCents) },

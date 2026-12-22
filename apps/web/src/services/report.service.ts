@@ -101,7 +101,6 @@ export type BookingsSummary = {
   averageGuests: number;
   collectedPct: number | null;
   /** Bookings the ledger cannot be holding — one department takes one booking a day. */
-  bookingsBeyondLedger: number;
   byStatus: { status: string; count: number }[];
   bySection: { section: string; count: number; guests: number; invoicedCents: number }[];
   byMonth: { month: string; count: number; guests: number; invoicedCents: number; collectedCents: number }[];

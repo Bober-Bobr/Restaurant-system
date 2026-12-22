@@ -1,4 +1,7 @@
 import createHttpError from 'http-errors';
+import { attachBookings, ledgerSlot, type LedgerBooking } from '../../utils/ledgerBookings.js';
+import type { Section } from '../../utils/section.js';
+import type { Actor } from '../events/event.activity.js';
 import {
   ExpenseRepository,
   type LineData,
@@ -16,11 +19,46 @@ function addDays(date: string, delta: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export class ExpenseService {
-  constructor(private readonly repo: ExpenseRepository) {}
+/** The one thing the ledger asks of the events module: change a bill's total. */
+export type Bills = {
+  addAdjustment(
+    restaurantId: string, section: Section, eventNumber: number, amountCents: number, comment: string, actor?: Actor,
+  ): Promise<unknown>;
+};
 
-  listDays(managerId: string) {
-    return this.repo.listDays(managerId);
+export class ExpenseService {
+  constructor(private readonly repo: ExpenseRepository, private readonly bills?: Bills) {}
+
+  /** Every day, with the bookings read from their invoices as they stand now. */
+  async listDays(managerId: string) {
+    const bookings = await this.bookingsOf(managerId);
+    let days = await this.repo.listDays(managerId);
+    const known = new Set(days.map((day) => day.date));
+    const missing = [...new Set(bookings.map((one) => ledgerSlot(one.eventDate).date))].filter((date) => !known.has(date));
+    if (missing.length > 0) {
+      await this.repo.openDays(managerId, missing);
+      days = await this.repo.listDays(managerId);
+    }
+    return attachBookings(days, bookings);
+  }
+
+  private async bookingsOf(managerId: string, days?: { fromKey: string; toKey: string }): Promise<LedgerBooking[]> {
+    const restaurantId = await this.repo.bookingsRestaurant(managerId);
+    return restaurantId ? this.repo.bookings(restaurantId, days) : [];
+  }
+
+  /**
+   * Change a booking's price from the ledger. It changes the INVOICE, by the
+   * Invoices page's own rules and into the same history, so there is no second
+   * figure to disagree with it.
+   */
+  async adjustBooking(managerId: string, bookingId: string, amountCents: number, comment: string, actor: Actor) {
+    const restaurantId = await this.repo.bookingsRestaurant(managerId);
+    const booking = restaurantId ? await this.repo.findBooking(restaurantId, bookingId) : null;
+    if (!restaurantId || !booking) throw createHttpError(404, 'Booking not found');
+    await this.bills!.addAdjustment(
+      restaurantId, booking.section as Section, booking.eventNumber, amountCents, comment, actor,
+    );
   }
 
   // Create the next day with its four event departments. Each event copies the
@@ -57,12 +95,17 @@ export class ExpenseService {
   async selectionForExport(managerId: string, dayIds: string[]) {
     const rows = await this.repo.listByIds(managerId, dayIds);
     const dates = rows.map((r) => r.date);
-    return { rows, fromDate: dates[0] ?? todayStr(), endDate: dates[dates.length - 1] ?? todayStr() };
+    const fromDate = dates[0] ?? todayStr();
+    const endDate = dates[dates.length - 1] ?? todayStr();
+    const bookings = await this.bookingsOf(managerId, { fromKey: fromDate, toKey: endDate });
+    return { rows: attachBookings(rows, bookings), fromDate, endDate };
   }
 
   // A single day with only the chosen event departments kept, for a PDF export.
   async eventSelectionForExport(managerId: string, dayId: string, eventIds: string[]) {
-    const day = await this.requireOwnDay(managerId, dayId);
+    const own = await this.requireOwnDay(managerId, dayId);
+    const bookings = await this.bookingsOf(managerId, { fromKey: own.date, toKey: own.date });
+    const [day] = attachBookings([own], bookings);
     const wanted = new Set(eventIds);
     return { ...day, events: day.events.filter((e) => wanted.has(e.id)) };
   }
@@ -95,7 +138,12 @@ export class ExpenseService {
     return this.repo.closeDay(id);
   }
   async removeDay(managerId: string, id: string) {
-    await this.requireOwnDay(managerId, id);
+    const day = await this.requireOwnDay(managerId, id);
+    // The page would only be opened again for the bookings, empty of the
+    // expenses, so refuse rather than appear to have deleted a wedding.
+    if ((await this.bookingsOf(managerId, { fromKey: day.date, toKey: day.date })).length > 0) {
+      throw createHttpError(409, 'This day has bookings, so it cannot be deleted.');
+    }
     await this.repo.deleteDay(id);
   }
 

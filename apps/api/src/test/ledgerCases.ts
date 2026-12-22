@@ -27,6 +27,8 @@ export type LedgerCase = {
     pricePerGuestUsdCents?: number;
     manualGuestsSum?: number | null;
     manualGuestsUsdCents?: number | null;
+    /** The department's bookings, each with its invoice total in whole so'm. */
+    bookings?: { totalSum: number }[];
     products: CaseLine[];
     salaries: CaseLine[];
     additionals: CaseLine[];
@@ -115,6 +117,29 @@ export const LEDGER_CASES: LedgerCase[] = [
       services: [{ name: 'Invitations', amountSum: 400000 }],
     },
     expected: { guestsRevenue: 5000000, servicesRevenue: 400000, revenue: 5400000, spent: 0, balance: 5400000 },
+  },
+  // ── Bookings: read from their invoices ──
+  {
+    name: 'every booking in a department counts, not only the last one saved',
+    event: { type: 'TUI', guestCount: 0, pricePerGuestSum: 0, bookings: [{ totalSum: 50000000 }, { totalSum: 12000000 }], ...noLines },
+    expected: { guestsRevenue: 62000000, servicesRevenue: 0, revenue: 62000000, spent: 0, balance: 62000000 },
+  },
+  {
+    name: 'guests without a booking are added to the bookings, dollars included',
+    event: {
+      type: 'TUI', guestCount: 10, pricePerGuestSum: 100000, pricePerGuestUsdCents: 500, bookings: [{ totalSum: 50000000 }],
+      products: [{ name: 'Meat', amountSum: 3000000 }], salaries: [], additionals: [],
+      services: [{ name: 'Singer', amountSum: 2000000 }],
+    },
+    expected: {
+      guestsRevenue: 51000000, servicesRevenue: 2000000, revenue: 53000000, spent: 3000000, balance: 50000000,
+      usd: { guestsRevenue: 5000, servicesRevenue: 0, revenue: 5000, spent: 0, balance: 5000 },
+    },
+  },
+  {
+    name: 'a total typed by hand replaces the bookings too',
+    event: { type: 'TUI', guestCount: 0, pricePerGuestSum: 0, manualGuestsSum: 45000000, bookings: [{ totalSum: 50000000 }], ...noLines },
+    expected: { guestsRevenue: 45000000, servicesRevenue: 0, revenue: 45000000, spent: 0, balance: 45000000 },
   },
   // ── The dollar side ──────────────────────────────────────────────────────
   // Every case above states dollars nowhere and expects zero, which is the

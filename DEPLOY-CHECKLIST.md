@@ -4906,3 +4906,30 @@ Check after deploy:
 - as the supervisor, open Events: the booking names her; take a payment on Bills and
   see your own name beside it; open "History";
 - print the floor plan for a day with bookings.
+
+## 109. One price for a booking: Invoices, Expense Ledger and the owner's reports
+
+One migration (`20261222100000_ledger_reads_bookings`), applied by `deploy.sh`. It
+changes data only: it clears the old copies of booking prices from the ledger. Take a
+database backup first, and deploy when nobody is taking bookings: until the restart,
+the old version can still write such a copy.
+
+What changed:
+
+- **The ledger shows each booking with its invoice**: total, paid, still owed, and all
+  bookings of an evening instead of the last one only. "Change the total" there
+  changes the invoice, so Invoices, the owner's reports and the Company Owner's
+  overview all follow.
+- **Invoices**: "Round down to nearest million" is saved as a change to the total.
+- **Pages left open** catch up within a minute (the ledger, Invoices) or two (reports).
+- **The tablet's Summary** opens at the top.
+
+Check after deploy:
+
+- **Past profit figures will move**, because they now follow the invoices. Compare one
+  known month with Invoices.
+- In the ledger, a yellow strip marks an evening whose total a manager once typed by
+  hand. It still counts; press "Use the bookings' total" to follow the invoice.
+- A manager who used to type a banquet's paid services into "Additional services" by
+  hand: if they are on the invoice too, they now count twice. Remove the typed line.
+- A restaurant with two Restaurant Managers: bookings are in the older account's ledger.

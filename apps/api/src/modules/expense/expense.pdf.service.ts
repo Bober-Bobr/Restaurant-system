@@ -14,6 +14,8 @@ import {
 type Line = { name: string; quantity?: number; unit?: string; amountSum: number; amountUsdCents?: number };
 export type PdfEvent = {
   type: string;
+  /** Read from the bookings' invoices, never stored here (utils/ledgerBookings.ts). */
+  bookings?: { eventNumber: number; customerName: string; guestCount: number; totalSum: number }[];
   bookingName?: string | null;
   guestCount: number;
   pricePerGuestSum: number;
@@ -45,7 +47,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     balance: 'Balance', totalAllocated: 'Total revenue', totalExpenses: 'Total Expenses',
     totalBalance: 'Total Balance', period: 'Period', noData: 'No data for this period.', report: 'Report',
     dayTotals: 'Day totals', eventTotals: 'Department totals', grandTotals: 'Overall totals', manualNote: 'Entered manually', computedNote: 'Guests x price per guest',
-    booking: 'Booking', guests: 'Guests', pricePerGuest: 'Price per guest', guestsRevenue: 'Revenue for all guests',
+    booking: 'Booking', bookings: 'Bookings', walkIn: 'Without a booking', guests: 'Guests', pricePerGuest: 'Price per guest', guestsRevenue: 'Revenue for all guests',
     servicesRevenue: 'Additional services (revenue)', totalRevenue: 'Total revenue',
     name: 'Name', amount: 'Amount', amountUsd: 'Amount ($)', date: 'Date', department: 'Department',
     pricePerGuestUsd: 'Price per guest ($)', guestsRevenueUsd: 'Revenue for all guests ($)',
@@ -58,7 +60,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     balance: 'Остаток', totalAllocated: 'Итого доход', totalExpenses: 'Итого расходы',
     totalBalance: 'Итоговый баланс', period: 'Период', noData: 'Нет данных за этот период.', report: 'Отчёт',
     dayTotals: 'Итоги дня', eventTotals: 'Итоги отдела', grandTotals: 'Общие итоги', manualNote: 'Введено вручную', computedNote: 'Гости x цена за гостя',
-    booking: 'Бронь', guests: 'Гостей', pricePerGuest: 'Цена за гостя', guestsRevenue: 'Доход со всех гостей',
+    booking: 'Бронь', bookings: 'Брони', walkIn: 'Без брони', guests: 'Гостей', pricePerGuest: 'Цена за гостя', guestsRevenue: 'Доход со всех гостей',
     servicesRevenue: 'Дополнительные услуги (доход)', totalRevenue: 'Итого доход',
     name: 'Наименование', amount: 'Сумма', amountUsd: 'Сумма ($)', date: 'Дата', department: 'Отдел',
     pricePerGuestUsd: 'Цена за гостя ($)', guestsRevenueUsd: 'Доход со всех гостей ($)',
@@ -71,7 +73,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     balance: 'Qoldiq', totalAllocated: 'Jami daromad', totalExpenses: 'Jami xarajatlar',
     totalBalance: 'Yakuniy balans', period: 'Davr', noData: 'Bu davr uchun malumot yoq.', report: 'Hisobot',
     dayTotals: 'Kun yakuni', eventTotals: 'Bolim yakuni', grandTotals: 'Umumiy yakun', manualNote: 'Qolda kiritilgan', computedNote: 'Mehmonlar x mehmon narxi',
-    booking: 'Bron', guests: 'Mehmonlar', pricePerGuest: 'Mehmon narxi', guestsRevenue: 'Barcha mehmonlardan daromad',
+    booking: 'Bron', bookings: 'Bronlar', walkIn: 'Bronsiz', guests: 'Mehmonlar', pricePerGuest: 'Mehmon narxi', guestsRevenue: 'Barcha mehmonlardan daromad',
     servicesRevenue: 'Qoshimcha xizmatlar (daromad)', totalRevenue: 'Jami daromad',
     name: 'Nomi', amount: 'Summa', amountUsd: 'Summa ($)', date: 'Sana', department: 'Bolim',
     pricePerGuestUsd: 'Mehmon narxi ($)', guestsRevenueUsd: 'Barcha mehmonlardan daromad ($)',
@@ -88,11 +90,16 @@ const fmt = (sum: number) => formatSom(sum);
 // helper names and the arithmetic are the ledger page's, unchanged; what the
 // second currency changes is the return type (utils/ledgerMoney.ts).
 //
-// Guest revenue is guests × price per guest, unless a manual figure was entered
-// for the department, which wins outright — per currency, because a so'm
+// Guest revenue is the bookings' invoices plus guests × price per guest (guests
+// who came without a booking), unless a manual figure was entered for the
+// department, which wins outright — per currency, because a so'm
 // override must not silently zero the dollars recorded beside it.
 const perGuest = (e: PdfEvent): Money => money(e.pricePerGuestSum, e.pricePerGuestUsdCents);
-export const computedGuests = (e: PdfEvent): Money => scaleMoney(perGuest(e), e.guestCount);
+const walkInGuests = (e: PdfEvent): Money => scaleMoney(perGuest(e), e.guestCount);
+/** What the department's bookings are invoiced. Invoices are in so'm only. */
+export const bookingsRevenue = (e: PdfEvent): Money =>
+  money((e.bookings ?? []).reduce((sum, b) => sum + b.totalSum, 0), 0);
+export const computedGuests = (e: PdfEvent): Money => addMoney(bookingsRevenue(e), walkInGuests(e));
 export const guestsRevenue = (e: PdfEvent): Money => ({
   sum: e.manualGuestsSum != null ? e.manualGuestsSum : computedGuests(e).sum,
   usdCents: e.manualGuestsUsdCents != null ? e.manualGuestsUsdCents : computedGuests(e).usdCents,
@@ -110,6 +117,7 @@ export const eventSpent = (e: PdfEvent): Money =>
 
 const eventHasData = (e: PdfEvent) =>
   e.products.length > 0 || e.salaries.length > 0 || e.additionals.length > 0 || e.services.length > 0 ||
+  (e.bookings ?? []).length > 0 ||
   computedGuests(e).sum > 0 || computedGuests(e).usdCents > 0 ||
   e.manualGuestsSum != null || e.manualGuestsUsdCents != null ||
   !!e.bookingName?.trim() || !!e.report?.trim();
@@ -326,13 +334,21 @@ type Ctx = ReturnType<typeof createDoc>;
 function renderEventDetail(ctx: Ctx, day: PdfDay, ev: PdfEvent, locale: Locale) {
   const { L, eventLabel, tableHeader, dataRow, totalRow, section, heading, infoRows, note, usd } = ctx;
 
+  type Info = [string, string, string, string][];
+  const booked = (ev.bookings ?? []).length > 0;
+  const walkIn = ev.guestCount > 0 || !!ev.bookingName?.trim();
   heading(`${eventLabel(ev.type)}`, formatDate(day.date, locale));
   infoRows([
     [`${L.department}:`, eventLabel(ev.type), `${L.date}:`, day.date],
-    [`${L.booking}:`, ev.bookingName?.trim() || '—', `${L.guests}:`, String(ev.guestCount)],
+    // With bookings these describe only the guests who came without one, and
+    // are left out when there were none: the bookings have a section below.
+    ...(!booked || walkIn
+      ? [[`${booked ? L.walkIn : L.booking}:`, ev.bookingName?.trim() || '—', `${L.guests}:`, String(ev.guestCount)]] as Info
+      : []),
     // Both prices and both revenue figures, on their own lines when there are
     // dollars — side by side they read as one amount in two currencies.
-    [`${L.pricePerGuest}:`, fmt(ev.pricePerGuestSum), `${L.guestsRevenue}:`, fmt(guestsRevenue(ev).sum)],
+    [...(!booked || walkIn ? [`${L.pricePerGuest}:`, fmt(ev.pricePerGuestSum)] : [`${L.bookings}:`, String(ev.bookings!.length)]),
+      `${L.guestsRevenue}:`, fmt(guestsRevenue(ev).sum)] as Info[number],
     ...(usd
       ? [[`${L.pricePerGuestUsd}:`, formatUsd(ev.pricePerGuestUsdCents ?? 0),
           `${L.guestsRevenueUsd}:`, formatUsd(guestsRevenue(ev).usdCents)] as [string, string, string, string]]
@@ -340,6 +356,11 @@ function renderEventDetail(ctx: Ctx, day: PdfDay, ev: PdfEvent, locale: Locale) 
   ]);
 
   tableHeader(L.name, L.amount);
+
+  // Every booking with its invoice, the same figure the Invoices page shows.
+  section(L.bookings, (ev.bookings ?? []).map((b) => ({
+    label: `#${b.eventNumber} ${b.customerName.trim() || '—'} (${b.guestCount})`, value: money(b.totalSum, 0),
+  })), L.sectionTotal);
 
   // Revenue side first: additional services are sold, so they belong here and
   // not among the expense sections below.
@@ -368,7 +389,7 @@ function renderEventDetail(ctx: Ctx, day: PdfDay, ev: PdfEvent, locale: Locale) 
   // so the reader can see what was overridden rather than just a number that
   // disagrees with the guest count and price above it.
   if (ev.manualGuestsSum != null || ev.manualGuestsUsdCents != null) {
-    dataRow(`${L.guestsRevenue} (${L.computedNote.toLowerCase()})`, computedGuests(ev), false);
+    dataRow(`${L.guestsRevenue} (${(booked ? L.bookings : L.computedNote).toLowerCase()})`, computedGuests(ev), false);
     dataRow(`${L.guestsRevenue} — ${L.manualNote}`, guestsRevenue(ev), true);
   } else {
     dataRow(L.guestsRevenue, guestsRevenue(ev), false);

@@ -4,6 +4,7 @@ import { eventService } from '../services/event.service';
 import { useAdminStore } from '../store/admin.store';
 import { translate, type Locale } from '../utils/translate';
 import { formatSum, groupDigits, parseSumToTiyin } from '../utils/currency';
+import { AdjustTotal, type AdjustStart } from '../components/events/AdjustTotal';
 import { EventPeople } from '../components/events/EventPeople';
 import { MoneyInput } from '../components/ui/MoneyInput';
 import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents, isDebt, isFullyPaid, isOverdueDebt, isPendingDebt } from '../utils/invoice';
@@ -16,7 +17,6 @@ import { useAuthStore } from '../store/auth.store';
 import { useRestaurantBranding } from '../hooks/useRestaurantBranding';
 import { menuScopeOfRole } from '../utils/menuScope';
 import { buildEventExportPayload } from '../utils/eventPdf';
-import { nextTotalCents, adjustmentProblem } from '../utils/invoiceAdjust';
 import { diningOrderOf, menuKindOf } from '../utils/eventMenuKind';
 import { dishName } from '../utils/menuI18n';
 
@@ -79,16 +79,6 @@ export const AdminInvoicesPage = () => {
   const [filter, setFilter] = useState<InvoiceFilter>('ALL');
   // '' = all months; otherwise a 'YYYY-MM' bucket.
   const [monthFilter, setMonthFilter] = useState<string>('');
-  // Round-up is decided per invoice: this holds the event ids that are rounded.
-  const [roundedIds, setRoundedIds] = useState<Set<number>>(new Set());
-  const toggleRounded = (eventId: number) =>
-    setRoundedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(eventId)) next.delete(eventId);
-      else next.add(eventId);
-      return next;
-    });
-
   const eventsQuery = useQuery<Event[]>({ queryKey: ['events'], queryFn: () => eventService.list() });
   const events = eventsQuery.data ?? [];
 
@@ -128,39 +118,8 @@ export const AdminInvoicesPage = () => {
   };
 
   // ── Changes to the TOTAL (up or down) ──
-  // One open editor at a time; its direction, amount and reason.
-  const [adjusting, setAdjusting] = useState<number | null>(null);
-  const [adjustDir, setAdjustDir] = useState<'up' | 'down'>('up');
-  const [adjustAmount, setAdjustAmount] = useState('');
-  const [adjustReason, setAdjustReason] = useState('');
-  const [adjustError, setAdjustError] = useState<string | null>(null);
-  const openAdjust = (eventId: number) => {
-    setAdjusting((cur) => (cur === eventId ? null : eventId));
-    setAdjustDir('up'); setAdjustAmount(''); setAdjustReason(''); setAdjustError(null);
-  };
-  const adjustMutation = useMutation({
-    mutationFn: ({ eventId, amountCents, comment }: { eventId: number; amountCents: number; comment: string }) =>
-      eventService.addAdjustment(eventId, amountCents, comment),
-    onSuccess: () => {
-      setAdjusting(null); setAdjustAmount(''); setAdjustReason(''); setAdjustError(null);
-      queryClient.invalidateQueries({ queryKey: ['events'] });
-    },
-    onError: (error: unknown) => {
-      const response = (error as { response?: { data?: { message?: string } } })?.response;
-      setAdjustError(response?.data?.message || t('inv_adjust_failed'));
-    },
-  });
-  const submitAdjust = (event: Event) => {
-    const amount = parseSumToTiyin(adjustAmount) ?? 0;
-    const signed = adjustDir === 'up' ? amount : -amount;
-    const problem = adjustmentProblem(invoiceTotalCents(event), invoicePaidCents(event), signed, adjustReason);
-    if (problem === 'reason') { setAdjustError(t('inv_adjust_reason_needed')); return; }
-    if (problem === 'below_paid') { setAdjustError(t('inv_adjust_below_paid', { amount: formatSum(invoicePaidCents(event)) })); return; }
-    if (problem === 'negative') { setAdjustError(t('inv_adjust_below_zero')); return; }
-    if (problem) return;
-    setAdjustError(null);
-    adjustMutation.mutate({ eventId: event.id, amountCents: signed, comment: adjustReason.trim() });
-  };
+  // One open editor at a time, and what it opens on.
+  const [adjusting, setAdjusting] = useState<{ id: number; start?: AdjustStart } | null>(null);
 
   const closeMutation = useMutation({
     mutationFn: (eventId: number) => eventService.update(eventId, { status: 'COMPLETED' }),
@@ -334,14 +293,16 @@ export const AdminInvoicesPage = () => {
           const tableRate = (event.tableCategory?.ratePerPerson ?? 0) * event.guestCount;
           const dishes = (event.selections ?? []).reduce((sum, s) => sum + s.quantity * s.unitPriceCents, 0);
           const exactTotal = eventTotalCents(event);
-          const rounded = roundedIds.has(event.id);
-          const shownTotal = rounded ? roundDownToMillion(exactTotal) : exactTotal;
-          const isRounded = rounded && shownTotal !== exactTotal;
+          // Rounding is a change to the total like any other, so it is RECORDED:
+          // as a tick on this page alone it asked the guest for one figure while
+          // the ledger, the reports and "Close invoice" went by another.
+          const roundOff = exactTotal - roundDownToMillion(exactTotal);
+          const canRound = roundOff > 0 && exactTotal - roundOff > 0 && exactTotal - roundOff >= invoicePaidCents(event);
           // Everything paid so far: the deposit plus recorded partial payments.
           const deposit = event.depositCents ?? 0;
           const payments = event.payments ?? [];
           const paymentsSum = payments.reduce((s, p) => s + p.amountCents, 0);
-          const amountDue = Math.max(0, shownTotal - deposit - paymentsSum);
+          const amountDue = Math.max(0, exactTotal - deposit - paymentsSum);
           // Debt: the event has started but the invoice still isn't settled.
           // `isDebt` now carries the COMPLETED exclusion this line used to add
           // on its own — which is exactly why the two disagreed.
@@ -351,9 +312,7 @@ export const AdminInvoicesPage = () => {
           const isPaid = event.status === 'COMPLETED';
           const isCancelled = event.status === 'CANCELLED';
           const adjustments = event.adjustments ?? [];
-          const adjustOpen = adjusting === event.id;
-          const draftAmount = parseSumToTiyin(adjustAmount) ?? 0;
-          const draftSigned = adjustDir === 'up' ? draftAmount : -draftAmount;
+          const adjustOpen = adjusting?.id === event.id;
 
           return (
             <div key={event.id} className="adm-card adm-card-hover tablet-fade-up" style={{ padding: 20, animationDelay: `${idx * 50}ms` }}>
@@ -424,17 +383,7 @@ export const AdminInvoicesPage = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 8, marginTop: 2 }}>
                   <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--lx-e2e8f0, #e2e8f0)' }}>{t('billable_total')}</span>
                   <span style={{ textAlign: 'right' }}>
-                    {isRounded && (
-                      <span style={{ fontSize: 12, color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))', textDecoration: 'line-through', marginRight: 8 }}>
-                        {formatSum(exactTotal)}
-                      </span>
-                    )}
-                    <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--adm-accent)' }}>{formatSum(shownTotal)}</span>
-                    {isRounded && (
-                      <span style={{ display: 'block', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.45 + var(--lx-boost, 0)))', marginTop: 2 }}>
-                        {t('rounded_to_million')}
-                      </span>
-                    )}
+                    <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--adm-accent)' }}>{formatSum(exactTotal)}</span>
                   </span>
                 </div>
 
@@ -538,42 +487,11 @@ export const AdminInvoicesPage = () => {
 
                 {/* Change the total — up (a reason is required) or down. */}
                 {!isCancelled && !isPaid && adjustOpen && (
-                  <div className="inv-adj-editor" role="group" aria-label={t('inv_adjust')}>
-                    <div className="inv-adj-dirs" role="radiogroup" aria-label={t('inv_adjust')}>
-                      {(['up', 'down'] as const).map((dir) => (
-                        <button key={dir} type="button" role="radio" aria-checked={adjustDir === dir}
-                          className={`inv-adj-dir${adjustDir === dir ? ' is-on' : ''}`}
-                          onClick={() => { setAdjustDir(dir); setAdjustError(null); }}>
-                          {dir === 'up' ? `↑ ${t('inv_adjust_up')}` : `↓ ${t('inv_adjust_down')}`}
-                        </button>
-                      ))}
-                    </div>
-                    <label className="inv-adj-field">
-                      <span>{t('inv_adjust_amount')}</span>
-                      <MoneyInput className="adm-input" value={adjustAmount}
-                        onChange={(next) => { setAdjustAmount(next); setAdjustError(null); }} />
-                    </label>
-                    <label className="inv-adj-field inv-adj-wide">
-                      <span>{adjustDir === 'up' ? t('inv_adjust_reason_required') : t('inv_adjust_reason')}</span>
-                      <textarea className="adm-input" rows={2} maxLength={500} value={adjustReason}
-                        aria-required={adjustDir === 'up'}
-                        onChange={(e) => { setAdjustReason(e.target.value); setAdjustError(null); }} />
-                    </label>
-                    {draftAmount > 0 && (
-                      <p className="inv-adj-preview" aria-live="polite">
-                        {formatSum(exactTotal)} → <strong>{formatSum(nextTotalCents(exactTotal, draftSigned))}</strong>
-                      </p>
-                    )}
-                    {adjustError && <p className="inv-adj-error" role="alert">{adjustError}</p>}
-                    <div className="inv-adj-acts">
-                      <button type="button" className="adm-btn-ghost" onClick={() => setAdjusting(null)}>{t('cancel')}</button>
-                      <button type="button" className="adm-btn-primary"
-                        disabled={adjustMutation.isPending || draftAmount <= 0 || (adjustDir === 'up' && !adjustReason.trim())}
-                        onClick={() => submitAdjust(event)}>
-                        {adjustMutation.isPending ? t('updating') : t('inv_adjust_apply')}
-                      </button>
-                    </div>
-                  </div>
+                  <AdjustTotal key={adjusting?.start ? 'round' : 'free'} t={t} totalCents={exactTotal} paidCents={invoicePaidCents(event)}
+                    start={adjusting?.start}
+                    save={(amountCents, comment) => eventService.addAdjustment(event.id, amountCents, comment)}
+                    onClose={() => setAdjusting(null)}
+                    onSaved={() => { setAdjusting(null); void queryClient.invalidateQueries({ queryKey: ['events'] }); }} />
                 )}
 
                 {/* Debt: settlement deadline set by the administrator */}
@@ -619,14 +537,17 @@ export const AdminInvoicesPage = () => {
               {/* Action */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', flexWrap: 'wrap', borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 14, marginTop: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(var(--lx-s, 226,232,240), calc(0.85 + var(--lx-boost, 0)))', cursor: 'pointer', userSelect: 'none' }}>
-                    <input type="checkbox" checked={rounded} onChange={() => toggleRounded(event.id)} style={{ accentColor: 'var(--adm-accent)', width: 16, height: 16 }} />
-                    {t('round_up_to_million')}
-                  </label>
                   {!isCancelled && !isPaid && (
                     <button type="button" className="adm-btn-ghost" style={{ fontSize: 13 }}
-                      aria-expanded={adjustOpen} onClick={() => openAdjust(event.id)}>
+                      aria-expanded={adjustOpen}
+                      onClick={() => setAdjusting(adjustOpen && !adjusting?.start ? null : { id: event.id })}>
                       ± {t('inv_adjust')}
+                    </button>
+                  )}
+                  {!isCancelled && !isPaid && canRound && (
+                    <button type="button" className="adm-btn-ghost" style={{ fontSize: 13 }}
+                      onClick={() => setAdjusting({ id: event.id, start: { dir: 'down', amountCents: roundOff, reason: t('rounded_to_million') } })}>
+                      ↓ {t('round_up_to_million')}
                     </button>
                   )}
                   <button type="button" className="adm-btn-ghost" style={{ fontSize: 13 }}
@@ -756,23 +677,4 @@ const INV_CSS = `
   .inv-adj-down { color: var(--lx-4ade80, #4ade80); }
   .inv-adj-note { margin: 0; color: rgba(var(--lx-s, 226,232,240), calc(0.8 + var(--lx-boost, 0))); overflow-wrap: anywhere; white-space: pre-wrap; }
   .inv-adj-note span { color: rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0))); }
-  .inv-adj-editor { margin-top: 6px; padding: 12px; border-radius: 10px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px 12px;
-    border: 1px solid rgba(var(--adm-accent-rgb), 0.45); background: rgba(var(--adm-accent-rgb), 0.06); }
-  .inv-adj-dirs { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
-  .inv-adj-dir { min-height: 40px; padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 700;
-    color: var(--lx-e2e8f0, #e2e8f0); background: rgba(var(--lx-w, 255,255,255), 0.04); border: 1px solid rgba(var(--lx-w, 255,255,255), 0.14); }
-  .inv-adj-dir.is-on { color: var(--adm-accent); background: rgba(var(--adm-accent-rgb), 0.15); border-color: var(--adm-accent); }
-  .inv-adj-field { display: grid; gap: 4px; min-width: 0; font-size: 12.5px; color: rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0))); }
-  .inv-adj-field .adm-input { width: 100%; box-sizing: border-box; min-height: 40px; font-size: 14px; }
-  .inv-adj-field textarea.adm-input { resize: vertical; font-family: inherit; }
-  .inv-adj-preview { grid-column: 1 / -1; margin: 0; font-size: 15px; color: var(--lx-e2e8f0, #e2e8f0); }
-  .inv-adj-preview strong { color: var(--adm-accent); font-size: 17px; }
-  .inv-adj-error { grid-column: 1 / -1; margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 600;
-    color: var(--lx-fca5a5, #fca5a5); background: rgba(220,38,38,0.1); border: 1px solid rgba(220,38,38,0.35); }
-  .inv-adj-acts { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-  .inv-adj-acts button { min-height: 40px; }
-  @media (max-width: 560px) {
-    .inv-adj-editor { grid-template-columns: minmax(0, 1fr); }
-    .inv-adj-acts button { flex: 1 1 auto; }
-  }
 `;

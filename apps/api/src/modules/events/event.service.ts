@@ -3,7 +3,6 @@ import type { Section } from '../../utils/section.js';
 import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
 import { diffEvent, type Actor, type ActivityRow } from './event.activity.js';
 import { EventRepository, type CreateEventData } from './event.repository.js';
-import { syncEventToLedger } from './event.ledgerSync.js';
 import { releaseDayLayoutTables, resolveFloorTables, writeFloorTables, type FloorTablesPayload } from './event.floorTables.js';
 import { dayKey } from '../../utils/floorBooking.js';
 
@@ -131,9 +130,6 @@ export class EventService {
       kind: 'CREATED',
       ...(deposit > 0 ? { detail: { changes: [{ field: 'depositCents', from: null, to: deposit }] } } : {}),
     });
-    // Mirror the new event into the assigned restaurant manager's expense ledger
-    // (morning → Nahor, afternoon → Fotiha, evening → Wedding). Best-effort.
-    await syncEventToLedger(event);
     return this.mapEventToExternalId(event);
   }
 
@@ -210,9 +206,6 @@ export class EventService {
     // change is the difference in what is stored.
     const changes = diffEvent(existingEvent, updatedEvent);
     if (changes.length > 0) updatedEvent = await this.noteChange(existingEvent.id, updatedEvent, actor, { kind: 'UPDATED', detail: { changes } });
-    // Keep the manager's ledger in sync when details change (e.g. a blank event
-    // is filled in after creation, or the guest count / date is edited).
-    if (updatedEvent) await syncEventToLedger(updatedEvent);
     return this.mapEventToExternalId(updatedEvent);
   }
 
@@ -306,8 +299,6 @@ export class EventService {
     });
     const changes = diffEvent(existingEvent, updatedEvent);
     if (changes.length > 0) updatedEvent = await this.noteChange(existingEvent.id, updatedEvent, actor, { kind: 'RESCHEDULED', detail: { changes } });
-    // A reschedule moves the event to a new date/slot — mirror it there too.
-    if (updatedEvent) await syncEventToLedger(updatedEvent);
     return this.mapEventToExternalId(updatedEvent);
   }
 

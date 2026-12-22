@@ -2,16 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { expenseService } from '../services/expense.service';
-import type { DayEvent, DayEventType, ExpenseDay, ProductExpense } from '../types/domain';
+import { useLedgerDay } from '../utils/ledgerDay';
+import { AdjustTotal } from '../components/events/AdjustTotal';
+import type { DayEvent, DayEventType, ExpenseDay, LedgerBooking, ProductExpense } from '../types/domain';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
-import { groupDigits, parseUsdToCents, parseWholeSum, usdInputValue } from '../utils/currency';
+import { formatSum, groupDigits, parseUsdToCents, parseWholeSum, usdInputValue } from '../utils/currency';
 import {
   MAX_USD_CENTS, ZERO_MONEY, addMoney, anyUsd, formatMoney, hasUsd, money, scaleMoney, subtractMoney, sumMoney,
   type Money,
 } from '../utils/ledgerMoney';
 
 export const QUERY_KEY = ['expense-days'];
+/** Bookings and invoices change at another desk while this page is open. */
+export const REFRESH_MS = 60_000;
 const UNITS = ['kg', 'g', 'l', 'ml', 'pcs'];
 const MAX_SUM = 1_000_000_000;
 
@@ -45,11 +49,15 @@ const saveBlob = (blob: Blob, filename: string) => {
 // return `Money` instead of a number, which is what makes mixing the two
 // currencies impossible to write rather than merely discouraged.
 //
-// What a department takes in. Guest revenue is guests × price per guest unless
-// a figure was typed in by hand, which wins outright — the ledger can then
-// record what was actually charged when the multiplication does not describe it.
+// What a department takes in. Guest revenue is the INVOICES of its bookings plus
+// guests × price per guest for those who came without one, unless a figure was
+// typed in by hand, which wins outright.
 const perGuest = (e: DayEvent): Money => money(e.pricePerGuestSum, e.pricePerGuestUsdCents);
-const computedGuests = (e: DayEvent): Money => scaleMoney(perGuest(e), e.guestCount);
+const walkInGuests = (e: DayEvent): Money => scaleMoney(perGuest(e), e.guestCount);
+/** What the department's bookings are invoiced. Invoices are in so'm only. */
+const bookingsRevenue = (e: DayEvent): Money =>
+  money((e.bookings ?? []).reduce((sum, b) => sum + b.totalSum, 0), 0);
+const computedGuests = (e: DayEvent): Money => addMoney(bookingsRevenue(e), walkInGuests(e));
 // Each currency honours its OWN override and otherwise falls back to its own
 // multiplication. One `!= null` test for both would have a so'm override
 // silently zero the dollars that were recorded beside it.
@@ -121,24 +129,22 @@ export const ExpenseLedgerPage = () => {
   const { locale } = useAdminStore();
   const t: TFn = (key, params) => translate(key, locale, params);
   const queryClient = useQueryClient();
-  const [idx, setIdx] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { data: days = [], isLoading, isError } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: () => expenseService.listDays(),
+    refetchInterval: REFRESH_MS,
   });
 
-  useEffect(() => {
-    if (idx > days.length - 1) setIdx(Math.max(0, days.length - 1));
-  }, [days.length, idx]);
+  const { idx, open: openDay } = useLedgerDay(days);
 
   // Deep link from the Accounts page: ?day=<id> jumps to that day, then clears.
   useEffect(() => {
     const dayId = searchParams.get('day');
     if (!dayId || days.length === 0) return;
     const pos = days.findIndex((d) => d.id === dayId);
-    if (pos >= 0) setIdx(pos);
+    if (pos >= 0) openDay(pos);
     searchParams.delete('day');
     setSearchParams(searchParams, { replace: true });
   }, [searchParams, days, setSearchParams]);
@@ -152,8 +158,7 @@ export const ExpenseLedgerPage = () => {
       setNewDate('');
       // Days are sorted by date desc; jump to the one we just created.
       const fresh = queryClient.getQueryData<ExpenseDay[]>(QUERY_KEY);
-      const pos = fresh?.findIndex((d) => d.id === created?.id) ?? 0;
-      setIdx(pos >= 0 ? pos : 0);
+      if (fresh) openDay(fresh.findIndex((d) => d.id === created?.id), fresh);
     },
   });
 
@@ -205,7 +210,7 @@ export const ExpenseLedgerPage = () => {
         <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
             <button type="button" aria-label={t('older_day')} style={arrowBtn(idx < days.length - 1)}
-              onClick={() => { if (idx < days.length - 1) setIdx(idx + 1); }}>‹</button>
+              onClick={() => { if (idx < days.length - 1) openDay(idx + 1); }}>‹</button>
             <div style={{ flex: 1, textAlign: 'center' }}>
               <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--lx-f8fafc, #f8fafc)', textTransform: 'capitalize' }}>
                 {dateLabel}
@@ -218,7 +223,7 @@ export const ExpenseLedgerPage = () => {
               <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>{idx + 1} / {days.length}</p>
             </div>
             <button type="button" aria-label={t('newer_day')} style={arrowBtn(idx > 0)}
-              onClick={() => { if (idx > 0) setIdx(idx - 1); }}>›</button>
+              onClick={() => { if (idx > 0) openDay(idx - 1); }}>›</button>
           </div>
 
           <DayCard key={current.id} day={current} t={t} />
@@ -401,7 +406,15 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
     mutationFn: (patch: { report?: string | null }) => expenseService.updateDay(day.id, patch),
     onSuccess: invalidate,
   });
-  const removeDay = useMutation({ mutationFn: () => expenseService.removeDay(day.id), onSuccess: invalidate });
+  const removeDay = useMutation({
+    mutationFn: () => expenseService.removeDay(day.id),
+    onSuccess: invalidate,
+    // Refused for a day with bookings, which the ledger cannot delete.
+    onError: (error: unknown) => {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      window.alert(t(status === 409 ? 'ledger_day_has_bookings' : 'something_went_wrong'));
+    },
+  });
 
   const [report, setReport] = useState(day.report ?? '');
   useEffect(() => { setReport(day.report ?? ''); }, [day.report]);
@@ -595,13 +608,33 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
   useEffect(() => { setPrice(event.pricePerGuestSum ? groupDigits(String(event.pricePerGuestSum)) : ''); }, [event.pricePerGuestSum]);
   useEffect(() => { setNote(event.report ?? ''); }, [event.report]);
 
+  // Guests who came without a booking are typed in below the bookings, and the
+  // fields stay folded until somebody has such guests to enter.
+  const bookings = event.bookings ?? [];
+  const [walkInOpen, setWalkInOpen] = useState(false);
+  const showWalkIn = bookings.length === 0 || walkInOpen
+    || event.guestCount > 0 || event.pricePerGuestSum > 0 || !!event.bookingName;
+
   return (
     <>
-      {/* Booking: guests × price per guest is this department's guest revenue.
-          Every field carries its own gold label rather than relying on a
-          placeholder that disappears the moment something is typed. */}
+      {/* The bookings with their invoices, then guests × price per guest for
+          anybody without one. Every field carries its own gold label rather than
+          a placeholder that disappears the moment something is typed. */}
       <Block title={t('booking')} total={formatMoney(guestsRevenue(event))} tone="revenue">
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        {bookings.length > 0 && (
+          <div className="led-books">
+            {bookings.map((one) => <BookingRow key={one.id} booking={one} t={t} onChanged={onChanged} />)}
+            <p className="led-note">{t('ledger_from_invoice')}</p>
+            {!showWalkIn && (
+              <button type="button" className="adm-btn-ghost led-walkin" onClick={() => setWalkInOpen(true)}>
+                + {t('ledger_walk_in')}
+              </button>
+            )}
+            {showWalkIn && <p className="led-sub">{t('ledger_walk_in')}</p>}
+            <style>{LEDGER_CSS}</style>
+          </div>
+        )}
+        {showWalkIn && <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <label style={{ ...fieldLabelStyle, flex: 2, minWidth: 180 }}>
             {t('booking_name')}
             <input className="adm-input" value={bookingName} onChange={(e) => setBookingName(e.target.value)}
@@ -627,10 +660,16 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
             <UsdField t={t} label={t('price_per_guest_usd')} value={event.pricePerGuestUsdCents ?? 0}
               onCommit={(usd) => updateEvent.mutate({ pricePerGuestUsdCents: usd })} />
           )}
-        </div>
-        <ManualGuestsField event={event} t={t} showUsd={showUsd}
-          onSave={(v) => updateEvent.mutate({ manualGuestsSum: v })}
-          onSaveUsd={(v) => updateEvent.mutate({ manualGuestsUsdCents: v })} />
+        </div>}
+        {/* With bookings the total is changed on a booking, not over all of them:
+            a figure typed here would hide the invoices again. */}
+        {bookings.length > 0
+          ? <BookedTotals event={event} t={t} showUsd={showUsd}
+              onUseBookings={() => updateEvent.mutate({ manualGuestsSum: null })}
+              onSaveUsd={(v) => updateEvent.mutate({ manualGuestsUsdCents: v })} />
+          : <ManualGuestsField event={event} t={t} showUsd={showUsd}
+              onSave={(v) => updateEvent.mutate({ manualGuestsSum: v })}
+              onSaveUsd={(v) => updateEvent.mutate({ manualGuestsUsdCents: v })} />}
       </Block>
 
       {/* The "Additional Services" product (performers, hosts, invitations…).
@@ -695,6 +734,101 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
     </>
   );
 };
+
+/** 24-hour local time, as on every other page that lists bookings. */
+const clock = (iso: string) => {
+  const at = new Date(iso);
+  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+};
+
+/**
+ * One booking with its invoice. "Change the total" changes that invoice, by the
+ * same rules and into the same history as on the Invoices page.
+ */
+const BookingRow = ({ booking, t, onChanged }: { booking: LedgerBooking; t: TFn; onChanged: () => void }) => {
+  const [open, setOpen] = useState(false);
+  const closed = booking.status === 'COMPLETED';
+  return (
+    <div className="led-book">
+      <div className="led-book-top">
+        <div className="led-book-who">
+          <strong><span>#{booking.eventNumber}</span> {booking.customerName.trim() || '—'}</strong>
+          <small>
+            {clock(booking.eventDate)} · {t('ledger_guests', { count: booking.guestCount })}
+            {booking.section === 'SMALL_BANQUET' && ` · ${t('rep_section_small')}`}
+          </small>
+        </div>
+        <div className="led-book-money">
+          <strong>{formatSum(booking.totalCents)}</strong>
+          {booking.outstandingCents > 0
+            ? <small>{t('rep_outstanding')}: {formatSum(booking.outstandingCents)}</small>
+            : booking.totalCents > 0 && <small>{t('ledger_paid')}</small>}
+        </div>
+        {closed
+          ? <span className="led-book-closed">{t('ledger_invoice_closed')}</span>
+          : (
+            <button type="button" className="adm-btn-ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+              ± {t('inv_adjust')}
+            </button>
+          )}
+      </div>
+      {open && !closed && (
+        <AdjustTotal t={t} totalCents={booking.totalCents} paidCents={booking.paidCents}
+          save={(amountCents, comment) => expenseService.adjustBooking(booking.id, amountCents, comment)}
+          onSaved={() => { setOpen(false); onChanged(); }} onClose={() => setOpen(false)} />
+      )}
+    </div>
+  );
+};
+
+/**
+ * Under the bookings: a total typed by hand that still replaces them, if there
+ * is one, and the dollars taken that evening (an invoice has none).
+ */
+const BookedTotals = ({ event, t, showUsd, onUseBookings, onSaveUsd }: {
+  event: DayEvent; t: TFn; showUsd: boolean; onUseBookings: () => void; onSaveUsd: (value: number) => void;
+}) => (
+  <>
+    {event.manualGuestsSum != null && (
+      <div className="led-typed" role="status">
+        <p>{t('ledger_typed_total', {
+          typed: formatMoney(money(event.manualGuestsSum, 0)), bookings: formatMoney(money(computedGuests(event).sum, 0)),
+        })}</p>
+        <button type="button" className="adm-btn-primary" onClick={onUseBookings}>{t('ledger_use_bookings')}</button>
+      </div>
+    )}
+    {showUsd && (
+      <div style={{ marginTop: 12 }}>
+        <UsdField t={t} label={t('ledger_usd_taken')} value={guestsRevenue(event).usdCents} onCommit={onSaveUsd} />
+      </div>
+    )}
+  </>
+);
+
+/* No backticks inside: it is a template literal (styleBlocks.test.ts). */
+const LEDGER_CSS = `
+  .led-books { display: grid; gap: 8px; margin-bottom: 4px; }
+  .led-book { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(var(--adm-accent-rgb), 0.3); background: rgba(var(--adm-bg-rgb), 0.55); }
+  .led-book-top { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+  .led-book-who { flex: 1 1 180px; min-width: 0; }
+  .led-book strong { display: block; font-size: 15px; color: var(--lx-f8fafc, #f8fafc); overflow-wrap: anywhere; }
+  .led-book-who strong span { color: var(--adm-accent); }
+  .led-book small { display: block; margin-top: 2px; font-size: 12.5px; color: rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0))); }
+  .led-book-money { text-align: right; }
+  .led-book-money strong { font-size: 16px; white-space: nowrap; }
+  .led-book-top .adm-btn-ghost { min-height: 40px; font-size: 13px; }
+  .led-book-closed { font-size: 12.5px; font-weight: 700; color: var(--lx-60a5fa, #60a5fa); }
+  .led-note { margin: 0; font-size: 12.5px; line-height: 1.45; color: rgba(var(--lx-s, 226,232,240), calc(0.65 + var(--lx-boost, 0))); }
+  .led-sub { margin: 8px 0 0; font-size: 12.5px; font-weight: 700; color: var(--adm-accent); }
+  .led-walkin { justify-self: start; min-height: 40px; font-size: 13px; }
+  .led-typed { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid rgba(251,191,36,0.45); background: rgba(251,191,36,0.08); }
+  .led-typed p { flex: 1 1 260px; margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--lx-e2e8f0, #e2e8f0); }
+  @media (max-width: 560px) {
+    .led-book-money { flex: 1 1 100%; text-align: left; }
+    .led-book-top .adm-btn-ghost, .led-typed .adm-btn-primary { flex: 1 1 100%; }
+  }
+`;
 
 // Manual override of the department's revenue for all guests, mirroring the
 // manual total on the tablet Summary page: a checkbox that reveals an amount

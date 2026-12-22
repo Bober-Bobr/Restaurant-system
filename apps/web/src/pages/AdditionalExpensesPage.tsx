@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { expenseService } from '../services/expense.service';
-import { QUERY_KEY, readUsdPref, writeUsdPref } from './ExpenseLedgerPage';
+import { useLedgerDay } from '../utils/ledgerDay';
+import { QUERY_KEY, REFRESH_MS, readUsdPref, writeUsdPref } from './ExpenseLedgerPage';
 import type { DayExtraExpense, ExpenseDay } from '../types/domain';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
@@ -23,16 +24,14 @@ const removeBtn: React.CSSProperties = { background: 'none', border: 'none', cur
 export const AdditionalExpensesPage = () => {
   const { locale } = useAdminStore();
   const t: TFn = (key, params) => translate(key, locale, params);
-  const [idx, setIdx] = useState(0);
 
   const { data: days = [], isLoading, isError } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: () => expenseService.listDays(),
+    refetchInterval: REFRESH_MS,
   });
 
-  useEffect(() => {
-    if (idx > days.length - 1) setIdx(Math.max(0, days.length - 1));
-  }, [days.length, idx]);
+  const { idx, open: openDay } = useLedgerDay(days);
 
   const current = days[idx];
   const dateLabel = current
@@ -66,13 +65,13 @@ export const AdditionalExpensesPage = () => {
         <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
             <button type="button" aria-label={t('older_day')} style={arrowBtn(idx < days.length - 1)}
-              onClick={() => { if (idx < days.length - 1) setIdx(idx + 1); }}>‹</button>
+              onClick={() => { if (idx < days.length - 1) openDay(idx + 1); }}>‹</button>
             <div style={{ flex: 1, textAlign: 'center' }}>
               <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--lx-f8fafc, #f8fafc)', textTransform: 'capitalize' }}>{dateLabel}</p>
               <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>{idx + 1} / {days.length}</p>
             </div>
             <button type="button" aria-label={t('newer_day')} style={arrowBtn(idx > 0)}
-              onClick={() => { if (idx > 0) setIdx(idx - 1); }}>›</button>
+              onClick={() => { if (idx > 0) openDay(idx - 1); }}>›</button>
           </div>
 
           <ExtrasCard key={current.id} day={current} t={t} />

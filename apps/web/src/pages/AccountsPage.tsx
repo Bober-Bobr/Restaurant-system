@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { expenseService } from '../services/expense.service';
-import { QUERY_KEY, daySpent, dayRevenue } from './ExpenseLedgerPage';
+import { QUERY_KEY, REFRESH_MS, daySpent, dayRevenue } from './ExpenseLedgerPage';
 import type { ExpenseDay } from '../types/domain';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
@@ -21,6 +21,7 @@ export const AccountsPage = () => {
   const { data: days = [], isLoading, isError } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: () => expenseService.listDays(),
+    refetchInterval: REFRESH_MS,
   });
 
   const closeDay = useMutation({

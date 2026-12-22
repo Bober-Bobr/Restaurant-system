@@ -37,6 +37,10 @@ function makeRepo(owner: string) {
     createService: vi.fn(async () => ({ id: 'v1' })), updateService: vi.fn(async () => ({ id: 'v1' })), deleteService: vi.fn(async () => {}),
     createExtra: vi.fn(async () => ({ id: 'x1' })), updateExtra: vi.fn(async () => ({ id: 'x1' })), deleteExtra: vi.fn(async () => {}),
     listDays: vi.fn(async () => []),
+    bookingsRestaurant: vi.fn(async () => null),
+    bookings: vi.fn(async () => []),
+    findBooking: vi.fn(async () => null),
+    openDays: vi.fn(async () => {}),
   };
   return repo as unknown as ExpenseRepository & typeof repo;
 }
@@ -156,5 +160,52 @@ describe('creating the next ledger day', () => {
 
     await service.createDay(MINE, '2026-08-13');
     expect(repo.cloneLines).not.toHaveBeenCalled();
+  });
+});
+
+describe('the bookings in the ledger', () => {
+  const BOOKING = {
+    id: 'b1', eventNumber: 7, section: 'SMALL_BANQUET', status: 'CONFIRMED', customerName: 'Aziz',
+    eventDate: new Date('2026-08-12T14:00:00Z'), guestCount: 100,
+    totalSum: 5_000_000, totalCents: 500_000_000, paidCents: 0, outstandingCents: 500_000_000,
+  };
+  const ACTOR = { id: MINE, username: 'manager', role: 'RESTAURANT_MANAGER' as never };
+
+  function withBooking() {
+    const repo = makeRepo(MINE);
+    repo.bookingsRestaurant = vi.fn(async () => 'r1') as never;
+    repo.bookings = vi.fn(async () => [BOOKING]) as never;
+    repo.findBooking = vi.fn(async (_r: string, id: string) => (id === 'b1' ? BOOKING : null)) as never;
+    const bills = { addAdjustment: vi.fn(async () => {}) };
+    return { repo, bills, service: new ExpenseService(repo, bills) };
+  }
+
+  it('opens the day a booking falls on, so the evening is in the ledger before anybody types in it', async () => {
+    const { repo, service } = withBooking();
+    const day = { id: 'd', date: '2026-08-12', events: [{ id: 'n', type: 'NAHOR' }, { id: 't', type: 'TUI' }] };
+    repo.listDays = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([day]) as never;
+    const [out] = await service.listDays(MINE);
+    expect(repo.openDays).toHaveBeenCalledWith(MINE, ['2026-08-12']);
+    expect(out.events.map((e) => e.bookings.length)).toEqual([0, 1]);
+  });
+
+  it('a price changed here is written on the invoice, by the person who changed it', async () => {
+    const { bills, service } = withBooking();
+    await service.adjustBooking(MINE, 'b1', -100, 'Discount', ACTOR);
+    expect(bills.addAdjustment).toHaveBeenCalledWith('r1', 'SMALL_BANQUET', 7, -100, 'Discount', ACTOR);
+  });
+
+  it('404s for a booking of another restaurant, and for a manager with none', async () => {
+    const { repo, bills, service } = withBooking();
+    await expect(service.adjustBooking(MINE, 'other', 100, 'x', ACTOR)).rejects.toMatchObject({ status: 404 });
+    repo.bookingsRestaurant = vi.fn(async () => null) as never;
+    await expect(service.adjustBooking(MINE, 'b1', 100, 'x', ACTOR)).rejects.toMatchObject({ status: 404 });
+    expect(bills.addAdjustment).not.toHaveBeenCalled();
+  });
+
+  it('will not delete a day that has bookings', async () => {
+    const { repo, service } = withBooking();
+    await expect(service.removeDay(MINE, 'd1')).rejects.toMatchObject({ status: 409 });
+    expect(repo.deleteDay).not.toHaveBeenCalled();
   });
 });

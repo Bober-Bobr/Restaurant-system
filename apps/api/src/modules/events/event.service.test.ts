@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The ledger mirror is a side effect of every write here; it talks to Prisma,
-// so it is stubbed. What matters in these tests is that it is *called*, since a
-// blank mirror is how a manager's books silently miss an event.
-const ledgerSync = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('./event.ledgerSync.js', () => ({ syncEventToLedger: ledgerSync }));
-
 const { EventService } = await import('./event.service.js');
 const { createEventSchema, updateEventSchema } = await import('./event.schema.js');
 import type { EventRepository } from './event.repository.js';
@@ -88,28 +82,6 @@ describe('an event is addressed by its number, not its database id', () => {
     const { service, repo } = makeService(null);
     await statusOf(() => service.deleteEvent('r1', 'BANQUET', 42));
     expect(repo.deleteByNumber).not.toHaveBeenCalled();
-  });
-});
-
-describe('the expense-ledger mirror', () => {
-  it('runs when an event is created', async () => {
-    const { service } = makeService();
-    await service.createEvent('r1', 'BANQUET', { customerName: 'Aziz' } as never);
-    expect(ledgerSync).toHaveBeenCalledTimes(1);
-  });
-
-  it('runs again when the details change', async () => {
-    // A blank event filled in afterwards, or a guest count corrected, has to
-    // reach the manager's books too.
-    const { service } = makeService();
-    await service.updateEvent('r1', 'BANQUET', 42, { guestCount: 200 } as never);
-    expect(ledgerSync).toHaveBeenCalledTimes(1);
-  });
-
-  it('runs when an event is moved to another date', async () => {
-    const { service } = makeService();
-    await service.rescheduleEvent('r1', 'BANQUET', 42, new Date('2026-06-01T00:00:00.000Z'));
-    expect(ledgerSync).toHaveBeenCalledTimes(1);
   });
 });
 

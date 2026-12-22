@@ -45,6 +45,12 @@ export const expenseService = {
     return data;
   },
 
+  // A booking's price. The server writes it to the invoice, so the Invoices
+  // page and every report show it too.
+  async adjustBooking(bookingId: string, amountCents: number, comment: string) {
+    await httpClient.post(`/expenses/bookings/${bookingId}/adjustments`, { amountCents, comment });
+  },
+
   async addProduct(eventId: string, payload: { name: string; quantity?: number; unit?: string; amountSum?: number; amountUsdCents?: number }) {
     const { data } = await httpClient.post<ProductExpense>(`/expenses/events/${eventId}/products`, payload);
     return data;

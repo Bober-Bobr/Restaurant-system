@@ -24,6 +24,7 @@
 
 import { AdminRole } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
+import { DEPARTMENTS, attachBookings, bookingsManagers, ledgerBookings, ledgerSlot } from '../../utils/ledgerBookings.js';
 
 const lineOrder = [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }];
 
@@ -36,15 +37,53 @@ export async function ledgerManagers(restaurantIds: string[]) {
 }
 
 /**
- * The ledger days in the window.
+ * The ledger days in the window, each department with its bookings.
+ *
+ * The bookings come from their invoices (utils/ledgerBookings.ts), so this is
+ * what the Restaurant Manager sees and what the Invoices page says. A day with
+ * bookings that the manager has not opened yet is filled in here.
  *
  * `ExpenseDay.date` is a `YYYY-MM-DD` **string**, not a timestamp, so the range
  * is a string comparison — which is correct for ISO dates and needs no timezone
- * reasoning at all. The strings were written in Tashkent local time by
- * `event.ledgerSync.ts`, so they already mean the day the restaurant worked.
+ * reasoning at all. They mean the day the restaurant worked, in Tashkent.
  */
 export async function ledgerDays(managerIds: string[], fromKey: string, toKey: string) {
   if (managerIds.length === 0) return [];
+  const days = await storedDays(managerIds, fromKey, toKey);
+  const restaurants = await prisma.adminUser.findMany({
+    where: { id: { in: managerIds }, restaurantId: { not: null } }, select: { restaurantId: true },
+  });
+  const ids = [...new Set(restaurants.map((one) => one.restaurantId!))];
+  const [managerOf, bookings] = await Promise.all([bookingsManagers(ids), ledgerBookings(ids, { fromKey, toKey })]);
+
+  const bookingsOf = new Map<string, typeof bookings>();
+  for (const booking of bookings) {
+    const managerId = managerOf.get(booking.restaurantId);
+    if (!managerId) continue;
+    const at = bookingsOf.get(managerId);
+    if (at) at.push(booking); else bookingsOf.set(managerId, [booking]);
+  }
+  return managerIds.flatMap((managerId) => {
+    const own = days.filter((day) => day.managerId === managerId);
+    const theirs = bookingsOf.get(managerId) ?? [];
+    const known = new Set(own.map((day) => day.date));
+    const missing = [...new Set(theirs.map((one) => ledgerSlot(one.eventDate).date))].filter((date) => !known.has(date));
+    return attachBookings([...own, ...missing.map((date) => blankDay(managerId, date))], theirs);
+  }).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+type StoredDay = Awaited<ReturnType<typeof storedDays>>[number];
+
+const blankDay = (managerId: string, date: string): StoredDay => ({
+  id: `${managerId}:${date}`, date, managerId, allocatedSum: 0, isClosed: false, extras: [],
+  events: DEPARTMENTS.map((type) => ({
+    type, guestCount: 0, pricePerGuestSum: 0, pricePerGuestUsdCents: 0,
+    manualGuestsSum: null, manualGuestsUsdCents: null,
+    products: [], salaries: [], additionals: [], services: [],
+  })),
+});
+
+async function storedDays(managerIds: string[], fromKey: string, toKey: string) {
   return prisma.expenseDay.findMany({
     where: { managerId: { in: managerIds }, date: { gte: fromKey, lte: toKey } },
     orderBy: { date: 'asc' },
@@ -133,6 +172,9 @@ export type OrderBucketRow ={ bucket: string; orders: number; revenueCents: numb
  * join to `OrderItem`, and a plain `COUNT(*)` over the joined rows reports a
  * five-dish order as five orders. Same trap `order.stats.ts` documents.
  *
+ * A small-banquet PARTY's order is left out: its dishes are on that booking's
+ * invoice, which the ledger already contains.
+ *
  * Only CLOSED orders count. A PENDING or OPEN order is money not yet taken, and
  * an owner's revenue figure that included them would move when a waiter cancels.
  */
@@ -148,6 +190,7 @@ export async function ordersByDay(
       FROM "Order" o
       LEFT JOIN "OrderItem" i ON i."orderId" = o.id
      WHERE o.status = 'CLOSED'
+       AND o."workArea" <> 'SMALL_BANQUET'
        AND o."restaurantId" = ANY(${restaurantIds})
        AND o."closedAt" >= ${from}
        AND o."closedAt" <= ${to}
@@ -169,10 +212,8 @@ export type OrderMonthRow = {
 /**
  * Closed orders per month, restaurant and FLOOR, in the reader's own time.
  *
- * The floor is carried because the overview needs two different sums out of one
- * read: a small-banquet party's order is already inside that booking's invoice,
- * so it must stay out of the food-service sales, while the profit figure counts
- * every order (nothing mirrors them into the ledger).
+ * The floor is carried so the caller can leave out a small-banquet party's order,
+ * which is already inside that booking's invoice (`isDining`).
  */
 export async function ordersByMonth(
   restaurantIds: string[], from: Date, to: Date, tzOffsetMinutes: number,

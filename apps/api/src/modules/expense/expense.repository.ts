@@ -1,4 +1,5 @@
 import { prisma } from '../../db/prisma.js';
+import { bookingsManagers, ledgerBookings } from '../../utils/ledgerBookings.js';
 
 export const EVENT_TYPES = ['NAHOR', 'FOTIHA', 'TUI', 'OTHERS'] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -52,6 +53,35 @@ export type LineData = {
 export class ExpenseRepository {
   listDays(managerId: string) {
     return prisma.expenseDay.findMany({ where: { managerId }, orderBy: { date: 'desc' }, include: dayInclude });
+  }
+
+  /** The restaurant whose bookings this manager's ledger shows, or null. */
+  async bookingsRestaurant(managerId: string): Promise<string | null> {
+    const user = await prisma.adminUser.findUnique({ where: { id: managerId }, select: { restaurantId: true } });
+    if (!user?.restaurantId) return null;
+    return (await bookingsManagers([user.restaurantId])).get(user.restaurantId) === managerId ? user.restaurantId : null;
+  }
+
+  bookings(restaurantId: string, days?: { fromKey: string; toKey: string }) {
+    return ledgerBookings([restaurantId], days);
+  }
+
+  /** A booking of this restaurant, by the ids "Change the total" needs. */
+  findBooking(restaurantId: string, id: string) {
+    return prisma.event.findFirst({ where: { id, restaurantId }, select: { section: true, eventNumber: true } });
+  }
+
+  /**
+   * Open the days that have bookings and no page yet, so there is somewhere to
+   * enter what they cost. Two readers may do this at once, hence skipDuplicates.
+   */
+  async openDays(managerId: string, dates: string[]) {
+    if (dates.length === 0) return;
+    await prisma.expenseDay.createMany({ data: dates.map((date) => ({ managerId, date })), skipDuplicates: true });
+    const days = await prisma.expenseDay.findMany({ where: { managerId, date: { in: dates } }, select: { id: true } });
+    await prisma.dayEvent.createMany({
+      data: days.flatMap((day) => EVENT_TYPES.map((type) => ({ dayId: day.id, type }))), skipDuplicates: true,
+    });
   }
 
   // Selected days (any status), oldest first, for a multi-file export.

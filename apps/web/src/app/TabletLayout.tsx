@@ -6,6 +6,7 @@ import { useAuthStore } from '../store/auth.store';
 import { adminLocale, useTabletStore } from '../store/tablet.store';
 import { takesSmallBanquetBookings } from '../utils/section';
 import { STILL_CLASS } from '../utils/shellSettings';
+import { useScrollTop } from '../utils/useScrollTop';
 
 /** The Small Banquets kiosk's scope class — see `.svr-kiosk` in index.css. */
 export const SECTION_KIOSK_CLASS = 'svr-kiosk';
@@ -14,6 +15,7 @@ export const TabletLayout = () => {
   const animations = usePublicDataStore((s) => s.tabletAnimations);
   const role = useAuthStore((s) => s.role);
   const setLocale = useTabletStore((s) => s.setLocale);
+  useScrollTop();
 
   useEffect(() => {
     return () => { stopTabletMusic(); };

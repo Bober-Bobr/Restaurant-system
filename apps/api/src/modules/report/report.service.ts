@@ -9,8 +9,8 @@
  *   · banquet bookings (`Event` + payments)           — revenue only
  *   · food-service orders (`Order`)                   — revenue only
  *
- * `event.ledgerSync.ts` mirrors every banquet booking into the ledger as that
- * day's department booking, so **ledger revenue already contains the bookings**.
+ * The ledger reads every booking's invoice (utils/ledgerBookings.ts), so
+ * **ledger revenue already contains the bookings**.
  * Adding the two together would report a wedding twice and hand the owner a
  * profit figure roughly double the truth — which is exactly the kind of number
  * somebody makes a decision on. So:
@@ -21,22 +21,16 @@
  *     invoiced, collected, still owed — and never added into the P&L total.
  *     That is also the more useful cut: invoiced against collected is the
  *     question a booking answers, and the ledger cannot answer it at all.
- *   · **Orders are added**, because nothing mirrors them into the ledger, so
- *     they are the one revenue stream the ledger is genuinely missing. They are
- *     carried as their own field as well as in the total, so an owner can see
- *     which half of the business earned what.
- *
- * The mirror is also LOSSY, and the report says so rather than pretending
- * otherwise: `DayEvent` is unique on `[dayId, type]`, so a second wedding on one
- * evening overwrites the first in the ledger. `bookingsBeyondLedger` counts the
- * bookings that cannot have reached it, which is the honest way to show that the
- * ledger understates a busy day.
+ *   · **The dining room's orders are added**, because they are in no ledger.
+ *     They are carried as their own field as well as in the total, so an owner
+ *     can see which half of the business earned what. A small-banquet party's
+ *     order is not one of them: its dishes are on the booking's invoice.
  */
 
 import { AdminRole } from '@prisma/client';
 import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
 import {
-  addProfit, dayProfit, departmentProfit, marginPct, marginPctUsd, toTiyin, totalProfit, zeroProfit,
+  addProfit, dayProfit, departmentGuests, departmentProfit, marginPct, marginPctUsd, toTiyin, totalProfit, zeroProfit,
   type LedgerDay, type Profit,
 } from './report.finance.js';
 import {
@@ -94,11 +88,11 @@ export async function financeReport(scope: ReportScope) {
       for (const department of day.events) {
         if (department.type !== type) continue;
         profit = addProfit(profit, departmentProfit(department));
-        guests += department.guestCount;
+        guests += departmentGuests(department);
         // "Recorded" means somebody put a figure on it. A department that ran at
         // a genuine zero and one nobody filled in look identical in the columns,
         // and only this tells them apart.
-        if (department.guestCount > 0 || department.manualGuestsSum != null) recorded += 1;
+        if (departmentGuests(department) > 0 || department.bookings.length > 0 || department.manualGuestsSum != null) recorded += 1;
       }
     }
     return {
@@ -117,7 +111,7 @@ export async function financeReport(scope: ReportScope) {
   };
 
   // The headline. Ledger revenue plus order revenue, because orders are the one
-  // stream nothing mirrors into the ledger; bookings are deliberately absent.
+  // stream the ledger does not have; bookings are already inside it.
   const totalRevenueCents = ledger.revenueCents + orders.revenueCents;
   const totalSpentCents = ledger.spentCents;
   const totalBalanceCents = totalRevenueCents - totalSpentCents;
@@ -235,17 +229,6 @@ function summariseBookings(rows: BookingRow[], scope: ReportScope) {
     });
   }
 
-  // How many bookings the ledger CANNOT be holding. One department per day takes
-  // one booking (`@@unique([dayId, type])`), so a day with three evening weddings
-  // shows one in the ledger and the other two are money the P&L never saw.
-  const perDayDepartment = new Map<string, number>();
-  for (const row of live) {
-    const key = `${localDayKey(row.eventDate, scope.tzOffsetMinutes)}:${row.restaurantId}`;
-    perDayDepartment.set(key, (perDayDepartment.get(key) ?? 0) + 1);
-  }
-  const bookingsBeyondLedger = [...perDayDepartment.values()]
-    .reduce((sum, count) => sum + Math.max(0, count - 1), 0);
-
   return {
     count: live.length,
     cancelled: rows.length - live.length,
@@ -257,7 +240,6 @@ function summariseBookings(rows: BookingRow[], scope: ReportScope) {
     collectedPct: money.invoicedCents > 0
       ? Math.round((money.collectedCents / money.invoicedCents) * 1000) / 10
       : null,
-    bookingsBeyondLedger,
     byStatus: [...byStatusMap.entries()].map(([status, count]) => ({ status, count })),
     bySection: [...bySectionMap.entries()].map(([section, value]) => ({ section, ...value })),
     byMonth: [...byMonthMap.entries()]
@@ -312,7 +294,7 @@ function activityByDay(
  * The day's figures follow the P&L tab's rule exactly — the LEDGER's day plus
  * the day's closed orders — so the calendar can never contradict the headline.
  * The bookings are listed beside it and never added, for the reason in the
- * header: each one is already mirrored into the ledger.
+ * header: the ledger already contains them.
  *
  * A day nobody entered in the ledger says `recorded: false` instead of reporting
  * a zero balance, which would read as a day that broke even.
@@ -339,7 +321,7 @@ export async function calendarReport(scope: ReportScope, month: string) {
     for (const department of day.events) {
       const dep = at.departments.get(department.type) ?? { profit: zeroProfit(), guests: 0 };
       dep.profit = addProfit(dep.profit, departmentProfit(department));
-      dep.guests += department.guestCount;
+      dep.guests += departmentGuests(department);
       at.departments.set(department.type, dep);
     }
     ledgerByDay.set(day.date, at);

@@ -2,6 +2,9 @@ import type { Request, Response } from 'express';
 import createHttpError from 'http-errors';
 import { ExpenseRepository } from './expense.repository.js';
 import { ExpenseService } from './expense.service.js';
+import { EventRepository } from '../events/event.repository.js';
+import { addAdjustmentSchema } from '../events/event.schema.js';
+import { EventService } from '../events/event.service.js';
 import { generateCombinedPdf, generateExtrasPdf } from './expense.pdf.service.js';
 import { type Locale, locales } from '../../utils/translate.js';
 import {
@@ -18,7 +21,7 @@ import {
   updateProductSchema
 } from './expense.schema.js';
 
-const service = new ExpenseService(new ExpenseRepository());
+const service = new ExpenseService(new ExpenseRepository(), new EventService(new EventRepository()));
 
 function resolveLocale(value: unknown): Locale {
   return (locales as readonly string[]).includes(String(value)) ? (value as Locale) : 'en';
@@ -103,6 +106,15 @@ export class ExpenseController {
     const { id } = idSchema.parse(request.params);
     const payload = updateEventSchema.parse(request.body);
     response.json(await service.updateEvent(request.admin!.id, id, payload));
+  }
+
+  // The price of a booking, changed from the ledger: it lands on the invoice.
+  async adjustBooking(request: Request, response: Response) {
+    const { id } = idSchema.parse(request.params);
+    const { amountCents, comment } = addAdjustmentSchema.parse(request.body);
+    const { id: managerId, username, role } = request.admin!;
+    await service.adjustBooking(managerId, id, amountCents, comment, { id: managerId, username, role });
+    response.status(204).send();
   }
 
   async addProduct(request: Request, response: Response) {

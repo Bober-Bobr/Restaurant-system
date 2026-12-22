@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-vi.mock('./event.ledgerSync.js', () => ({ syncEventToLedger: vi.fn(async () => {}) }));
 vi.mock('./event.floorTables.js', () => ({
   resolveFloorTables: vi.fn(async (_r: string, _s: string, req: any) => ({
     selections: req.payload.floorTables ?? [], wholeHall: false, hallId: req.hallId ?? null, guestCount: req.guestCount,

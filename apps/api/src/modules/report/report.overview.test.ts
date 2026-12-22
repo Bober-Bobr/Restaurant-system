@@ -62,8 +62,8 @@ describe('sales', () => {
     expect(out.dining.revenueCents).toBe(0);
     expect(out.salesCents).toBe(7_000);
     expect(out.byMonth.find((one) => one.month === '2026-09')!.diningCents).toBe(0);
-    // Profit is another figure: nothing mirrors an order into the ledger.
-    expect(out.profit!.revenueCents).toBe(7_000);
+    // Nor by the profit: the booking's invoice, dishes and all, is in the ledger.
+    expect(out.profit!.revenueCents).toBe(0);
   });
 
   it('counts a cancelled booking but not its money or its guests', () => {

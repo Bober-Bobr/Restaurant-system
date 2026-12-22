@@ -50,6 +50,7 @@ const asDepartment = (event: (typeof LEDGER_CASES)[number]['event']): LedgerDepa
   pricePerGuestUsdCents: event.pricePerGuestUsdCents ?? 0,
   manualGuestsSum: event.manualGuestsSum ?? null,
   manualGuestsUsdCents: event.manualGuestsUsdCents ?? null,
+  bookings: event.bookings,
   products: event.products,
   salaries: event.salaries,
   additionals: event.additionals,

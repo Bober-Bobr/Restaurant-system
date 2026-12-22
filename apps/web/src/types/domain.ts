@@ -328,8 +328,25 @@ export type ServiceExpense = {
 
 export type DayEventType = 'NAHOR' | 'FOTIHA' | 'TUI' | 'OTHERS';
 
+/** A booking as the ledger shows it: read from its invoice, never stored in the ledger. */
+export type LedgerBooking = {
+  id: string;
+  eventNumber: number;
+  section: string;
+  status: string;
+  customerName: string;
+  eventDate: string;
+  guestCount: number;
+  totalSum: number; // whole so'm, the ledger's unit
+  totalCents: number; // the same, in tiyin, as on the invoice
+  paidCents: number;
+  outstandingCents: number;
+};
+
 export type DayEvent = {
   id: string;
+  /** Missing only when the server is older than this page. */
+  bookings?: LedgerBooking[];
   type: DayEventType;
   dayId: string;
   bookingName: string | null;
@@ -338,7 +355,7 @@ export type DayEvent = {
   /** The per-guest price in DOLLARS (US cents). Multiplied by the same guest count. */
   pricePerGuestUsdCents: number;
   report: string | null;
-  // null = guest revenue is guests x price per guest; a number overrides it.
+  // null = guest revenue is the bookings plus guests x price; a number overrides it.
   manualGuestsSum: number | null;
   /** The same override in DOLLARS (US cents). Each currency falls back to its own multiplication. */
   manualGuestsUsdCents: number | null;

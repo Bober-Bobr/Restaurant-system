@@ -22,6 +22,9 @@ router.delete('/days/:id', controller.removeDay.bind(controller));
 // Event department booking/notes
 router.patch('/events/:id', controller.updateEvent.bind(controller));
 
+// A booking's price. Written to its invoice, never to the ledger.
+router.post('/bookings/:id/adjustments', controller.adjustBooking.bind(controller));
+
 // Expense lines are created under an event department.
 router.post('/events/:eventId/products', controller.addProduct.bind(controller));
 router.patch('/products/:id', controller.updateProduct.bind(controller));

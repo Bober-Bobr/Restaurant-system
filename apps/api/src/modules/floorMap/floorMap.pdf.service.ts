@@ -208,7 +208,7 @@ export function bookingsForArea(
  * `toISOString()` prints UTC, and that is how a 19:00 banquet came out on the
  * sheet as 14:00: the restaurant is five hours ahead of the instant stored. The
  * offset is shifted in and the UTC fields are then read off, which needs no
- * timezone database and matches what `event.ledgerSync.ts` does.
+ * timezone database and matches what `utils/ledgerBookings.ts` does.
  */
 export function timeOf(date: Date | string, tzOffsetMinutes = 0): string {
   const d = date instanceof Date ? date : new Date(date);

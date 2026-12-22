@@ -120,7 +120,7 @@ describe('a recorded dollar amount can never be hidden', () => {
   it('is one switch for both manager pages', () => {
     // Two copies would drift and the two pages would disagree about whether
     // this manager works in dollars.
-    expect(extras).toMatch(/import \{ QUERY_KEY, readUsdPref, writeUsdPref \} from '\.\/ExpenseLedgerPage'/);
+    expect(extras).toMatch(/import \{ QUERY_KEY, REFRESH_MS, readUsdPref, writeUsdPref \} from '\.\/ExpenseLedgerPage'/);
   });
 });
 

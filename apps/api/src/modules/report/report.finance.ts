@@ -49,6 +49,8 @@ export type LedgerLine = { amountSum: number; amountUsdCents?: number | null };
 
 export type LedgerDepartment = {
   type: string;
+  /** The bookings in this department, read from their invoices (utils/ledgerBookings.ts). */
+  bookings?: { totalSum: number; guestCount: number }[];
   guestCount: number;
   pricePerGuestSum: number;
   pricePerGuestUsdCents?: number | null;
@@ -73,18 +75,29 @@ const sumLines = (lines: LedgerLine[]): number =>
 const sumLinesUsd = (lines: LedgerLine[]): number =>
   (lines ?? []).reduce((sum, line) => sum + (line.amountUsdCents ?? 0), 0);
 
+/** What this department's bookings are invoiced, in whole so'm. */
+export function bookingsRevenue(department: LedgerDepartment): number {
+  return (department.bookings ?? []).reduce((sum, booking) => sum + booking.totalSum, 0);
+}
+
+/** Everybody it served: the bookings' guests and those who came without one. */
+export function departmentGuests(department: LedgerDepartment): number {
+  return (department.bookings ?? []).reduce((sum, booking) => sum + booking.guestCount, department.guestCount);
+}
+
 /**
- * What a department takes from its guests, in whole so'm.
+ * What a department takes from its guests, in whole so'm: its bookings'
+ * invoices, plus guests × price for guests who came without a booking.
  *
- * A typed figure WINS outright over guests × price — the ledger records what was
- * actually charged when the multiplication does not describe it. `!= null` and
+ * A typed figure WINS outright over both — the ledger records what was
+ * actually charged when they do not describe it. `!= null` and
  * not a truthiness test: a manual figure of **zero** is a decision ("we charged
  * nothing"), which is the whole reason the column is nullable.
  */
 export function guestsRevenue(department: LedgerDepartment): number {
   return department.manualGuestsSum != null
     ? department.manualGuestsSum
-    : department.guestCount * department.pricePerGuestSum;
+    : bookingsRevenue(department) + department.guestCount * department.pricePerGuestSum;
 }
 
 /**
@@ -142,7 +155,7 @@ export function dayExtrasUsd(day: LedgerDay): number {
 }
 
 export type Profit = {
-  /** Guests × price, or the typed figure. */
+  /** The bookings' invoices plus guests × price, or the typed figure. */
   guestsRevenueCents: number;
   /** Additional services sold. */
   servicesRevenueCents: number;
