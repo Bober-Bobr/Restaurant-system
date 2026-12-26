@@ -1,49 +1,94 @@
 #!/usr/bin/env bash
-# Daily backup of the v-menu.uz database, uploads, and secrets,
-# with an off-server copy pushed to a cloud remote via rclone.
-# Keeps the last 14 days locally AND on the remote. Safe to run while live.
+# Daily backup of the v-menu.uz database and uploaded files to a cloud remote.
+# Safe to run while the site is live.
 #
-# The database runs in the Docker container "vmenu-postgres" (see
-# docker-compose.yml). We dump it with pg_dump inside that container, so no
-# postgres client needs to be installed on the host.
-set -euo pipefail
+#   <remote>/db/db-<stamp>.dump   one checked dump per run, the newest KEEP kept
+#   <remote>/uploads/             every photo; only new ones are sent, and a photo
+#                                 deleted on the server stays here
+#
+# - Nothing old is removed until the new dump has been checked AND is on the remote.
+#   Only this script's own db/ folder is ever pruned, by count and never by age: by
+#   age, a run of failures empties the whole store.
+# - Every run reports to Telegram, success included. No message in the morning means
+#   the backup did not run. Set BACKUP_CHAT_ID in ~/.vmenu-backup.env (chmod 600).
+# - The .env files are NOT uploaded: they hold passwords. Keep a copy of them yourself.
+set -Eeuo pipefail
+umask 077
 
-APP_DIR="$HOME/Restaurant-system/apps/api"
-DEST="$HOME/backups"
-KEEP_DAYS=14
-STAMP="$(date +%F-%H%M)"
+CONFIG="${BACKUP_CONFIG:-$HOME/.vmenu-backup.env}"
+# shellcheck disable=SC1090
+[ -f "$CONFIG" ] && . "$CONFIG"
 
-# rclone remote to push to. Create it once with: rclone config
-# Format is "<remote-name>:<path>", e.g. "gdrive:vmenu-backups" or "s3:my-bucket/vmenu".
-RCLONE_REMOTE="${RCLONE_REMOTE:-gdrive:vmenu-backups}"
-
-# Must match docker-compose.yml / the root .env used by compose.
+APP_DIR="${APP_DIR:-$HOME/Restaurant-system/apps/api}"
+DEST="${DEST:-$HOME/backups/daily}"
+KEEP="${KEEP:-30}"
+RCLONE_REMOTE="${RCLONE_REMOTE:-gdrive:vmenu-backups/v2}"
 PG_CONTAINER="${PG_CONTAINER:-vmenu-postgres}"
 PG_USER="${POSTGRES_USER:-vmenu}"
 PG_DB="${POSTGRES_DB:-vmenu}"
+STEP="starting"
+
+notify() {
+  local token
+  token="$(sed -n -E 's/^[[:space:]]*TELEGRAM_BOT_TOKEN[[:space:]]*=[[:space:]]*["'\'']?([^"'\''[:space:]]*).*/\1/p' "$APP_DIR/.env" 2>/dev/null | head -1)" || true
+  if [ -z "${BACKUP_CHAT_ID:-}" ] || [ -z "$token" ]; then
+    echo "!! No Telegram message sent: BACKUP_CHAT_ID or the bot token is not set." >&2
+    return 0
+  fi
+  # The address holds the token, so it goes in on stdin and never into `ps` or the log.
+  printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$token" |
+    curl -sf -m 20 -o /dev/null -K - --data-urlencode "chat_id=$BACKUP_CHAT_ID" \
+      --data-urlencode "text=$1" || echo "!! The Telegram message was not delivered." >&2
+}
+
+finish() {
+  local code=$?
+  rm -f "${PART:-}"
+  if [ "$code" -ne 0 ]; then
+    echo "BACKUP FAILED while $STEP (exit $code)" >&2
+    notify "❌ v-menu backup FAILED while $STEP. The older copies were kept."
+  fi
+}
+trap finish EXIT
 
 mkdir -p "$DEST"
+exec 9> "$DEST/.lock"
+STEP="waiting for another backup to finish"
+flock -n 9
 
-# 1. Consistent SQL dump of Postgres (compressed custom format -Fc, restorable
-#    with pg_restore). Safe to run while the app is live.
-docker exec "$PG_CONTAINER" pg_dump -U "$PG_USER" -d "$PG_DB" -Fc \
-  > "$DEST/db-$STAMP.dump"
+STAMP="$(date +%F-%H%M%S)"
+NAME="db-$STAMP.dump"
+PART="$DEST/.$NAME.part"
+newest() { find "$DEST" -maxdepth 1 -name 'db-*.dump' -printf '%f\n' | sort -r; }
+PREVIOUS="$(newest | sed -n 1p)"
 
-# 2. Uploaded files + env secrets.
-tar czf "$DEST/files-$STAMP.tar.gz" \
-  -C "$APP_DIR" uploads .env \
-  -C "$APP_DIR/../web" .env
+STEP="saving the database"
+docker exec "$PG_CONTAINER" pg_dump -U "$PG_USER" -d "$PG_DB" -Fc > "$PART"
 
-# 3. Push today's two artifacts to the cloud remote.
-rclone copy "$DEST/db-$STAMP.dump"      "$RCLONE_REMOTE/" --log-level INFO
-rclone copy "$DEST/files-$STAMP.tar.gz" "$RCLONE_REMOTE/" --log-level INFO
+STEP="checking the database copy"
+LISTING="$(docker exec -i "$PG_CONTAINER" pg_restore --list < "$PART")"
+grep -q 'TABLE DATA public Event ' <<< "$LISTING"
+SIZE="$(stat -c %s "$PART")"
+if [ -n "$PREVIOUS" ] && [ "$((SIZE * 2))" -lt "$(stat -c %s "$DEST/$PREVIOUS")" ]; then
+  STEP="checking the database copy (it is less than half the size of the last one)"
+  false
+fi
+mv "$PART" "$DEST/$NAME"
 
-# 4. Prune old backups locally...
-find "$DEST" -name 'db-*.dump'      -mtime +$KEEP_DAYS -delete
-find "$DEST" -name 'files-*.tar.gz' -mtime +$KEEP_DAYS -delete
+STEP="uploading the database"
+rclone copyto "$DEST/$NAME" "$RCLONE_REMOTE/db/$NAME"
+rclone check "$DEST" "$RCLONE_REMOTE/db" --one-way --include "/$NAME"
 
-# 5. ...and on the remote (rclone's own age filter).
-rclone delete "$RCLONE_REMOTE/" --min-age "${KEEP_DAYS}d" --include 'db-*.dump'
-rclone delete "$RCLONE_REMOTE/" --min-age "${KEEP_DAYS}d" --include 'files-*.tar.gz'
+STEP="uploading the photos"
+rclone copy "$APP_DIR/uploads" "$RCLONE_REMOTE/uploads" \
+  --exclude '.thumb-cache/**' --exclude '.jpeg-cache/**'
 
-echo "Backup done: local $DEST + remote $RCLONE_REMOTE (db-$STAMP.dump, files-$STAMP.tar.gz)"
+STEP="removing the oldest copies"
+newest | tail -n "+$((KEEP + 1))" | while IFS= read -r old; do rm -f "$DEST/$old"; done
+REMOTE_LIST="$(rclone lsf "$RCLONE_REMOTE/db" --files-only --include 'db-*.dump' | sort -r)"
+tail -n "+$((KEEP + 1))" <<< "$REMOTE_LIST" | while IFS= read -r old; do
+  [ -z "$old" ] || rclone deletefile "$RCLONE_REMOTE/db/$old" < /dev/null
+done
+
+echo "Backup done: $NAME ($((SIZE / 1024)) KB) and photos -> $RCLONE_REMOTE"
+notify "✅ v-menu backup done: $NAME, $((SIZE / 1024)) KB, photos uploaded."
