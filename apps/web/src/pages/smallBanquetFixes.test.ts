@@ -118,7 +118,7 @@ describe('temporary removals and the Photos page', () => {
 
 describe('the bill and the Additional cards', () => {
   it('a service-order bill lists its dishes, with no package or "additional" rows', () => {
-    const page = src('pages/AdminInvoicesPage.tsx');
+    const page = src('components/bills/BillCard.tsx');
     expect(page).toContain("menuKindOf(event) === 'dining' ? (");
     expect(page).toContain('<DiningLines event={event} t={t} locale={locale} />');
     // The package rows are the banquet branch only.

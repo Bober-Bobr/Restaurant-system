@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEPARTMENTS } from '../../utils/ledgerBookings.js';
 import { MAX_USD_CENTS } from '../../utils/ledgerMoney.js';
 
 const dateString = z
@@ -61,6 +62,26 @@ export const createLineSchema = z.object({
 });
 
 export const updateLineSchema = createLineSchema.partial();
+
+export const DEFAULT_KINDS = ['PRODUCT', 'SALARY', 'ADDITIONAL'] as const;
+
+/**
+ * One line of a department's default expenses. Spending only: services are
+ * money coming in, and no day is known to have any.
+ */
+export const defaultLineSchema = z.object({
+  kind: z.enum(DEFAULT_KINDS),
+  name: z.string().trim().min(1).max(120),
+  quantity: z.number().min(0).max(1_000_000).default(0),
+  unit: z.string().min(1).max(20).default('kg'),
+  amountSum: sum.default(0),
+  amountUsdCents: usdCents.default(0),
+  hall: z.string().min(1).max(40).nullable().default(null)
+});
+export type DefaultLine = z.infer<typeof defaultLineSchema>;
+
+export const saveDefaultSchema = z.object({ lines: z.array(defaultLineSchema).max(200) });
+export const departmentSchema = z.object({ type: z.enum(DEPARTMENTS) });
 
 export const idSchema = z.object({ id: z.string().cuid() });
 export const eventIdSchema = z.object({ eventId: z.string().cuid() });

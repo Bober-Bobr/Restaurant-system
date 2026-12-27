@@ -16,7 +16,7 @@
  * zero would read as a restaurant that broke even.
  */
 
-import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
+import { owedCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
 import { SECTIONS, type Section } from '../../utils/section.js';
 import { addProfit, dayProfit, zeroProfit, type LedgerDay, type Profit } from './report.finance.js';
 import { localDayKey, localMonthKey, monthsBetween, type ReportScope } from './report.scope.js';
@@ -44,7 +44,7 @@ function addBooking(at: BookingFigures, row: BookingRow) {
   at.guests += row.guestCount;
   at.invoicedCents += invoiceTotalCents(row);
   at.collectedCents += invoicePaidCents(row);
-  at.outstandingCents += invoiceOutstandingCents(row);
+  at.outstandingCents += owedCents(row);
 }
 
 const sectionOf = (row: BookingRow): Section => (row.section === 'SMALL_BANQUET' ? 'SMALL_BANQUET' : 'BANQUET');

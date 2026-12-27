@@ -117,7 +117,7 @@ describe('and the page says so when a payment is refused', () => {
     // It had none, which is the whole of "clicking the button simply doesn't
     // work": the request failed and the page said nothing.
     const page = fs.readFileSync(
-      path.join(API_ROOT, '..', 'web', 'src', 'pages', 'AdminInvoicesPage.tsx'), 'utf8',
+      path.join(API_ROOT, '..', 'web', 'src', 'components', 'bills', 'BillCard.tsx'), 'utf8',
     );
     // Bounded by the NEXT declaration, not by the first `});` — the mutation
     // body contains several of those, and slicing at one cuts the handler off.

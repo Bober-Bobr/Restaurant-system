@@ -1,6 +1,6 @@
 import { AdminRole } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
-import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents } from './invoice.js';
+import { invoicePaidCents, invoiceTotalCents, isBlankBooking, owedCents } from './invoice.js';
 
 /**
  * The bookings inside the expense ledger.
@@ -63,7 +63,7 @@ export type LedgerBooking = {
 };
 
 const bookingSelect = {
-  id: true, eventNumber: true, section: true, status: true, customerName: true, eventDate: true,
+  id: true, eventNumber: true, section: true, status: true, customerName: true, customerPhone: true, eventDate: true,
   guestCount: true, depositCents: true, restaurantId: true, menuConfig: true,
   eventType: true, hallId: true, hall: { select: { name: true } },
   tableCategory: { select: { ratePerPerson: true } },
@@ -74,8 +74,7 @@ const bookingSelect = {
 
 /**
  * The bookings of these restaurants that belong in a ledger. Cancelled ones do
- * not, nor does a blank one (no name and no money), which is a form somebody
- * opened. No window means every booking.
+ * not, nor does a blank one (isBlankBooking). No window means every booking.
  */
 export async function ledgerBookings(
   restaurantIds: string[], days?: { fromKey: string; toKey: string },
@@ -91,6 +90,7 @@ export async function ledgerBookings(
     select: bookingSelect,
   });
   return rows
+    .filter((row) => !isBlankBooking(row))
     .map((row) => {
       const totalCents = invoiceTotalCents(row);
       return {
@@ -99,10 +99,9 @@ export async function ledgerBookings(
         restaurantId: row.restaurantId!,
         eventType: row.eventType, hallId: row.hallId, hallName: row.hall?.name ?? null,
         totalSum: Math.round(totalCents / 100), totalCents,
-        paidCents: invoicePaidCents(row), outstandingCents: invoiceOutstandingCents(row),
+        paidCents: invoicePaidCents(row), outstandingCents: owedCents(row),
       };
-    })
-    .filter((row) => row.totalCents > 0 || row.customerName.trim() !== '');
+    });
 }
 
 /**

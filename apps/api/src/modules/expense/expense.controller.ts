@@ -11,10 +11,12 @@ import {
   createDaySchema,
   createLineSchema,
   createProductSchema,
+  departmentSchema,
   eventIdSchema,
   idSchema,
   pdfEventsSchema,
   pdfSelectionSchema,
+  saveDefaultSchema,
   updateDaySchema,
   updateEventSchema,
   updateLineSchema,
@@ -35,6 +37,28 @@ export class ExpenseController {
 
   async listHalls(request: Request, response: Response) {
     response.json(await service.listHalls(request.admin!.id));
+  }
+
+  async listDefaults(request: Request, response: Response) {
+    response.json(await service.listDefaults(request.admin!.id));
+  }
+
+  async saveDefault(request: Request, response: Response) {
+    const { type } = departmentSchema.parse(request.params);
+    const { lines } = saveDefaultSchema.parse(request.body);
+    response.json(await service.saveDefault(request.admin!.id, type, lines));
+  }
+
+  async applyDefaults(request: Request, response: Response) {
+    const { eventId } = eventIdSchema.parse(request.params);
+    await service.applyDefaults(request.admin!.id, eventId);
+    response.status(204).send();
+  }
+
+  async clearExpenses(request: Request, response: Response) {
+    const { eventId } = eventIdSchema.parse(request.params);
+    await service.clearExpenses(request.admin!.id, eventId);
+    response.status(204).send();
   }
 
   async createDay(request: Request, response: Response) {

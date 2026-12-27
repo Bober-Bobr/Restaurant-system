@@ -6,6 +6,7 @@ import {
 import {
   calendarReport, financeReport, menuReport, scopeReport, staffReport,
 } from './report.service.js';
+import { funnelReport } from './report.funnel.js';
 import { hallsReport } from './report.halls.js';
 import { overviewReport } from './report.overview.js';
 
@@ -58,6 +59,11 @@ export class ReportController {
   /** Revenue and spending by restaurant and by hall. */
   async halls(request: Request, response: Response) {
     response.json(await hallsReport(await resolveScope(request)));
+  }
+
+  /** Bookings begun in the window: finished, cancelled, deleted or left half-way. */
+  async funnel(request: Request, response: Response) {
+    response.json(await funnelReport(await resolveScope(request)));
   }
 
   /** Every dish, with all three systems' prices and how often it was chosen. */

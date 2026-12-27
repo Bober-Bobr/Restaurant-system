@@ -34,6 +34,7 @@ export const RestaurantManagerLayout = () => {
   const navItems: { to: string; label: string }[] = [
     { to: '/accounts', label: t('accounts') },
     { to: '/ledger', label: t('expense_ledger') },
+    { to: '/bills', label: t('owner_bills') },
     { to: '/additional', label: t('additional_expenses') },
     { to: '/devices', label: t('devices') },
   ];

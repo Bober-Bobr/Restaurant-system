@@ -9,14 +9,14 @@ import { join } from 'node:path';
  * the ways they used to stop agreeing.
  */
 const src = (rel: string) => readFileSync(join(__dirname, '..', rel), 'utf8');
-const invoices = src('pages/AdminInvoicesPage.tsx');
+const invoices = src('components/bills/BillCard.tsx');
 const ledger = src('pages/ExpenseLedgerPage.tsx');
 const reports = src('pages/OwnerReportsPage.tsx');
 
 describe('changing a booking’s total', () => {
   it('is one editor on both pages, so they refuse the same things', () => {
     for (const page of [invoices, ledger]) expect(page).toContain('<AdjustTotal');
-    expect(invoices).toContain('eventService.addAdjustment(event.id, amountCents, comment)');
+    expect(invoices).toContain('actions.addAdjustment(event, amountCents, comment)');
     expect(ledger).toContain('expenseService.adjustBooking(booking.id, amountCents, comment)');
   });
 

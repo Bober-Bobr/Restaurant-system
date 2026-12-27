@@ -63,7 +63,7 @@ describe('what counts as a debt', () => {
   });
 
   it('the page reads that rule rather than repeating it', () => {
-    const src = read('pages/AdminInvoicesPage.tsx');
+    const src = read('components/bills/BillCard.tsx');
     expect(src).toContain('const debt = isDebt(event);');
     expect(src, 'the COMPLETED check is duplicated again')
       .not.toContain("isDebt(event) && amountDue > 0 && event.status !== 'COMPLETED'");
@@ -129,33 +129,35 @@ describe('an invoice is closed when the money is in', () => {
 });
 
 describe('the pages use those rules', () => {
-  const invoices = read('pages/AdminInvoicesPage.tsx');
+  const invoices = read('components/bills/BillCard.tsx');
 
   it('the outstanding filter is gone, replaced by the two', () => {
-    expect(invoices).not.toContain("'OUTSTANDING'");
-    expect(invoices).toContain("if (filter === 'DEBT_OVERDUE') return list.filter((e) => isOverdueDebt(e));");
-    expect(invoices).toContain("if (filter === 'DEBT_PENDING') return list.filter((e) => isPendingDebt(e));");
+    const model = read('components/bills/billsModel.ts');
+    expect(model).not.toContain("'OUTSTANDING'");
+    expect(model).toContain("if (filter === 'DEBT_OVERDUE') return isOverdueDebt(bill);");
+    expect(model).toContain("if (filter === 'DEBT_PENDING') return isPendingDebt(bill);");
   });
 
   it('both are offered as buttons, with their own labels', () => {
-    expect(invoices).toContain("{ id: 'DEBT_OVERDUE', label: t('invoices_debt') }");
-    expect(invoices).toContain("{ id: 'DEBT_PENDING', label: t('invoices_debt_pending') }");
+    const board = read('components/bills/BillsBoard.tsx');
+    expect(board).toContain("{ id: 'DEBT_OVERDUE', label: t('invoices_debt') }");
+    expect(board).toContain("{ id: 'DEBT_PENDING', label: t('invoices_debt_pending') }");
   });
 
   it('closing is refused, with a message, until the invoice is paid', () => {
     // The button stays pressable: a disabled control with no explanation is the
     // same dead end, and the person pressing it needs to know what to do.
-    expect(invoices).toContain('if (!isFullyPaid(event)) { setCloseBlocked(event.id); return; }');
+    expect(invoices).toContain('if (!isFullyPaid(event)) { setCloseBlocked(true); return; }');
     expect(invoices).toContain("t('close_needs_full_payment', { amount: formatSum(amountDue) })");
-    expect(invoices).toContain('onClick={() => tryClose(event)}');
+    expect(invoices).toContain('onClick={() => tryClose()}');
     expect(invoices, 'the raw mutation is still wired to the button')
-      .not.toContain('onClick={() => closeMutation.mutate(event.id)}');
+      .not.toContain('onClick={() => closeMutation.mutate()}');
   });
 
   it('a payment is capped at the balance, on both sides', () => {
     // Client first, so the operator is told rather than shown a raw 400 — and
     // the API too, because this page is not the only caller of that endpoint.
-    expect(invoices).toContain('if (amountCents > invoiceOutstandingCents(event)) { setPayTooMuch(event.id); return; }');
+    expect(invoices).toContain('if (amountCents > invoiceOutstandingCents(event)) { setPayTooMuch(true); return; }');
     expect(invoices).toContain("t('payment_exceeds_balance', { amount: formatSum(amountDue) })");
     const service = readFileSync(join(SRC, '..', '..', 'api', 'src', 'modules', 'events', 'event.service.ts'), 'utf8');
     expect(service).toContain('const outstanding = invoiceOutstandingCents(event);');

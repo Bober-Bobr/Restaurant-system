@@ -12,6 +12,7 @@ import { useAdminStore } from '../store/admin.store';
 import { useAuthStore } from '../store/auth.store';
 import { useRestaurantBranding } from '../hooks/useRestaurantBranding';
 import { useTabletStore } from '../store/tablet.store';
+import { attemptDone, attemptHandedTo, currentAttempt, useBookingAttempt } from '../utils/bookingAttempt';
 import { translate } from '../utils/translate';
 import { buildEventExportPayload } from '../utils/eventPdf';
 import type { Event } from '../types/domain';
@@ -24,7 +25,7 @@ import { soleHallId } from '../utils/soleHall';
 import { banquetMenuOf, diningOrderOf, existingMenuOf } from '../utils/eventMenuKind';
 import { sectionOfRole } from '../utils/section';
 import { seedBookingWizard } from './BookingWizardPage';
-import { clearSessionDraft, readSessionDraft, writeSessionDraft } from '../hooks/useSessionDraft';
+import { clearSessionDraft, EVENT_FORM_DRAFT_KEY, readSessionDraft, writeSessionDraft } from '../hooks/useSessionDraft';
 
 /**
  * The create/edit event form, kept across a reload or a browser Back.
@@ -37,7 +38,6 @@ import { clearSessionDraft, readSessionDraft, writeSessionDraft } from '../hooks
  * `editingId` and `showForm` are part of it: restoring the fields of an edit
  * into a closed create form would silently retarget the save.
  */
-export const EVENT_FORM_DRAFT_KEY = 'vmenu-event-form-draft';
 
 export type EventFormDraft = {
   customerName: string; customerPhone: string;
@@ -296,6 +296,11 @@ export const AdminEventsPage = () => {
     return { errors, guestCount };
   }, [eventDate, eventTime, guestCountText, tableCategoryId, tableCategories]);
 
+  useBookingAttempt({
+    source: 'FORM', active: showForm && !editingId && !!(customerName.trim() || customerPhone.trim()),
+    step: 'DETAILS', name: customerName, phone: customerPhone, day: eventDate,
+  });
+
   const createMutation = useMutation({
     mutationFn: () => {
       if (validation.errors.length > 0) {
@@ -325,10 +330,12 @@ export const AdminEventsPage = () => {
         birthdayPersonName: eventType === 'BIRTHDAY' && birthdayPersonName.trim() ? birthdayPersonName.trim() : undefined,
         brideName: eventType === 'WEDDING' && brideName.trim() ? brideName.trim() : undefined,
         groomName: eventType === 'WEDDING' && groomName.trim() ? groomName.trim() : undefined,
-        honoreePersonName: !['BIRTHDAY', 'WEDDING'].includes(eventType) && honoreePersonName.trim() ? honoreePersonName.trim() : undefined
+        honoreePersonName: !['BIRTHDAY', 'WEDDING'].includes(eventType) && honoreePersonName.trim() ? honoreePersonName.trim() : undefined,
+        attemptId: currentAttempt('FORM')
       });
     },
     onSuccess: async () => {
+      attemptDone('FORM');
       setCustomerName('');
       setCustomerPhone('');
       setSecondCustomerName('');
@@ -496,6 +503,7 @@ export const AdminEventsPage = () => {
       childrenCount: event?.childrenCount ?? 0,
       config: event?.menuConfig ?? null,
     });
+    if (!editingId) attemptHandedTo('KIOSK');
     navigate(`/tablet?restaurantId=${encodeURIComponent(tabletRestaurantId)}&prefill=1`);
   };
 
@@ -576,6 +584,7 @@ export const AdminEventsPage = () => {
         whole: !!editingEvent?.wholeHall,
       });
     }
+    if (!editingId) attemptHandedTo('WIZARD');
     // The form's details have gone to the wizard; left here as well they
     // would be a second, stale copy waiting to be saved as another booking.
     clearSessionDraft(EVENT_FORM_DRAFT_KEY);
@@ -1109,6 +1118,7 @@ export const AdminEventsPage = () => {
             const event = filteredEvents.find((item) => item.id === eventId);
             if (event) startEditing(event);
           }}
+          onBill={(eventId) => navigate(`/admin/invoices?bill=${eventId}`)}
           onDownloadPdf={(eventId) => {
             const event = filteredEvents.find((item) => item.id === eventId);
             if (event) downloadEventPdf(event);

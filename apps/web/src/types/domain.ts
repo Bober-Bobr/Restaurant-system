@@ -358,6 +358,14 @@ export type LedgerBooking = {
   outstandingCents: number;
 };
 
+/** One line of a department's default expenses (the API's utils/expenseDefaults.ts). */
+export type DefaultExpenseLine = {
+  kind: 'PRODUCT' | 'SALARY' | 'ADDITIONAL';
+  name: string; quantity: number; unit: string;
+  amountSum: number; amountUsdCents: number; hall: string | null;
+};
+export type ExpenseDefault = { type: DayEventType; updatedAt: string; lines: DefaultExpenseLine[] };
+
 export type DayEvent = {
   id: string;
   /** Missing only when the server is older than this page. */
@@ -378,6 +386,8 @@ export type DayEvent = {
   hall?: string | null;
   /** What "automatic" means in this department: its one working hall, or null. */
   autoHall?: string | null;
+  /** When its default expenses were filled in, or cleared by hand; null = never. */
+  defaultsAt?: string | null;
   products: ProductExpense[];
   salaries: SalaryExpense[];
   additionals: AdditionalExpense[];

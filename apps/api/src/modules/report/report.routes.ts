@@ -14,6 +14,7 @@ router.get('/overview', controller.overview.bind(controller));
 router.get('/finance', controller.finance.bind(controller));
 router.get('/calendar', controller.calendar.bind(controller));
 router.get('/halls', controller.halls.bind(controller));
+router.get('/funnel', controller.funnel.bind(controller));
 router.get('/menu', controller.menu.bind(controller));
 router.get('/staff', controller.staff.bind(controller));
 

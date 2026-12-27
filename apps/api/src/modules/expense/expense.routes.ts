@@ -13,6 +13,12 @@ router.post('/pdf/extras-selection', controller.pdfExtrasSelection.bind(controll
 
 router.get('/halls', controller.listHalls.bind(controller));
 
+// What each department starts a new day with
+router.get('/defaults', controller.listDefaults.bind(controller));
+router.put('/defaults/:type', controller.saveDefault.bind(controller));
+router.post('/events/:eventId/defaults', controller.applyDefaults.bind(controller));
+router.post('/events/:eventId/clear', controller.clearExpenses.bind(controller));
+
 // Days
 router.get('/days', controller.listDays.bind(controller));
 router.post('/days', controller.createDay.bind(controller));

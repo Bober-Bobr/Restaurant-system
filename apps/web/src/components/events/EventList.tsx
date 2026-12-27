@@ -8,6 +8,8 @@ type EventListProps = {
   events: Event[];
   onDelete?: (eventId: number) => void;
   onEdit?: (eventId: number) => void;
+  /** Opens the booking's invoice, where payments are taken. */
+  onBill?: (eventId: number) => void;
   onDownloadPdf?: (eventId: number) => void;
   onReschedule?: (eventId: number) => void;
   deletingId?: number | null;
@@ -50,7 +52,7 @@ function formatDateTime(iso: string) {
   };
 }
 
-export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedule, deletingId, menuItems }: EventListProps) => {
+export const EventList = ({ events, onDelete, onEdit, onBill, onDownloadPdf, onReschedule, deletingId, menuItems }: EventListProps) => {
   const { locale } = useAdminStore();
   const t = (key: Parameters<typeof translate>[0], params?: Record<string, string | number>) =>
     translate(key, locale, params);
@@ -237,6 +239,9 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
                       {onEdit && (
                         <Act kind="edit" label={t('edit')} onClick={() => onEdit(event.id)} />
                       )}
+                      {onBill && (
+                        <Act kind="bill" label={t('bill_open')} onClick={() => onBill(event.id)} />
+                      )}
                       {onDownloadPdf && (
                         <Act kind="pdf" label={t('download_pdf')} onClick={() => onDownloadPdf(event.id)} />
                       )}
@@ -265,6 +270,7 @@ export const EventList = ({ events, onDelete, onEdit, onDownloadPdf, onReschedul
 
 const ACT_ICON = {
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  bill: 'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6',
   pdf: 'M12 3v12m0 0-4-4m4 4 4-4M4 19h16',
   move: 'M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 15h6m0 0-2-2m2 2-2 2',
   delete: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',

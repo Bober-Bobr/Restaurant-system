@@ -163,7 +163,7 @@ describe('who is named on a booking\'s sheet', () => {
   it('goes with the document from both pages, and not on the kitchen\'s', () => {
     const page = (name: string) => readFileSync(join(__dirname, '..', 'pages', `${name}.tsx`), 'utf8');
     for (const name of ['AdminEventsPage', 'AdminInvoicesPage']) {
-      expect(page(name), name).toContain('activity: await eventService.activity(event.id).catch(() => null)');
+      expect(page(name), name).toContain('eventService.activity(event.id).catch(() => null)');
     }
     expect(page('EmployeeEventsPage')).not.toContain('people');
   });

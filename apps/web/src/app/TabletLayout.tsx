@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { stopTabletMusic } from '../utils/tabletMusic';
 import { usePublicDataStore } from '../store/publicData.store';
 import { useAuthStore } from '../store/auth.store';
 import { adminLocale, useTabletStore } from '../store/tablet.store';
+import { useBookingAttempt } from '../utils/bookingAttempt';
 import { takesSmallBanquetBookings } from '../utils/section';
 import { STILL_CLASS } from '../utils/shellSettings';
 import { useScrollTop } from '../utils/useScrollTop';
@@ -11,11 +12,29 @@ import { useScrollTop } from '../utils/useScrollTop';
 /** The Small Banquets kiosk's scope class — see `.svr-kiosk` in index.css. */
 export const SECTION_KIOSK_CLASS = 'svr-kiosk';
 
+/**
+ * A booking is begun on the kiosk once a package or a dish is chosen, or a name,
+ * phone or day typed. Never for a booking opened from the Events page, and never
+ * for the area alone, which fills itself in where there is only one.
+ */
+const useKioskAttempt = () => {
+  const { pathname } = useLocation();
+  const s = useTabletStore();
+  const begun = !!(s.selectedTableCategoryId || s.customerName.trim() || s.customerPhone.trim() || s.eventDate)
+    || Object.values(s.selectedItems).some((quantity) => quantity > 0);
+  useBookingAttempt({
+    source: 'KIOSK', active: begun && !s.editingEventId,
+    step: pathname.includes('summary') ? 'SUMMARY' : 'MENU',
+    name: s.customerName, phone: s.customerPhone, day: s.eventDate,
+  });
+};
+
 export const TabletLayout = () => {
   const animations = usePublicDataStore((s) => s.tabletAnimations);
   const role = useAuthStore((s) => s.role);
   const setLocale = useTabletStore((s) => s.setLocale);
   useScrollTop();
+  useKioskAttempt();
 
   useEffect(() => {
     return () => { stopTabletMusic(); };

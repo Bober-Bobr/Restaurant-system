@@ -38,6 +38,10 @@ export function diningOrderCents(order: DiningConfig): number {
     + (centsIn(order.entertainment?.totalCents) ?? 0);
 }
 
+/** The total agreed in the kiosk, which replaces package × guests; null when there was none. */
+export const agreedTotalCents = (event: Event): number | null =>
+  centsIn((event.menuConfig as { invoiceTotalCents?: unknown } | null)?.invoiceTotalCents);
+
 /** The total BEFORE any adjustment made on the Invoices page. */
 export function baseInvoiceTotalCents(event: Event): number {
   const config = (event.menuConfig ?? null) as
@@ -136,4 +140,19 @@ export function pendingDebtEvents(events: Event[], now: Date = new Date()): Even
  */
 export function isFullyPaid(event: Event): boolean {
   return invoiceOutstandingCents(event) === 0;
+}
+
+/**
+ * What is still OWED: nothing on a cancelled booking, whose invoice is void, nor
+ * on a closed one, which was settled when it was closed. The API's copy is what
+ * the owner's reports add up (invoiceAgreement.test.ts).
+ */
+export function owedCents(event: Event): number {
+  return event.status === 'CANCELLED' || event.status === 'COMPLETED' ? 0 : invoiceOutstandingCents(event);
+}
+
+/** A form somebody opened and left: nobody's name, no phone and no money. Not a booking. */
+export function isBlankBooking(event: Event): boolean {
+  return !event.customerName?.trim() && !event.customerPhone?.trim()
+    && invoiceTotalCents(event) === 0 && invoicePaidCents(event) === 0;
 }

@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { expenseService } from '../services/expense.service';
 import { useLedgerDay } from '../utils/ledgerDay';
 import { AdjustTotal } from '../components/events/AdjustTotal';
-import { HALL_W, HallPicker, useLedgerHalls } from '../components/expense/HallPicker';
+import { DefaultActions } from '../components/expense/DefaultActions';
+import { HallPicker, useLedgerHalls } from '../components/expense/HallPicker';
+import { isUnfilled } from '../utils/defaultExpenses';
 import { EVENT_TYPE_KEY } from '../utils/eventHistory';
 import type { DayEvent, DayEventType, ExpenseDay, LedgerBooking, ProductExpense } from '../types/domain';
 import { useAdminStore } from '../store/admin.store';
+import { dayHeading } from '../utils/bookingCalendar';
 import { translate } from '../utils/translate';
 import { formatSum, groupDigits, parseUsdToCents, parseWholeSum, usdInputValue } from '../utils/currency';
 import {
@@ -18,11 +21,11 @@ import {
 export const QUERY_KEY = ['expense-days'];
 /** Bookings and invoices change at another desk while this page is open. */
 export const REFRESH_MS = 60_000;
-const UNITS = ['kg', 'g', 'l', 'ml', 'pcs'];
+export const UNITS = ['kg', 'g', 'l', 'ml', 'pcs'];
 const MAX_SUM = 1_000_000_000;
 
 export const EVENT_ORDER: DayEventType[] = ['NAHOR', 'FOTIHA', 'TUI', 'OTHERS'];
-const EVENT_LABEL_KEY: Record<DayEventType, Parameters<typeof translate>[0]> = {
+export const EVENT_LABEL_KEY: Record<DayEventType, Parameters<typeof translate>[0]> = {
   NAHOR: 'dept_nahor', FOTIHA: 'dept_fotiha', TUI: 'dept_tui', OTHERS: 'dept_others',
 };
 
@@ -141,15 +144,27 @@ export const ExpenseLedgerPage = () => {
 
   const { idx, open: openDay } = useLedgerDay(days);
 
-  // Deep link from the Accounts page: ?day=<id> jumps to that day, then clears.
+  // ?day=<id or date> jumps to that day, then clears: a link from the Accounts
+  // page, or from a bill. With a department open it STAYS, so a reload comes back
+  // to the same department of the same day.
+  const dept = searchParams.get('dept');
+  const asked = searchParams.get('day');
+  const loaded = days.length > 0;
   useEffect(() => {
-    const dayId = searchParams.get('day');
-    if (!dayId || days.length === 0) return;
-    const pos = days.findIndex((d) => d.id === dayId);
+    if (!asked || !loaded) return;
+    const pos = days.findIndex((d) => d.id === asked || d.date === asked);
     if (pos >= 0) openDay(pos);
-    searchParams.delete('day');
-    setSearchParams(searchParams, { replace: true });
-  }, [searchParams, days, setSearchParams]);
+    if (dept && pos >= 0) return;
+    setSearchParams({}, { replace: true });
+  }, [asked, dept, loaded]);
+
+  // An open department is a step in the browser's own history, so its Back button
+  // does what the one on the page does.
+  const navigate = useNavigate();
+  const fromDay = !!(useLocation().state as { fromDay?: boolean } | null)?.fromDay;
+  const openDept = (type: DayEventType) =>
+    setSearchParams({ day: current.id, dept: type }, { state: { fromDay: true } });
+  const closeDept = () => { if (fromDay) navigate(-1); else setSearchParams({}, { replace: true }); };
 
   const [newDate, setNewDate] = useState('');
 
@@ -165,77 +180,59 @@ export const ExpenseLedgerPage = () => {
   });
 
   const current = days[idx];
+  const inDept = !!current?.events.some((one) => one.type === dept);
 
-  const dateLabel = current
-    ? new Date(`${current.date}T00:00:00`).toLocaleDateString(
-        locale === 'uz' ? 'uz-UZ' : locale === 'ru' ? 'ru-RU' : 'en-US',
-        { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }
-      )
-    : '';
-
-  const arrowBtn = (enabled: boolean): React.CSSProperties => ({
-    width: 42, height: 42, borderRadius: 12, flexShrink: 0,
-    border: '1px solid rgba(var(--adm-accent-rgb),0.35)',
-    background: enabled ? 'rgba(var(--adm-accent-rgb),0.12)' : 'rgba(var(--lx-w, 255,255,255), 0.03)',
-    color: enabled ? 'var(--adm-accent)' : 'rgba(var(--lx-s, 226,232,240), 0.25)',
-    cursor: enabled ? 'pointer' : 'default', fontSize: 20, lineHeight: 1,
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  });
+  const dateLabel = current ? dayHeading(locale, t)(current.date) : '';
 
   return (
-    <main className="tablet-fade-in" style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px', position: 'relative', zIndex: 1 }}>
-      <h1 className="adm-title" style={{ marginBottom: 6 }}>{t('expense_ledger')}</h1>
-      <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))', fontSize: 13, marginTop: 0, marginBottom: 20 }}>
-        {t('expense_ledger_help')}
-      </p>
-
-      <section className="adm-card tablet-fade-up" style={{ padding: 14, marginBottom: 20, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className="adm-btn-primary" onClick={() => addDay.mutate(undefined)} disabled={addDay.isPending}>
-          {addDay.isPending ? t('creating') : `+ ${t('add_day')}`}
-        </button>
-        <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.35 + var(--lx-boost, 0)))', fontSize: 12 }}>{t('or')}</span>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ ...fieldLabelStyle, display: 'block' }}>{t('add_day_for_date')}</span>
-          <input type="date" className="adm-input" value={newDate} onChange={(e) => setNewDate(e.target.value)} style={{ ...fieldSurface, width: 170 }} />
-        </label>
-        <button type="button" className="adm-btn-ghost" onClick={() => { if (newDate) addDay.mutate(newDate); }}
-          disabled={!newDate || addDay.isPending} style={{ fontSize: 13 }}>
-          {t('create_in_advance')}
-        </button>
-      </section>
-
-      {isLoading && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('loading')}</p>}
-      {isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('something_went_wrong')}</p>}
-      {!isLoading && days.length === 0 && <p style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0)))' }}>{t('no_days_yet')}</p>}
-
-      {current && (
+    <main className="led tablet-fade-in">
+      <style>{LEDGER_CSS}</style>
+      {!inDept && (
         <>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-            <button type="button" aria-label={t('older_day')} style={arrowBtn(idx < days.length - 1)}
-              onClick={() => { if (idx < days.length - 1) openDay(idx + 1); }}>‹</button>
-            <div style={{ flex: 1, textAlign: 'center' }}>
-              <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--lx-f8fafc, #f8fafc)', textTransform: 'capitalize' }}>
-                {dateLabel}
-                {current.isClosed && (
-                  <span style={{ marginLeft: 10, fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 6, background: 'rgba(var(--lx-m, 148,163,184), 0.18)', color: 'var(--lx-94a3b8, #94a3b8)', verticalAlign: 'middle' }}>
-                    {t('closed_label')}
-                  </span>
-                )}
-              </p>
-              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>{idx + 1} / {days.length}</p>
-            </div>
-            <button type="button" aria-label={t('newer_day')} style={arrowBtn(idx > 0)}
-              onClick={() => { if (idx > 0) openDay(idx - 1); }}>›</button>
-          </div>
-
-          <DayCard key={current.id} day={current} t={t} />
+          <h1 className="adm-title" style={{ marginBottom: 16 }}>{t('expense_ledger')}</h1>
+          <section className="adm-card led-add">
+            <button type="button" className="adm-btn-primary" onClick={() => addDay.mutate(undefined)} disabled={addDay.isPending}>
+              {addDay.isPending ? t('creating') : `+ ${t('add_day')}`}
+            </button>
+            <span className="led-add-date">
+              <label>
+                <span>{t('add_day_for_date')}</span>
+                <input type="date" className="adm-input" value={newDate} onChange={(e) => setNewDate(e.target.value)} style={fieldSurface} />
+              </label>
+              <button type="button" className="adm-btn-ghost" onClick={() => { if (newDate) addDay.mutate(newDate); }}
+                disabled={!newDate || addDay.isPending}>
+                {t('create_in_advance')}
+              </button>
+            </span>
+            <Link className="led-link" to="/defaults">{t('def_title')} ›</Link>
+          </section>
         </>
+      )}
+
+      {isLoading && <p className="led-note">{t('loading')}</p>}
+      {isError && <p style={{ color: 'var(--lx-fca5a5, #fca5a5)' }}>{t('something_went_wrong')}</p>}
+      {!isLoading && days.length === 0 && <p className="led-note">{t('no_days_yet')}</p>}
+
+      {current && !inDept && (
+        <div className="led-days">
+          <button type="button" aria-label={t('older_day')} disabled={idx >= days.length - 1} onClick={() => openDay(idx + 1)}>‹</button>
+          <div>
+            <p className="led-date">
+              {dateLabel}
+              {current.isClosed && <span className="led-closed">{t('closed_label')}</span>}
+            </p>
+            <p className="led-note">{idx + 1} / {days.length}</p>
+          </div>
+          <button type="button" aria-label={t('newer_day')} disabled={idx <= 0} onClick={() => openDay(idx - 1)}>›</button>
+        </div>
+      )}
+      {current && (
+        <DayCard key={current.id} day={current} t={t} dateLabel={dateLabel}
+          activeType={inDept ? dept : null} onOpen={openDept} onClose={closeDept} />
       )}
     </main>
   );
 };
-
-const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.6 + var(--lx-boost, 0)))', textTransform: 'uppercase', letterSpacing: '0.05em' };
 
 // ── Field and heading styling ────────────────────────────────────────────────
 // Deliberately the same visual language as the banquet event form
@@ -257,7 +254,8 @@ const fieldSurface: React.CSSProperties = {
   borderColor: 'rgba(var(--adm-accent-rgb),0.3)',
 };
 
-const rowInput: React.CSSProperties = { ...fieldSurface, height: 38 };
+const ROW_H = 44;
+const rowInput: React.CSSProperties = { ...fieldSurface, height: ROW_H };
 
 // Section heading: gold, uppercase, with the same fading rule as the banquet
 // form's GroupHeading, plus the section's own total on the right.
@@ -272,26 +270,17 @@ const colHeader: React.CSSProperties = {
 // over the fields they name. The trailing spacer stands in for the row's
 // delete / add button.
 const HallHeader = ({ t }: { t: TFn }) =>
-  (useLedgerHalls().many ? <span style={{ ...colHeader, width: HALL_W }}>{t('ledger_hall')}</span> : null);
+  (useLedgerHalls().many ? <span className="led-hall" style={colHeader}>{t('ledger_hall')}</span> : null);
 
 const LineHeader = ({ t, nameLabel, showUsd }: { t: TFn; nameLabel: string; showUsd: boolean }) => (
   <div className="led-cols">
-    <span style={{ ...colHeader, flex: 2, minWidth: 160 }}>{nameLabel}</span>
-    <span style={{ ...colHeader, width: 150, textAlign: 'right' }}>{t('amount')}</span>
-    {showUsd && <span style={{ ...colHeader, width: USD_W, textAlign: 'right' }}>{t('amount_usd')}</span>}
+    <span className="led-name" style={colHeader}>{nameLabel}</span>
+    <span className="led-sum-in" style={colHeader}>{t('amount')}</span>
+    {showUsd && <span className="led-usd-in" style={colHeader}>{t('amount_usd')}</span>}
     <HallHeader t={t} />
-    <span style={{ width: 34, flexShrink: 0 }} />
+    <span className="led-act" />
   </div>
 );
-
-/**
- * The dollar field's width, and the field itself.
- *
- * Narrower than the so'm field because the figures are: $18 500.00 is about as
- * long as a dollar amount in a restaurant's day gets, where its so'm twin runs
- * to nine digits.
- */
-const USD_W = 118;
 
 const UsdField = ({ value, onCommit, t, label }: {
   value: number; onCommit: (usdCents: number) => void; t: TFn; label?: string;
@@ -306,15 +295,15 @@ const UsdField = ({ value, onCommit, t, label }: {
     if (clampUsd(next) !== value) onCommit(clampUsd(next));
   };
   const field = (
-    <input className="adm-input" inputMode="decimal" value={text}
+    <input inputMode="decimal" value={text}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }}
       placeholder={t('amount_usd_placeholder')}
       aria-label={t('amount_usd')}
-      style={{ ...rowInput, width: USD_W, textAlign: 'right' }} />
+      className="adm-input led-usd-in" style={rowInput} />
   );
-  return label ? <label style={{ ...fieldLabelStyle, width: USD_W }}>{label}{field}</label> : field;
+  return label ? <label className="led-usd-in" style={fieldLabelStyle}>{label}{field}</label> : field;
 };
 
 /**
@@ -345,43 +334,62 @@ const UsdSwitch = ({ t, on, locked, onChange }: {
 
 const ProductHeader = ({ t, showUsd }: { t: TFn; showUsd: boolean }) => (
   <div className="led-cols">
-    <span style={{ ...colHeader, flex: 2, minWidth: 140 }}>{t('product_name')}</span>
-    <span style={{ ...colHeader, width: 80 }}>{t('quantity')}</span>
-    <span style={{ ...colHeader, width: 78 }}>{t('unit_label')}</span>
-    <span style={{ ...colHeader, width: 150, textAlign: 'right' }}>{t('amount')}</span>
-    {showUsd && <span style={{ ...colHeader, width: USD_W, textAlign: 'right' }}>{t('amount_usd')}</span>}
+    <span className="led-name" style={colHeader}>{t('product_name')}</span>
+    <span className="led-qty" style={colHeader}>{t('quantity')}</span>
+    <span className="led-unit" style={colHeader}>{t('unit_label')}</span>
+    <span className="led-sum-in" style={colHeader}>{t('amount')}</span>
+    {showUsd && <span className="led-usd-in" style={colHeader}>{t('amount_usd')}</span>}
     <HallHeader t={t} />
-    <span style={{ width: 34, flexShrink: 0 }} />
+    <span className="led-act" />
   </div>
 );
 
-const BlockHeading = ({ title, total, tone }: {
-  title: string; total: string; tone: 'revenue' | 'expense';
+const BlockHeading = ({ title, total }: { title: string; total: string }) => (
+  <div className="led-block-head">
+    <h4>{title}</h4>
+    <span aria-hidden />
+    <strong>{total}</strong>
+  </div>
+);
+
+/**
+ * One side of a department: the money that came in, or the money that went out.
+ * Each has its own colour, sign and total, and every field of that side is inside
+ * its frame, so an amount cannot be typed on the wrong side of the books.
+ */
+const Side = ({ tone, title, total, children }: {
+  tone: 'income' | 'expense'; title: string; total: string; children: React.ReactNode;
 }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-    <span style={{
-      fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase',
-      color: GOLD, whiteSpace: 'nowrap',
-    }}>
-      {title}
-    </span>
-    <span aria-hidden className="adm-rule-in" style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, rgba(var(--adm-accent-rgb),0.45), transparent)' }} />
-    {total && (
-      // Revenue and spending are told apart by colour: the two are easy to
-      // confuse on this page, and the section totals are where it shows.
-      <span style={{
-        flexShrink: 0, fontSize: 12.5, fontWeight: 800, padding: '3px 10px', borderRadius: 999,
-        color: tone === 'revenue' ? 'var(--lx-4ade80, #4ade80)' : 'var(--lx-fbbf24, #fbbf24)',
-        background: tone === 'revenue' ? 'rgba(74,222,128,0.1)' : 'rgba(251,191,36,0.1)',
-        border: `1px solid ${tone === 'revenue' ? 'rgba(74,222,128,0.32)' : 'rgba(251,191,36,0.32)'}`,
-      }}>
-        {total}
-      </span>
-    )}
-  </div>
+  <section className={`led-side is-${tone}`} aria-label={title}>
+    <header>
+      <span aria-hidden>{tone === 'income' ? '+' : '−'}</span>
+      <h3>{title}</h3>
+      <strong>{total}</strong>
+    </header>
+    <div>{children}</div>
+  </section>
 );
 
-const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
+/** Income, expenses and what is left, side by side. */
+const Totals = ({ income, spent, t }: { income: Money; spent: Money; t: TFn }) => {
+  // A balance can be in profit in one currency and at a loss in the other, so the
+  // colour follows whichever side is negative, and the two are never one number.
+  const remaining = subtractMoney(income, spent);
+  return (
+    <div className="led-totals">
+      <p className="is-income"><span>{t('led_income')}</span><strong>{formatMoney(income)}</strong></p>
+      <p className="is-expense"><span>{t('led_expenses')}</span><strong>{formatMoney(spent)}</strong></p>
+      <p className={remaining.sum < 0 || remaining.usdCents < 0 ? 'is-loss' : 'is-left'}>
+        <span>{t('remaining')}</span><strong>{formatMoney(remaining)}</strong>
+      </p>
+    </div>
+  );
+};
+
+const DayCard = ({ day, t, dateLabel, activeType, onOpen, onClose }: {
+  day: ExpenseDay; t: TFn; dateLabel: string;
+  activeType: string | null; onOpen: (type: DayEventType) => void; onClose: () => void;
+}) => {
   const queryClient = useQueryClient();
   const { locale } = useAdminStore();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY });
@@ -389,6 +397,8 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
   // Per-event PDF export: pick the departments to include, download just those.
   const [selectedEvents, setSelectedEvents] = useState<Set<string>>(new Set());
   const [exporting, setExporting] = useState(false);
+  // The ticks on the departments are shown only while a PDF is being put together.
+  const [picking, setPicking] = useState(false);
   const toggleEvent = (id: string) =>
     setSelectedEvents((prev) => {
       const next = new Set(prev);
@@ -402,6 +412,7 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
     try {
       const blob = await expenseService.downloadEventsPdf(day.id, [...selectedEvents], locale);
       saveBlob(blob, `${day.date}.pdf`);
+      setPicking(false);
     } catch {
       window.alert(t('download_failed'));
     } finally {
@@ -427,15 +438,8 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
   useEffect(() => { setReport(day.report ?? ''); }, [day.report]);
 
   const { many: manyHalls } = useLedgerHalls();
-  const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const events = sortedEvents(day);
-  const activeEvent = events.find((e) => e.id === activeEventId) ?? null;
-
-  // While a department is open its figures are shown on their own; the day-wide
-  // totals are only shown on the department overview.
-  const budget = activeEvent ? eventRevenue(activeEvent) : dayRevenue(day);
-  const spent = activeEvent ? eventSpent(activeEvent) : daySpent(day);
-  const remaining = subtractMoney(budget, spent);
+  const activeEvent = events.find((e) => e.type === activeType) ?? null;
 
   // The dollar column: the manager's own switch, forced on by any dollar
   // figure already recorded anywhere in this day.
@@ -444,161 +448,110 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
   const showUsd = usdPref || dayHasUsd;
   const toggleUsd = (on: boolean) => { setUsdPref(on); writeUsdPref(on); };
 
+  // A department is a page of its own: a big way back, where you are, its three
+  // figures, then everything that came in and everything that went out.
+  if (activeEvent) {
+    const spent = eventSpent(activeEvent);
+    return (
+      <div className="led-dept">
+        <div className="led-dept-head">
+          <button type="button" className="led-back" onClick={onClose}><span aria-hidden>←</span> {t('back')}</button>
+          <div>
+            <h2>{t(EVENT_LABEL_KEY[activeEvent.type])}</h2>
+            <p>{dateLabel}</p>
+          </div>
+          {/* The switch rides along into the department, because this is the
+              screen with the price fields on it. */}
+          <UsdSwitch t={t} on={showUsd} locked={dayHasUsd} onChange={toggleUsd} />
+        </div>
+        <Totals income={eventRevenue(activeEvent)} spent={spent} t={t} />
+        <EventPanel event={activeEvent} t={t} onChanged={invalidate} showUsd={showUsd} spent={spent} />
+        <button type="button" className="led-back is-foot" onClick={onClose}><span aria-hidden>←</span> {t('back')}</button>
+      </div>
+    );
+  }
+
   return (
-    <section className="adm-card tablet-fade-up" style={{ padding: 0, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 18px', borderBottom: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)', flexWrap: 'wrap' }}>
-        {/* The open department's total revenue: guest revenue (hand-entered or
-            guests × price) PLUS the additional services sold. The two parts stay
-            visible as the Booking and Additional services section totals below,
-            so the breakdown is never hidden behind this one number. */}
-        {activeEvent && isSomething(eventRevenue(activeEvent))
-          ? <Total label={t('total_revenue')} value={formatMoney(eventRevenue(activeEvent))} color="var(--lx-4ade80, #4ade80)" />
-          : <span />}
-        {/* The day-delete button is only available on the department overview. */}
-        {!activeEvent
-          ? (
-            <button type="button" className="adm-btn-danger" onClick={() => { if (window.confirm(t('delete_day_confirm'))) removeDay.mutate(); }}
-              disabled={removeDay.isPending} style={{ fontSize: 12 }}>
-              {t('delete')}
-            </button>
-          )
-          : <span />}
-      </div>
+    <section className="led-day tablet-fade-up">
+      <Totals income={dayRevenue(day)} spent={daySpent(day)} t={t} />
 
-      <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 20 }}>
-        {!activeEvent ? (
-          /* Department selection */
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {/* Per-event PDF export toolbar */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <button type="button" className="adm-btn-primary" onClick={downloadEvents}
-                disabled={selectedEvents.size === 0 || exporting}
-                style={{ opacity: selectedEvents.size === 0 ? 0.5 : 1, fontSize: 13 }}>
-                {exporting ? t('loading') : `📄 ${t('download_selected')}${selectedEvents.size ? ` (${selectedEvents.size})` : ''}`}
-              </button>
-              {selectedEvents.size > 0 && (
-                <button type="button" className="adm-btn-ghost" onClick={() => setSelectedEvents(new Set())} style={{ fontSize: 13 }}>
-                  {t('clear_selection')}
-                </button>
+      <div className="led-cards">
+        {events.map((ev) => {
+          const income = eventRevenue(ev);
+          const spent = eventSpent(ev);
+          const checked = selectedEvents.has(ev.id);
+          return (
+            <button key={ev.id} type="button" className={`led-card${picking && checked ? ' is-picked' : ''}`}
+              aria-pressed={picking ? checked : undefined}
+              onClick={() => (picking ? toggleEvent(ev.id) : onOpen(ev.type))}>
+              <span className="led-card-top">
+                <strong>{t(EVENT_LABEL_KEY[ev.type])}</strong>
+                <span aria-hidden className={picking ? 'led-tick' : 'led-go'}>{picking ? (checked ? '✓' : '') : '›'}</span>
+              </span>
+              <span className="led-card-row is-income"><span>{t('led_income')}</span><b>{formatMoney(income)}</b></span>
+              <span className="led-card-row is-expense"><span>{t('led_expenses')}</span><b>{formatMoney(spent)}</b></span>
+              {/* Filled in on a day nobody booked: money that was never spent. */}
+              {!!ev.defaultsAt && !isUnfilled(ev) && !isSomething(income) && !ev.bookings?.length && (
+                <span className="led-card-warn">{t('def_no_booking')}</span>
               )}
-              {/* One switch for the whole day rather than one per section: a
-                  switch per block would be four switches that can disagree.
-                  Disabled while the day already holds a dollar figure, because
-                  turning it off would hide it. */}
-              <UsdSwitch t={t} on={showUsd} locked={dayHasUsd} onChange={toggleUsd} />
-            </div>
-
-            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))' }}>
-              {events.map((ev) => {
-                const evSpent = eventSpent(ev);
-                const evBudget = eventRevenue(ev);
-                const checked = selectedEvents.has(ev.id);
-                return (
-                  <div key={ev.id} className="tablet-fade-up"
-                    style={{
-                      position: 'relative', borderRadius: 16,
-                      background: 'linear-gradient(160deg, rgba(var(--adm-accent-rgb),0.12), rgba(var(--lx-w, 255,255,255), 0.03))',
-                      border: checked ? '1px solid rgba(var(--adm-accent-rgb),0.7)' : '1px solid rgba(var(--adm-accent-rgb),0.3)',
-                      transition: 'all 0.18s',
-                    }}>
-                    <label onClick={(e) => e.stopPropagation()}
-                      style={{ position: 'absolute', top: 12, right: 12, display: 'flex', cursor: 'pointer', zIndex: 1 }}>
-                      <input type="checkbox" checked={checked} onChange={() => toggleEvent(ev.id)}
-                        style={{ width: 18, height: 18, accentColor: 'var(--adm-accent)', cursor: 'pointer' }} />
-                    </label>
-                    <button type="button" onClick={() => setActiveEventId(ev.id)}
-                      style={{ width: '100%', textAlign: 'left', cursor: 'pointer', background: 'none', border: 'none', padding: '18px 18px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingRight: 26 }}>
-                        <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--lx-f8fafc, #f8fafc)' }}>{t(EVENT_LABEL_KEY[ev.type])}</span>
-                        <span style={{ color: 'var(--adm-accent)', fontSize: 18, marginLeft: 'auto' }}>›</span>
-                      </div>
-                      <p style={{ ...labelStyle, margin: '10px 0 2px' }}>{t('budget')}</p>
-                      <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: isSomething(evBudget) ? 'var(--lx-e2e8f0, #e2e8f0)' : 'rgba(var(--lx-s, 226,232,240), 0.45)' }}>
-                        {formatMoney(evBudget)}
-                      </p>
-                      <p style={{ ...labelStyle, margin: '8px 0 2px' }}>{t('amount_spent')}</p>
-                      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: isSomething(evSpent) ? 'var(--lx-fbbf24, #fbbf24)' : 'rgba(var(--lx-s, 226,232,240), 0.45)' }}>
-                        {formatMoney(evSpent)}
-                      </p>
-                      {manyHalls && !!ev.bookings?.length && (
-                        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: 1.45, color: 'var(--lx-e2e8f0, #e2e8f0)', overflowWrap: 'anywhere' }}>
-                          📍 {t('ledger_hall_booked', {
-                            halls: [...new Set(ev.bookings.map((one) => one.hallName ?? t('ledger_hall_none')))].join(', '),
-                          })}
-                        </p>
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          /* Selected department's expense panel */
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            {/* The switch rides along into the department, because this is the
-                screen with the price fields on it. */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => setActiveEventId(null)}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--adm-accent)', fontSize: 15, fontWeight: 700, padding: 0 }}>
-                ‹ {t(EVENT_LABEL_KEY[activeEvent.type])}
-              </button>
-              <UsdSwitch t={t} on={showUsd} locked={dayHasUsd} onChange={toggleUsd} />
-            </div>
-            <EventPanel event={activeEvent} t={t} onChanged={invalidate} showUsd={showUsd} />
-          </div>
-        )}
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 28, paddingTop: 14, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)', flexWrap: 'wrap' }}>
-          {/* Only on the day overview: with a department open the same figure is
-              already in the header above. */}
-          {!activeEvent && <Total label={t('total_revenue')} value={formatMoney(budget)} color="var(--lx-4ade80, #4ade80)" />}
-          <Total label={t('amount_spent')} value={formatMoney(spent)} color="var(--lx-fbbf24, #fbbf24)" />
-          {/* A balance can be in profit in one currency and at a loss in the
-              other, so the colour follows whichever side is negative — and the
-              two figures are shown, never one summed number. */}
-          <Total label={t('remaining')} value={formatMoney(remaining)}
-            color={remaining.sum < 0 || remaining.usdCents < 0 ? 'var(--lx-f87171, #f87171)' : 'var(--lx-4ade80, #4ade80)'} />
-        </div>
-
-        {/* End-of-day report */}
-        <div style={{ display: 'grid', gap: 8, paddingTop: 14, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)' }}>
-          <span style={{ ...fieldLabelStyle, display: 'block' }}>{t('day_report')}</span>
-          <textarea
-            className="adm-input"
-            rows={3}
-            value={report}
-            onChange={(e) => setReport(e.target.value)}
-            onBlur={() => { if ((day.report ?? '') !== report) updateDay.mutate({ report: report || null }); }}
-            placeholder={t('day_report_placeholder')}
-            style={{ ...fieldSurface, resize: 'vertical', minHeight: 70, lineHeight: 1.5 }}
-          />
-        </div>
+              {!!ev.bookings?.length && (
+                <span className="led-card-note">
+                  {t('led_bookings', { count: ev.bookings.length })}
+                  {manyHalls && ` · ${t('ledger_hall_booked', {
+                    halls: [...new Set(ev.bookings.map((one) => one.hallName ?? t('ledger_hall_none')))].join(', '),
+                  })}`}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
+
+      <div className="led-tools">
+        {!picking
+          ? <button type="button" className="adm-btn-ghost" onClick={() => { setSelectedEvents(new Set()); setPicking(true); }}>⬇ {t('download_pdf')}</button>
+          : (
+            <>
+              <span className="led-note">{t('led_pick_departments')}</span>
+              <button type="button" className="adm-btn-primary" onClick={downloadEvents} disabled={selectedEvents.size === 0 || exporting}>
+                {exporting ? t('loading') : `⬇ ${t('download_selected')}${selectedEvents.size ? ` (${selectedEvents.size})` : ''}`}
+              </button>
+              <button type="button" className="adm-btn-ghost" onClick={() => setPicking(false)}>{t('cancel')}</button>
+            </>
+          )}
+        {/* One switch for the whole day rather than one per section. Disabled
+            while the day already holds a dollar figure: turning it off would hide it. */}
+        <UsdSwitch t={t} on={showUsd} locked={dayHasUsd} onChange={toggleUsd} />
+      </div>
+
+      <label className="adm-card led-report">
+        <span>{t('day_report')}</span>
+        <textarea className="adm-input" rows={3} value={report}
+          onChange={(e) => setReport(e.target.value)}
+          onBlur={() => { if ((day.report ?? '') !== report) updateDay.mutate({ report: report || null }); }}
+          placeholder={t('day_report_placeholder')}
+          style={{ ...fieldSurface, resize: 'vertical', minHeight: 70, lineHeight: 1.5 }} />
+      </label>
+
+      <button type="button" className="adm-btn-danger led-delete" disabled={removeDay.isPending}
+        onClick={() => { if (window.confirm(t('delete_day_confirm'))) removeDay.mutate(); }}>
+        {t('led_delete_day')}
+      </button>
     </section>
   );
 };
 
-const Block = ({ title, total, tone = 'expense', children }: {
-  title: string; total: string; tone?: 'revenue' | 'expense'; children: React.ReactNode;
-}) => (
-  <div>
-    <BlockHeading title={title} total={total} tone={tone} />
+const Block = ({ title, total, children }: { title: string; total: string; children: React.ReactNode }) => (
+  <div className="led-block">
+    <BlockHeading title={title} total={total} />
     {children}
-  </div>
-);
-
-const Total = ({ label, value, color }: { label: string; value: string; color: string }) => (
-  <div style={{ textAlign: 'right' }}>
-    <p style={{ ...labelStyle, margin: '0 0 2px' }}>{label}</p>
-    <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color }}>{value}</p>
   </div>
 );
 
 // One department's booking, four expense blocks (products / salaries /
 // additionals / services), the manual total override and notes.
-const EventPanel = ({ event, t, onChanged, showUsd }: {
-  event: DayEvent; t: TFn; onChanged: () => void; showUsd: boolean;
+const EventPanel = ({ event, t, onChanged, showUsd, spent }: {
+  event: DayEvent; t: TFn; onChanged: () => void; showUsd: boolean; spent: Money;
 }) => {
   const productsTotal = sumMoney(event.products);
   const salariesTotal = sumMoney(event.salaries);
@@ -633,11 +586,11 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
 
   return (
     <>
-      <style>{LEDGER_CSS}</style>
+      <Side tone="income" title={t('led_income')} total={formatMoney(eventRevenue(event))}>
       {/* The bookings with their invoices, then guests × price per guest for
           anybody without one. Every field carries its own gold label rather than
           a placeholder that disappears the moment something is typed. */}
-      <Block title={t('booking')} total={formatMoney(guestsRevenue(event))} tone="revenue">
+      <Block title={t('booking')} total={formatMoney(guestsRevenue(event))}>
         {bookings.length > 0 && (
           <div className="led-books">
             {bookings.map((one) => <BookingRow key={one.id} booking={one} t={t} onChanged={onChanged} />)}
@@ -650,21 +603,21 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
             {showWalkIn && <p className="led-sub">{t('ledger_walk_in')}</p>}
           </div>
         )}
-        {showWalkIn && <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <label style={{ ...fieldLabelStyle, flex: 2, minWidth: 180 }}>
+        {showWalkIn && <div className="led-row is-walkin">
+          <label className="led-name" style={fieldLabelStyle}>
             {t('booking_name')}
             <input className="adm-input" value={bookingName} onChange={(e) => setBookingName(e.target.value)}
               onBlur={() => { const v = bookingName.trim(); if (v !== (event.bookingName ?? '')) updateEvent.mutate({ bookingName: v || null }); }}
               style={rowInput} />
           </label>
-          <label style={{ ...fieldLabelStyle, width: 110 }}>
+          <label className="led-guests" style={fieldLabelStyle}>
             {t('guest_count')}
             <input className="adm-input" inputMode="numeric" value={guests} onChange={(e) => setGuests(e.target.value.replace(/[^\d]/g, ''))}
               onBlur={() => { const n = Number(guests) || 0; if (n !== event.guestCount) updateEvent.mutate({ guestCount: n }); }}
               style={{ ...rowInput, textAlign: 'right' }} />
           </label>
-          <span style={{ color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))', paddingBottom: 10 }}>×</span>
-          <label style={{ ...fieldLabelStyle, width: 160 }}>
+          <span aria-hidden className="led-times">×</span>
+          <label className="led-sum-in" style={fieldLabelStyle}>
             {t('price_per_guest')}
             <input className="adm-input" inputMode="numeric" value={price} onChange={(e) => setPrice(groupDigits(e.target.value))}
               onBlur={() => { const c = parseWholeSum(price); if (c !== null && clampSum(c) !== event.pricePerGuestSum) updateEvent.mutate({ pricePerGuestSum: clampSum(c) }); }}
@@ -677,9 +630,9 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
               onCommit={(usd) => updateEvent.mutate({ pricePerGuestUsdCents: usd })} />
           )}
           {manyHalls && (
-            <label style={{ ...fieldLabelStyle, width: HALL_W }}>
+            <label className="led-hall" style={fieldLabelStyle}>
               {t('ledger_hall')}
-              <HallPicker value={event.hall} auto={event.autoHall} t={t} onChange={(hall) => updateEvent.mutate({ hall })} />
+              <HallPicker value={event.hall} auto={event.autoHall} t={t} width="100%" height={ROW_H} onChange={(hall) => updateEvent.mutate({ hall })} />
             </label>
           )}
         </div>}
@@ -694,15 +647,13 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
               onSaveUsd={(v) => updateEvent.mutate({ manualGuestsUsdCents: v })} />}
       </Block>
 
-      {manyHalls && <p className="led-hall-hint">{t('ledger_hall_hint')}</p>}
-
       {/* The "Additional Services" product (performers, hosts, invitations…).
           These are SOLD, so they are revenue: this total is added to the guest
           revenue above to make the department total, never counted against it.
           Placed directly after the booking so it is filled in first, before any
           of the spending sections. */}
-      <Block title={t('services_revenue')} total={formatMoney(servicesTotal)} tone="revenue">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <Block title={t('services_revenue')} total={formatMoney(servicesTotal)}>
+        <div className="led-lines">
           <LineHeader t={t} nameLabel={t('service_name')} showUsd={showUsd} />
           {event.services.map((s) => (
             <LineRow key={s.id} line={s} placeholder={t('service_name')} t={t} showUsd={showUsd} auto={event.autoHall}
@@ -714,8 +665,13 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
         </div>
       </Block>
 
+      </Side>
+
+      <Side tone="expense" title={t('led_expenses')} total={formatMoney(spent)}>
+      <DefaultActions event={event} department={t(EVENT_LABEL_KEY[event.type])} spentText={formatMoney(spent)} t={t} onChanged={onChanged} />
+      {manyHalls && <p className="led-note">{t('ledger_hall_hint')}</p>}
       <Block title={t('product_expenses')} total={formatMoney(productsTotal)}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="led-lines">
           <ProductHeader t={t} showUsd={showUsd} />
           {event.products.map((p) => <ProductRow key={p.id} product={p} t={t} onChanged={onChanged} showUsd={showUsd} auto={event.autoHall} />)}
           <AddProductRow eventId={event.id} t={t} onAdded={onChanged} showUsd={showUsd} auto={event.autoHall} />
@@ -723,7 +679,7 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
       </Block>
 
       <Block title={t('employee_salaries')} total={formatMoney(salariesTotal)}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="led-lines">
           <LineHeader t={t} nameLabel={t('employee_name')} showUsd={showUsd} />
           {event.salaries.map((s) => (
             <LineRow key={s.id} line={s} placeholder={t('employee_name')} t={t} showUsd={showUsd} auto={event.autoHall}
@@ -736,7 +692,7 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
       </Block>
 
       <Block title={t('additional_expenses')} total={formatMoney(additionalsTotal)}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="led-lines">
           <LineHeader t={t} nameLabel={t('note')} showUsd={showUsd} />
           {event.additionals.map((a) => (
             <LineRow key={a.id} line={a} placeholder={t('note')} t={t} showUsd={showUsd} auto={event.autoHall}
@@ -748,13 +704,15 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
         </div>
       </Block>
 
+      </Side>
+
       {/* Per-event notes (separate from the day report). */}
-      <div style={{ display: 'grid', gap: 8, paddingTop: 14, borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.07)' }}>
-        <span style={{ ...fieldLabelStyle, display: 'block' }}>{t('event_notes')}</span>
+      <label className="adm-card led-report">
+        <span>{t('event_notes')}</span>
         <textarea className="adm-input" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
           onBlur={() => { if ((event.report ?? '') !== note) updateEvent.mutate({ report: note || null }); }}
           placeholder={t('event_notes_placeholder')} style={{ ...fieldSurface, resize: 'vertical', minHeight: 56, lineHeight: 1.5 }} />
-      </div>
+      </label>
     </>
   );
 };
@@ -799,6 +757,7 @@ const BookingRow = ({ booking, t, onChanged }: { booking: LedgerBooking; t: TFn;
             ? <small>{t('rep_outstanding')}: {formatSum(booking.outstandingCents)}</small>
             : booking.totalCents > 0 && <small>{t('ledger_paid')}</small>}
         </div>
+        <Link className="adm-btn-ghost" to={`/bills?bill=${booking.id}`}>{t('led_open_bill')}</Link>
         {closed
           ? <span className="led-book-closed">{t('ledger_invoice_closed')}</span>
           : (
@@ -849,20 +808,145 @@ const LEDGER_CSS = `
   .led-book strong { display: block; font-size: 15px; color: var(--lx-f8fafc, #f8fafc); overflow-wrap: anywhere; }
   .led-book-who strong span { color: var(--adm-accent); }
   .led-book small { display: block; margin-top: 2px; font-size: 12.5px; color: rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0))); }
-  .led-cols { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 2px 2px 0; }
-  /* On a phone each row takes several lines, so column names line up with nothing. */
-  @media (max-width: 720px) { .led-cols { display: none; } }
+  .led { max-width: 1000px; margin: 0 auto; padding: 24px 20px 60px; position: relative; z-index: 1; }
+  .led button { font-family: inherit; }
+  .led .adm-btn-primary, .led .adm-btn-ghost, .led .adm-btn-danger { min-height: 44px; font-size: 14px; }
+  .led a.adm-btn-ghost { display: inline-flex; align-items: center; text-decoration: none; }
+  .led-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--adm-accent); text-underline-offset: 3px; }
+  .led-note .led-link { min-height: 0; font-size: inherit; }
+  .led-add { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; padding: 14px; margin-bottom: 18px; }
+  .led-add-date { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .led-add-date label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--adm-accent); }
+  .led-add-date input { width: 170px; height: 44px; }
+  .led-add > .led-link { margin-left: auto; }
+
+  .led-days { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; text-align: center; }
+  .led-days > div { flex: 1; min-width: 0; }
+  .led-days > button { flex-shrink: 0; width: 56px; height: 56px; border-radius: 14px; cursor: pointer; font-size: 28px; line-height: 1;
+    color: var(--adm-accent); background: rgba(var(--adm-accent-rgb), 0.12); border: 1px solid rgba(var(--adm-accent-rgb), 0.45); }
+  .led-days > button:disabled { opacity: 0.3; cursor: default; }
+  .led-date { margin: 0; font-size: 20px; font-weight: 800; color: var(--lx-f8fafc, #f8fafc); }
+  .led-date::first-letter { text-transform: uppercase; }
+  .led-closed { margin-left: 10px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 6px; vertical-align: middle;
+    color: var(--lx-94a3b8, #94a3b8); background: rgba(var(--lx-m, 148,163,184), 0.18); }
+
+  .led-day, .led-dept { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+  .led-totals { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .led-totals p { margin: 0; padding: 14px 16px; border-radius: 14px; display: grid; gap: 4px; background: rgba(var(--adm-bg-rgb), 0.6);
+    border: 1px solid rgba(var(--lx-w, 255,255,255), 0.1); border-top: 3px solid currentColor; }
+  .led-totals span { font-size: 13px; font-weight: 600; color: rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0))); }
+  .led-totals strong { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .led-totals .is-income, .led-totals .is-left { color: var(--lx-4ade80, #4ade80); }
+  .led-totals .is-expense { color: var(--lx-fbbf24, #fbbf24); }
+  .led-totals .is-loss { color: var(--lx-f87171, #f87171); }
+
+  .led-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
+  .led-card { display: grid; gap: 8px; align-content: start; padding: 16px; border-radius: 16px; cursor: pointer; text-align: left; color: var(--lx-e2e8f0, #e2e8f0);
+    background: linear-gradient(160deg, rgba(var(--adm-accent-rgb), 0.12), rgba(var(--lx-w, 255,255,255), 0.03)); border: 1px solid rgba(var(--adm-accent-rgb), 0.35); }
+  .led-card:hover, .led-card.is-picked { border-color: var(--adm-accent); }
+  .led-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; margin-bottom: 4px; }
+  .led-card-top strong { font-size: 17px; color: var(--lx-f8fafc, #f8fafc); }
+  .led-go { font-size: 24px; line-height: 1; color: var(--adm-accent); }
+  .led-tick { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0; font-weight: 800;
+    color: var(--adm-accent); border: 2px solid var(--adm-accent); }
+  .led-card-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+  .led-card-row b { text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .led-card-row.is-income b { color: var(--lx-4ade80, #4ade80); }
+  .led-card-row.is-expense b { color: var(--lx-fbbf24, #fbbf24); }
+  .led-card-note { font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; color: rgba(var(--lx-s, 226,232,240), calc(0.8 + var(--lx-boost, 0))); }
+  .led-card-warn { font-size: 13px; line-height: 1.45; padding: 8px 10px; border-radius: 9px; color: var(--lx-fbbf24, #fbbf24);
+    background: rgba(251,191,36,0.08); border: 1px dashed rgba(251,191,36,0.55); }
+  .led-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .led-report { display: grid; gap: 8px; padding: 16px; }
+  .led-report > span { font-size: 14px; font-weight: 700; color: var(--adm-accent); }
+  .led-delete { justify-self: start; }
+
+  .led-dept-head { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; }
+  .led-dept-head > div { min-width: 0; }
+  .led-dept-head h2 { margin: 0; font-size: 22px; line-height: 1.2; color: var(--lx-f8fafc, #f8fafc); }
+  .led-dept-head p { margin: 3px 0 0; font-size: 14px; color: rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0))); }
+  .led-dept-head p::first-letter { text-transform: uppercase; }
+  .led-back { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 14px; cursor: pointer;
+    font-size: 17px; font-weight: 800; color: var(--adm-accent); background: rgba(var(--adm-accent-rgb), 0.14); border: 2px solid var(--adm-accent); }
+  .led-back:hover { background: rgba(var(--adm-accent-rgb), 0.24); }
+  .led-back.is-foot { justify-self: start; }
+
+  .led-side { --side: 74,222,128; border-radius: 18px; overflow: hidden; border: 1px solid rgba(var(--side), 0.4); background: rgba(var(--adm-bg-rgb), 0.55); }
+  .led-side.is-expense { --side: 251,191,36; }
+  .led-side > header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; background: rgba(var(--side), 0.13); border-bottom: 1px solid rgba(var(--side), 0.35); }
+  .led-side > header > span { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; font-size: 20px; font-weight: 800; line-height: 1;
+    color: #0b1220; background: rgb(var(--side)); }
+  .led-side > header h3 { margin: 0; font-size: 19px; color: var(--lx-f8fafc, #f8fafc); }
+  .led-side > header strong { margin-left: auto; font-size: 19px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .led-side.is-income > header strong { color: var(--lx-4ade80, #4ade80); }
+  .led-side.is-expense > header strong { color: var(--lx-fbbf24, #fbbf24); }
+  .led-side > div { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .led-block-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .led-block-head h4 { margin: 0; font-size: 15px; font-weight: 700; color: var(--lx-f8fafc, #f8fafc); }
+  .led-block-head span { flex: 1; height: 1px; background: rgba(var(--side), 0.25); }
+  .led-block-head strong { font-size: 14.5px; font-variant-numeric: tabular-nums; color: var(--lx-e2e8f0, #e2e8f0); }
+
+  .led-def { display: grid; gap: 8px; }
+  .led-def-acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .led-said { margin: 0; font-size: 14px; font-weight: 600; color: var(--lx-4ade80, #4ade80); }
+  .led-said.is-bad { color: var(--lx-fca5a5, #fca5a5); }
+
+  .led-lines { display: grid; gap: 8px; }
+  .led-cols, .led-row { display: flex; gap: 8px; align-items: center; }
+  .led-row.is-walkin { align-items: flex-end; flex-wrap: wrap; }
+  .led-name { flex: 1 1 160px; min-width: 0; }
+  .led-qty { flex: 0 0 76px; width: 76px; min-width: 0; }
+  .led-unit { flex: 0 0 76px; width: 76px; min-width: 0; }
+  .led-sum-in { flex: 0 0 150px; width: 150px; min-width: 0; text-align: right; }
+  .led-usd-in { flex: 0 0 108px; width: 108px; min-width: 0; text-align: right; }
+  .led-guests { flex: 0 0 110px; min-width: 0; }
+  label.led-sum-in, label.led-usd-in { text-align: left; }
+  label.led-usd-in > input { width: 100%; }
+  .led-hall { flex: 0 0 168px; width: 168px; min-width: 0; }
+  .led-hall:empty { display: none; }
+  .led-times { padding-bottom: 12px; }
+  .led-act { flex: 0 0 44px; width: 44px; }
+  .led-remove, .led-plus { height: 44px; border-radius: 11px; cursor: pointer; font-size: 22px; line-height: 1; padding: 0; }
+  .led-remove { color: var(--lx-f87171, #f87171); background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.35); }
+  .led-plus { color: #0b1220; background: rgb(var(--side)); border: 0; font-weight: 800; }
+  .led-plus:disabled { opacity: 0.35; cursor: default; }
+  .led-row.is-new .adm-input { border-style: dashed; }
+  @media (max-width: 860px) {
+    /* A row takes several lines here, so the column names line up with nothing. */
+    .led-cols { display: none; }
+    .led-row { flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid rgba(var(--lx-w, 255,255,255), 0.1); }
+    .led-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .led-row .led-name { flex: 1 1 100%; }
+    .led-row .led-sum-in { flex: 1 1 130px; }
+    .led-row .led-usd-in, .led-row .led-hall { flex: 1 1 96px; }
+    .led-times { display: none; }
+  }
+  @media (max-width: 560px) {
+    .led { padding: 16px 12px 48px; }
+    .led-add, .led-add-date { gap: 10px; }
+    .led-add > *, .led-add-date > * { flex: 1 1 100%; }
+    .led-add-date label { justify-content: space-between; }
+    .led-add > .led-link { margin-left: 0; }
+    .led-date { font-size: 17px; }
+    .led-totals { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .led-totals p { padding: 11px 12px; }
+    .led-totals p:last-child { grid-column: 1 / -1; }
+    .led-totals strong { font-size: 17px; }
+    .led-back { flex: 1 1 100%; justify-self: stretch !important; }
+    .led-side > header { padding: 12px 14px; }
+    .led-side > div { padding: 14px; }
+    .led-side > header h3, .led-side > header strong { font-size: 17px; }
+    .led-def-acts > button, .led-tools > button { flex: 1 1 100%; }
+  }
   .led-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
   .led-tag { padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere;
     color: var(--adm-accent); border: 1px solid rgba(var(--adm-accent-rgb), 0.45); background: rgba(var(--adm-accent-rgb), 0.12); }
   .led-tag.is-hall { color: var(--lx-e2e8f0, #e2e8f0); border-color: rgba(var(--lx-s, 226,232,240), 0.3); background: rgba(var(--lx-w, 255,255,255), 0.05); }
   .led-tag.is-missing { color: var(--lx-fbbf24, #fbbf24); border-style: dashed; border-color: rgba(251,191,36,0.6); }
-  .led-hall-hint { margin: -6px 0 0; font-size: 13px; line-height: 1.5; color: rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0))); }
   .led-book-money { text-align: right; }
   .led-book-money strong { font-size: 16px; white-space: nowrap; }
-  .led-book-top .adm-btn-ghost { min-height: 40px; font-size: 13px; }
   .led-book-closed { font-size: 12.5px; font-weight: 700; color: var(--lx-60a5fa, #60a5fa); }
-  .led-note { margin: 0; font-size: 12.5px; line-height: 1.45; color: rgba(var(--lx-s, 226,232,240), calc(0.65 + var(--lx-boost, 0))); }
+  .led-note { margin: 0; font-size: 13px; line-height: 1.45; color: rgba(var(--lx-s, 226,232,240), calc(0.65 + var(--lx-boost, 0))); }
   .led-sub { margin: 8px 0 0; font-size: 12.5px; font-weight: 700; color: var(--adm-accent); }
   .led-walkin { justify-self: start; min-height: 40px; font-size: 13px; }
   .led-typed { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; border-radius: 12px;
@@ -870,7 +954,8 @@ const LEDGER_CSS = `
   .led-typed p { flex: 1 1 260px; margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--lx-e2e8f0, #e2e8f0); }
   @media (max-width: 560px) {
     .led-book-money { flex: 1 1 100%; text-align: left; }
-    .led-book-top .adm-btn-ghost, .led-typed .adm-btn-primary { flex: 1 1 100%; }
+    .led-book-top .adm-btn-ghost { flex: 1 1 auto; justify-content: center; }
+    .led-typed .adm-btn-primary { flex: 1 1 100%; }
   }
 `;
 
@@ -939,7 +1024,10 @@ const ManualGuestsField = ({ event, t, onSave, onSaveUsd, showUsd }: {
   );
 };
 
-const removeBtn: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lx-f87171, #f87171)', fontSize: 18, lineHeight: 1, padding: 4 };
+/** Enter in a new line's field adds it, as it saves a line that is already there. */
+const addOnEnter = (event: React.KeyboardEvent, add: () => void) => {
+  if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { event.preventDefault(); add(); }
+};
 
 const ProductRow = ({ product, t, onChanged, showUsd, auto }: {
   product: ProductExpense; t: TFn; onChanged: () => void; showUsd: boolean; auto?: string | null;
@@ -960,26 +1048,26 @@ const ProductRow = ({ product, t, onChanged, showUsd, auto }: {
   const remove = useMutation({ mutationFn: () => expenseService.removeProduct(product.id), onSuccess: onChanged });
 
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-      <input className="adm-input" value={name} onChange={(e) => setName(e.target.value)}
+    <div className="led-row">
+      <input className="adm-input led-name" value={name} onChange={(e) => setName(e.target.value)}
         onBlur={() => { const v = name.trim(); if (v && v !== product.name) update.mutate({ name: v }); }}
-        placeholder={t('product_name')} style={{ ...rowInput, flex: 2, minWidth: 140 }} />
-      <input className="adm-input" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)}
+        placeholder={t('product_name')} style={rowInput} />
+      <input className="adm-input led-qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)}
         onBlur={() => { const n = Number(qty); if (Number.isFinite(n) && n !== product.quantity) update.mutate({ quantity: n }); }}
-        placeholder={t('quantity')} style={{ ...rowInput, width: 80 }} />
-      <select className="adm-input" value={unit} onChange={(e) => { setUnit(e.target.value); update.mutate({ unit: e.target.value }); }}
-        style={{ ...rowInput, width: 78 }}>
+        placeholder={t('quantity')} style={rowInput} />
+      <select className="adm-input led-unit" value={unit} onChange={(e) => { setUnit(e.target.value); update.mutate({ unit: e.target.value }); }}
+        style={rowInput}>
         {UNITS.map((u) => <option key={u} value={u}>{t(`unit_${u}` as Parameters<typeof translate>[0])}</option>)}
       </select>
-      <input className="adm-input" inputMode="numeric" value={amount} onChange={(e) => setAmount(groupDigits(e.target.value))}
+      <input className="adm-input led-sum-in" inputMode="numeric" value={amount} onChange={(e) => setAmount(groupDigits(e.target.value))}
         onBlur={() => { const c = parseWholeSum(amount); if (c !== null && clampSum(c) !== product.amountSum) update.mutate({ amountSum: clampSum(c) }); }}
-        placeholder={t('amount')} style={{ ...rowInput, width: 150, textAlign: 'right' }} />
+        placeholder={t('amount')} style={rowInput} />
       {showUsd && (
         <UsdField t={t} value={product.amountUsdCents ?? 0}
           onCommit={(usd) => update.mutate({ amountUsdCents: usd })} />
       )}
-      <HallPicker value={product.hall} auto={auto} t={t} onChange={(hall) => update.mutate({ hall })} />
-      <button type="button" onClick={() => remove.mutate()} title={t('delete')} style={removeBtn}>×</button>
+      <span className="led-hall"><HallPicker value={product.hall} auto={auto} t={t} width="100%" height={ROW_H} onChange={(hall) => update.mutate({ hall })} /></span>
+      <button type="button" className="led-act led-remove" onClick={() => remove.mutate()} title={t('delete')} aria-label={`${t('delete')}: ${name}`}>×</button>
     </div>
   );
 };
@@ -1001,20 +1089,20 @@ const AddProductRow = ({ eventId, t, onAdded, showUsd, auto }: {
     onSuccess: () => { setName(''); setQty(''); setUnit('kg'); setAmount(''); setUsd(''); setHall(null); onAdded(); },
   });
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', opacity: 0.95 }}>
-      <input className="adm-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('product_name')} style={{ ...rowInput, flex: 2, minWidth: 140 }} />
-      <input className="adm-input" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={t('quantity')} style={{ ...rowInput, width: 80 }} />
-      <select className="adm-input" value={unit} onChange={(e) => setUnit(e.target.value)} style={{ ...rowInput, width: 78 }}>
+    <div className="led-row is-new" onKeyDown={(e) => addOnEnter(e, () => { if (name.trim() && !add.isPending) add.mutate(); })}>
+      <input className="adm-input led-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('product_name')} style={rowInput} />
+      <input className="adm-input led-qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={t('quantity')} style={rowInput} />
+      <select className="adm-input led-unit" value={unit} onChange={(e) => setUnit(e.target.value)} style={rowInput}>
         {UNITS.map((u) => <option key={u} value={u}>{t(`unit_${u}` as Parameters<typeof translate>[0])}</option>)}
       </select>
-      <input className="adm-input" inputMode="numeric" value={amount} onChange={(e) => setAmount(groupDigits(e.target.value))} placeholder={t('amount')} style={{ ...rowInput, width: 150, textAlign: 'right' }} />
+      <input className="adm-input led-sum-in" inputMode="numeric" value={amount} onChange={(e) => setAmount(groupDigits(e.target.value))} placeholder={t('amount')} style={rowInput} />
       {showUsd && (
-        <input className="adm-input" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)}
+        <input className="adm-input led-usd-in" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)}
           placeholder={t('amount_usd_placeholder')} aria-label={t('amount_usd')}
-          style={{ ...rowInput, width: USD_W, textAlign: 'right' }} />
+          style={rowInput} />
       )}
-      <HallPicker value={hall} auto={auto} t={t} onChange={setHall} />
-      <button type="button" className="adm-btn-ghost" onClick={() => { if (name.trim()) add.mutate(); }} disabled={!name.trim() || add.isPending} style={{ fontSize: 18, lineHeight: 1, padding: '6px 12px' }}>+</button>
+      <span className="led-hall"><HallPicker value={hall} auto={auto} t={t} width="100%" height={ROW_H} onChange={setHall} /></span>
+      <button type="button" className="led-act led-plus" onClick={() => { if (name.trim()) add.mutate(); }} disabled={!name.trim() || add.isPending} title={t('led_add')} aria-label={t('led_add')}>+</button>
     </div>
   );
 };
@@ -1035,19 +1123,19 @@ const LineRow = ({ line, placeholder, t, onUpdate, onRemove, onChanged, showUsd,
   const remove = useMutation({ mutationFn: onRemove, onSuccess: onChanged });
 
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-      <input className="adm-input" value={name} onChange={(e) => setName(e.target.value)}
+    <div className="led-row">
+      <input className="adm-input led-name" value={name} onChange={(e) => setName(e.target.value)}
         onBlur={() => { const v = name.trim(); if (v && v !== line.name) update.mutate({ name: v }); }}
-        placeholder={placeholder} style={{ ...rowInput, flex: 2, minWidth: 160 }} />
-      <input className="adm-input" inputMode="numeric" value={amount} onChange={(e) => setAmount(groupDigits(e.target.value))}
+        placeholder={placeholder} style={rowInput} />
+      <input className="adm-input led-sum-in" inputMode="numeric" value={amount} onChange={(e) => setAmount(groupDigits(e.target.value))}
         onBlur={() => { const c = parseWholeSum(amount); if (c !== null && clampSum(c) !== line.amountSum) update.mutate({ amountSum: clampSum(c) }); }}
-        placeholder={t('amount')} style={{ ...rowInput, width: 150, textAlign: 'right' }} />
+        placeholder={t('amount')} style={rowInput} />
       {showUsd && (
         <UsdField t={t} value={line.amountUsdCents ?? 0}
           onCommit={(usd) => update.mutate({ amountUsdCents: usd })} />
       )}
-      <HallPicker value={line.hall} auto={auto} t={t} onChange={(hall) => update.mutate({ hall })} />
-      <button type="button" onClick={() => remove.mutate()} title={t('delete')} style={removeBtn}>×</button>
+      <span className="led-hall"><HallPicker value={line.hall} auto={auto} t={t} width="100%" height={ROW_H} onChange={(hall) => update.mutate({ hall })} /></span>
+      <button type="button" className="led-act led-remove" onClick={() => remove.mutate()} title={t('delete')} aria-label={`${t('delete')}: ${name}`}>×</button>
     </div>
   );
 };
@@ -1073,16 +1161,16 @@ const AddLineRow = ({ placeholder, onAdd, onAdded, t, showUsd, auto }: {
     onSuccess: () => { setName(''); setAmount(''); setUsd(''); setHall(null); onAdded(); },
   });
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-      <input className="adm-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={placeholder} style={{ ...rowInput, flex: 2, minWidth: 160 }} />
-      <input className="adm-input" inputMode="numeric" value={amount} onChange={(e) => setAmount(groupDigits(e.target.value))} placeholder="—" style={{ ...rowInput, width: 150, textAlign: 'right' }} />
+    <div className="led-row is-new" onKeyDown={(e) => addOnEnter(e, () => { if (name.trim() && !add.isPending) add.mutate(); })}>
+      <input className="adm-input led-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={placeholder} style={rowInput} />
+      <input className="adm-input led-sum-in" inputMode="numeric" value={amount} onChange={(e) => setAmount(groupDigits(e.target.value))} placeholder="—" style={rowInput} />
       {showUsd && (
-        <input className="adm-input" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)}
+        <input className="adm-input led-usd-in" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)}
           placeholder={t('amount_usd_placeholder')} aria-label={t('amount_usd')}
-          style={{ ...rowInput, width: USD_W, textAlign: 'right' }} />
+          style={rowInput} />
       )}
-      <HallPicker value={hall} auto={auto} t={t} onChange={setHall} />
-      <button type="button" className="adm-btn-ghost" onClick={() => { if (name.trim()) add.mutate(); }} disabled={!name.trim() || add.isPending} style={{ fontSize: 18, lineHeight: 1, padding: '6px 12px' }}>+</button>
+      <span className="led-hall"><HallPicker value={hall} auto={auto} t={t} width="100%" height={ROW_H} onChange={setHall} /></span>
+      <button type="button" className="led-act led-plus" onClick={() => { if (name.trim()) add.mutate(); }} disabled={!name.trim() || add.isPending} title={t('led_add')} aria-label={t('led_add')}>+</button>
     </div>
   );
 };

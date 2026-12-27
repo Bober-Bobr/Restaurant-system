@@ -43,6 +43,8 @@ export const eventService = {
      */
     floorTables?: { floorTableId: string; guestCount: number }[];
     wholeHall?: boolean;
+    /** The attempt this booking grew out of (utils/bookingAttempt.ts). */
+    attemptId?: string;
   }) {
     const { data } = await httpClient.post<Event>('/events', payload);
     return data;

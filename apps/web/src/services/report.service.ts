@@ -328,7 +328,27 @@ export type OverviewReport = {
   }[];
 };
 
+/** What became of the bookings begun in a period (report.funnel.ts). */
+export type FunnelFate = 'booked' | 'cancelled' | 'unfinished' | 'deleted';
+type FunnelCounts = { started: number } & Record<FunnelFate, number>;
+export type FunnelReport = FunnelCounts & {
+  inProgress: number;
+  /** Unfinished and deleted ones are known only from this moment on. */
+  trackedSince: string | null;
+  steps: { step: string; count: number }[];
+  restaurants: ({ id: string; name: string } & FunnelCounts)[];
+  lost: {
+    id: string; fate: Exclude<FunnelFate, 'booked'>; restaurantId: string; section: string; number: number | null;
+    customerName: string | null; customerPhone: string | null; eventDate: string | null; begunAt: string;
+    by: string | null; step: string | null;
+  }[];
+};
+
 export const reportService = {
+  async funnel(filters: ReportFilters): Promise<FunnelReport> {
+    const { data } = await httpClient.get('/reports/funnel', { params: params(filters) });
+    return data;
+  },
   async overview(filters: ReportFilters): Promise<OverviewReport> {
     const { data } = await httpClient.get('/reports/overview', { params: params(filters) });
     return data;

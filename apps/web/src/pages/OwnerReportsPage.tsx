@@ -13,7 +13,7 @@ import {
   type FinanceReport, type MenuReport, type MenuRow, type ReportFilters, type ScopeReport, type StaffReport,
 } from '../services/report.service';
 import {
-  MONTH_KEYS, SLOTS, SLOT_COLORS, WEEKDAY_KEYS, byLocalDay, clockOf, localMonth, monthGrid, shiftMonth, slotForHour,
+  MONTH_KEYS, SLOTS, SLOT_COLORS, WEEKDAY_KEYS, byLocalDay, clockOf, dayHeading, localMonth, monthGrid, shiftMonth, slotForHour,
 } from '../utils/bookingCalendar';
 import { CATEGORY_LABEL_KEY } from '../utils/menuCategories';
 import { formatSum } from '../utils/currency';
@@ -73,7 +73,11 @@ const STATUS_KEY: Record<string, TranslationKey> = {
 const dayKey = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-export const OwnerReportsPage = ({ locale }: { locale: Locale }) => {
+export const OwnerReportsPage = ({ locale, onOpenBill }: {
+  locale: Locale;
+  /** Where a booking's invoice can be opened; the Company Owner has no such page. */
+  onOpenBill?: (id: string) => void;
+}) => {
   const t = (key: TranslationKey, params?: Record<string, string | number>) => translate(key, locale, params);
   const money = (tiyin: number) => formatSum(tiyin);
   const shortMoney = (tiyin: number) => compactSum(tiyin, locale === 'en' ? 'en-US' : 'ru-RU');
@@ -237,6 +241,7 @@ export const OwnerReportsPage = ({ locale }: { locale: Locale }) => {
           <Async query={calendarQuery} t={t}>
             {(data) => (
               <CalendarSection
+                onOpenBill={onOpenBill}
                 data={data} month={calMonth} today={today}
                 area={calArea} onArea={setCalArea}
                 day={calDay && calDay.startsWith(calMonth) ? calDay : null} onDay={setCalDay}
@@ -543,30 +548,16 @@ const NO_AREA = '-';
  * anywhere in the product (see the Dining areas tab), so the day's P&L stays the
  * whole day's, and the panel says so while a filter is on.
  */
-/**
- * A day's heading. CH_HEX rather than CH throughout this section and the next:
- * the `--ch-*` tokens are declared on `.ch` alone, so outside a chart a
- * `var(--ch-revenue)` swatch or figure resolves to nothing and draws blank.
- *
- * Uzbek is spelled out from our own month names, because Chrome ships no long
- * Uzbek date and `Intl` answered "2026 M10 24, Sat". The first letter is raised
- * here rather than with `text-transform: capitalize`, which capitalises every
- * word ("24 Октября 2026 Г.").
+/*
+ * CH_HEX rather than CH throughout this section and the next: the `--ch-*`
+ * tokens are declared on `.ch` alone, so outside a chart a `var(--ch-revenue)`
+ * swatch or figure resolves to nothing and draws blank.
  */
-function dayHeading(locale: Locale, t: T): (date: string) => string {
-  const intl = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  return (date) => {
-    const at = new Date(`${date}T00:00:00`);
-    const text = locale === 'uz'
-      ? `${at.getDate()}-${t(MONTH_KEYS[at.getMonth()]).toLocaleLowerCase('uz')} ${at.getFullYear()}, ${t(WEEKDAY_KEYS[(at.getDay() + 6) % 7])}`
-      : intl.format(at);
-    return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-  };
-}
-
 function CalendarSection({
+  onOpenBill,
   data, month, today, area, onArea, day, onDay, t, locale, money, shortMoney, nameOf, many,
 }: {
+  onOpenBill?: (id: string) => void;
   data: CalendarReport; month: string; today: string;
   area: string; onArea: (id: string) => void;
   day: string | null; onDay: (date: string) => void;
@@ -691,6 +682,7 @@ function CalendarSection({
         <Notice tone="info" title={t('rep_tab_calendar')} body={t('rep_cal_pick_day')} />
       ) : (
         <CalendarDayPanel
+          onOpenBill={onOpenBill}
           date={day} heading={longDate(day)}
           figures={selected} bookings={selectedBookings}
           noLedger={noLedger} usd={data.hasUsd} areaFiltered={activeArea !== ALL_AREAS}
@@ -703,8 +695,10 @@ function CalendarSection({
 
 /** The day picked on the calendar: its P&L, then what was booked on it. */
 function CalendarDayPanel({
+  onOpenBill,
   date, heading, figures, bookings, noLedger, usd, areaFiltered, areaName, t, money, nameOf, many,
 }: {
+  onOpenBill?: (id: string) => void;
   date: string; heading: string;
   figures: CalendarReport['days'][number]; bookings: CalendarBooking[];
   noLedger: boolean; usd: boolean; areaFiltered: boolean;
@@ -862,7 +856,9 @@ function CalendarDayPanel({
                         <span style={{ fontVariantNumeric: 'tabular-nums' }}>{clockOf(row.eventDate)}</span>
                       </td>
                       <td>
-                        <strong style={{ color: '#f1f5f9' }}>#{row.eventNumber}</strong> {row.customerName}
+                        {onOpenBill ? (
+                          <button type="button" className="rep-bill" onClick={() => onOpenBill(row.id)}>#{row.eventNumber} {row.customerName}</button>
+                        ) : <><strong style={{ color: '#f1f5f9' }}>#{row.eventNumber}</strong> {row.customerName}</>}
                         {row.eventType && (
                           <span className="rep-pill">{EVENT_TYPE_KEY[row.eventType] ? t(EVENT_TYPE_KEY[row.eventType]) : row.eventType}</span>
                         )}
@@ -1319,6 +1315,9 @@ const PAGE_CSS = `
   color: rgba(226,232,240,0.6); font-size: 13.5px; font-weight: 700;
 }
 .rep-tab.is-active { color: var(--adm-accent); border-bottom-color: var(--adm-accent); }
+
+.rep-bill { min-height: 36px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 700; text-align: left;
+  color: var(--adm-accent); text-decoration: underline; text-underline-offset: 3px; }
 
 .rep-hero { display: flex; align-items: center; gap: 16px; padding: 18px 20px; flex-wrap: wrap; }
 .rep-hero > div { display: grid; gap: 3px; min-width: 0; }

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { eventService } from '../../services/event.service';
 import { useAuthStore, type AdminRole } from '../../store/auth.store';
-import type { Event } from '../../types/domain';
+import type { Event, EventActivity } from '../../types/domain';
 import { formatSum } from '../../utils/currency';
 import { changeLines, KIND_KEY, shortWhen } from '../../utils/eventHistory';
 import { ROLE_LABEL_KEY } from '../../utils/roleLabels';
@@ -17,11 +17,15 @@ type TFn = (key: TranslationKey, params?: Record<string, string | number>) => st
  * the whole history one press away. Shared by the Events page and the Bills, so
  * the two cannot name different people.
  */
-export const EventPeople = ({ event, t, showPayment = false }: {
+export const EventPeople = ({ event, t, showPayment = false, load, historyKey }: {
   event: Event;
   t: TFn;
   /** The Events list has no payments of its own to put a name beside; the Bills page has. */
   showPayment?: boolean;
+  /** Where the history is read from, for a booking the caller cannot reach by its number. */
+  load?: () => Promise<EventActivity[]>;
+  /** What tells it from another booking: numbers repeat between restaurants. */
+  historyKey?: string;
 }) => {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -36,7 +40,7 @@ export const EventPeople = ({ event, t, showPayment = false }: {
       <button ref={button} type="button" className="ev-people-more" onClick={() => setOpen(true)} aria-haspopup="dialog">
         {t('hist_open')}
       </button>
-      {open && <HistoryDialog event={event} t={t} onClose={close} />}
+      {open && <HistoryDialog event={event} t={t} onClose={close} load={load} historyKey={historyKey} />}
       <style>{PEOPLE_CSS}</style>
     </div>
   );
@@ -54,12 +58,14 @@ const Line = ({ label, name, when, extra, t }: {
   </p>
 );
 
-const HistoryDialog = ({ event, t, onClose }: { event: Event; t: TFn; onClose: () => void }) => {
+const HistoryDialog = ({ event, t, onClose, load, historyKey }: {
+  event: Event; t: TFn; onClose: () => void; load?: () => Promise<EventActivity[]>; historyKey?: string;
+}) => {
   const role = useAuthStore((s) => s.role);
   const closeRef = useRef<HTMLButtonElement>(null);
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['event-activity', event.id],
-    queryFn: () => eventService.activity(event.id),
+    queryKey: ['event-activity', historyKey ?? event.id],
+    queryFn: load ?? (() => eventService.activity(event.id)),
     // Opened to see what just happened, so never from a stale copy.
     staleTime: 0,
   });
@@ -128,7 +134,7 @@ const PEOPLE_CSS = `
   .ev-people-label, .ev-people-when { color: rgba(var(--lx-s, 226,232,240), calc(0.55 + var(--lx-boost, 0))); }
   .ev-people-when, .ev-people-extra { margin-left: 6px; white-space: nowrap; }
   .ev-people-line .is-unknown { white-space: nowrap; font-weight: 500; font-style: italic; color: rgba(var(--lx-s, 226,232,240), calc(0.5 + var(--lx-boost, 0))); }
-  .ev-people-more { min-height: 28px; padding: 2px 0; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 700;
+  .ev-people-more { min-height: 40px; padding: 2px 0; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 700;
     color: var(--adm-accent); text-decoration: underline; text-underline-offset: 3px; }
   .ev-hist { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px;
     background: rgba(0, 0, 0, 0.6); }

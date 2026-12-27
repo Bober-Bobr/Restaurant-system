@@ -1,6 +1,7 @@
 import createHttpError from 'http-errors';
 import type { Section } from '../../utils/section.js';
-import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
+import { attemptBooked, bookingDeleted } from '../../utils/bookingAttempts.js';
+import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents, isBlankBooking } from '../../utils/invoice.js';
 import { diffEvent, type Actor, type ActivityRow } from './event.activity.js';
 import { EventRepository, type CreateEventData } from './event.repository.js';
 import { releaseDayLayoutTables, resolveFloorTables, writeFloorTables, type FloorTablesPayload } from './event.floorTables.js';
@@ -11,7 +12,8 @@ export class EventService {
 
   /**
    * The shape the API hands out: the event number as `id`, and the two money
-   * columns as plain numbers.
+   * columns as plain numbers. Public because the Bills of the other roles
+   * (modules/bill) hand out the same shape.
    *
    * `depositCents` and `EventPayment.amountCents` are BIGINT (see the schema —
    * a 32-bit tiyin column stops at 21 474 836 so'm), and Prisma hands a BigInt
@@ -20,7 +22,7 @@ export class EventService {
    * exact to 2^53 tiyin — ninety trillion so'm — so nothing is lost converting
    * at the boundary, and every caller keeps the `number` it already expected.
    */
-  private mapEventToExternalId(event: any) {
+  mapEventToExternalId(event: any) {
     if (!event) return event;
     // `createdById` stays inside: it is what a hostess's rights are checked by.
     const { eventNumber, createdById: _createdById, ...rest } = event;
@@ -102,7 +104,7 @@ export class EventService {
     return events.map((event) => this.mapEventToExternalId(event));
   }
 
-  async createEvent(restaurantId: string, section: Section, payload: CreateEventData & FloorTablesPayload, actor?: Actor) {
+  async createEvent(restaurantId: string, section: Section, payload: CreateEventData & FloorTablesPayload, actor?: Actor, attemptId?: string) {
     this.assertMayChange(actor, null, payload);
     const { floorTables, wholeHall, ...rest } = payload;
     // Which tables this booking takes, checked against the day BEFORE the
@@ -124,6 +126,7 @@ export class EventService {
       ...(actor ? { createdBy: actor.username, createdById: actor.id } : {}),
     });
     if (floor.selections.length > 0) await writeFloorTables(event.id, floor.selections);
+    if (attemptId) await attemptBooked(restaurantId, section, attemptId, event);
     // A deposit taken with the booking is money somebody took, so it is said here.
     const deposit = Number(rest.depositCents ?? 0);
     await this.record(event.id, actor, {
@@ -312,5 +315,8 @@ export class EventService {
     const existingEvent = await this.eventRepository.getByNumber(restaurantId, section, eventId);
     if (!existingEvent) throw createHttpError(404, 'Event not found');
     await this.eventRepository.deleteByNumber(restaurantId, section, eventId);
+    // Deleting takes the booking out of every count, so the owner's own keeps a
+    // note of it. A blank form that is thrown away was never a booking.
+    if (!isBlankBooking(existingEvent)) await bookingDeleted(restaurantId, section, existingEvent);
   }
 }

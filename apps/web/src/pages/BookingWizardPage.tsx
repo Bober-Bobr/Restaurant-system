@@ -10,6 +10,7 @@ import { useTabletStore } from '../store/tablet.store';
 import { useSessionDraft, writeSessionDraft } from '../hooks/useSessionDraft';
 import { dayKey } from '../utils/floorBooking';
 import { groupDigits, parseSumToTiyin } from '../utils/currency';
+import { useBookingAttempt } from '../utils/bookingAttempt';
 import { translate, type Locale } from '../utils/translate';
 import { FloorMapPage, type MenuKind } from './FloorMapPage';
 import { SmallBanquetOrderSheet, type OrderDraft } from './SmallBanquetOrderSheet';
@@ -232,6 +233,13 @@ export const BookingWizardPage = () => {
   const [busy, setBusy] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [nameTouched, setNameTouched] = useState(false);
+
+  // Begun once the type is chosen; nothing to record on a booking that exists.
+  useBookingAttempt({
+    source: 'WIZARD', active: draft.kind !== null && !draft.created && !draft.editing,
+    step: draft.stage === 1 ? 'MENU' : draft.stage === 2 ? 'DETAILS' : 'TABLES',
+    name: draft.name, phone: draft.phone, day: draft.stage > 2 ? draft.day : undefined,
+  });
 
   // The areas, from the SAME query the floor map reads, so stage 3 opens on
   // a warm cache rather than loading the map a second time.

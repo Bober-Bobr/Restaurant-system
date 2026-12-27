@@ -36,6 +36,8 @@ export const createEventSchema = z
   .object({
     // All core fields are optional so a completely blank event can be created
     // for later editing. Missing values are defaulted in the controller.
+    // The attempt this booking came from (utils/bookingAttempts.ts).
+    attemptId: z.string().uuid().optional(),
     customerName: z.string().max(120).optional(),
     customerPhone: phoneValidator,
     secondCustomerName: z.string().max(120).optional(),

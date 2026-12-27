@@ -10,7 +10,7 @@
  */
 
 import { autoHall, onlyHall, WHOLE_RESTAURANT, type LedgerHall } from '../../utils/ledgerHalls.js';
-import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
+import { owedCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
 import {
   addProfit, bookingsRevenue, guestsRevenue, guestsRevenueUsd, marginPct, toTiyin, zeroProfit,
   type LedgerDay, type LedgerLine, type Profit,
@@ -122,7 +122,7 @@ export function buildHalls(scope: ReportScope, input: HallsInput) {
         guests: at.guests + row.guestCount,
         invoicedCents: at.invoicedCents + invoicedCents,
         collectedCents: at.collectedCents + invoicePaidCents(row),
-        outstandingCents: at.outstandingCents + invoiceOutstandingCents(row),
+        outstandingCents: at.outstandingCents + owedCents(row),
       });
       // Nobody keeps the ledger here: the invoices are all the revenue known.
       if (!hasLedger) {

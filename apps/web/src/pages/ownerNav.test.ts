@@ -52,8 +52,8 @@ describe('the four destinations are stated once', () => {
   it('renders BOTH the wide row and the mobile menu from it', () => {
     // Both halves are FILTERS of TABS, so a page added later lands in one of
     // them; and each rendering draws both halves.
-    expect(SOURCE).toContain("PRIMARY_TABS = TABS.filter((one) => one.id === 'reports')");
-    expect(SOURCE).toContain("MORE_TABS = TABS.filter((one) => one.id !== 'reports')");
+    expect(SOURCE).toContain("PRIMARY_TABS = TABS.filter((one) => one.id === 'reports' || one.id === 'bills')");
+    expect(SOURCE).toContain("MORE_TABS = TABS.filter((one) => !PRIMARY_TABS.includes(one))");
     expect(SOURCE).toContain('{PRIMARY_TABS.map(');
     expect(SOURCE).toContain('{MORE_TABS.map(');
     expect(SOURCE).toContain('{[...PRIMARY_TABS, ...MORE_TABS].map(');

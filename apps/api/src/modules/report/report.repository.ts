@@ -23,6 +23,7 @@
  */
 
 import { AdminRole } from '@prisma/client';
+import { isBlankBooking } from '../../utils/invoice.js';
 import { prisma } from '../../db/prisma.js';
 import { DEPARTMENTS, attachBookings, bookingsManagers, ledgerBookings, ledgerSlot } from '../../utils/ledgerBookings.js';
 
@@ -115,12 +116,13 @@ async function storedDays(managerIds: string[], fromKey: string, toKey: string) 
  * have to read two reports to get around.
  */
 export async function bookings(restaurantIds: string[], from: Date, to: Date) {
-  return prisma.event.findMany({
+  const rows = await prisma.event.findMany({
     where: { restaurantId: { in: restaurantIds }, eventDate: { gte: from, lte: to } },
     orderBy: { eventDate: 'asc' },
     select: {
       id: true, eventNumber: true, eventDate: true, status: true, section: true,
       eventType: true, guestCount: true, childrenCount: true, depositCents: true,
+      customerName: true, customerPhone: true,
       hallId: true, restaurantId: true,
       tableCategory: { select: { ratePerPerson: true } },
       selections: { select: { quantity: true, unitPriceCents: true } },
@@ -130,6 +132,8 @@ export async function bookings(restaurantIds: string[], from: Date, to: Date) {
       adjustments: { select: { amountCents: true } },
     },
   });
+  // The ledger and the Bills page leave these out as well, or the counts differ.
+  return rows.filter((row) => !isBlankBooking(row));
 }
 
 /**
@@ -141,7 +145,7 @@ export async function bookings(restaurantIds: string[], from: Date, to: Date) {
  * cancelled booking holds no room, and a cell full of them reads as a busy day.
  */
 export async function calendarBookings(restaurantIds: string[], from: Date, to: Date) {
-  return prisma.event.findMany({
+  const rows = await prisma.event.findMany({
     where: {
       restaurantId: { in: restaurantIds },
       eventDate: { gte: from, lte: to },
@@ -150,7 +154,7 @@ export async function calendarBookings(restaurantIds: string[], from: Date, to: 
     orderBy: { eventDate: 'asc' },
     select: {
       id: true, eventNumber: true, eventDate: true, status: true, section: true,
-      eventType: true, customerName: true, guestCount: true, childrenCount: true,
+      eventType: true, customerName: true, customerPhone: true, guestCount: true, childrenCount: true,
       depositCents: true, hallId: true, restaurantId: true, wholeHall: true,
       tableCategory: { select: { ratePerPerson: true } },
       selections: { select: { quantity: true, unitPriceCents: true } },
@@ -161,6 +165,8 @@ export async function calendarBookings(restaurantIds: string[], from: Date, to: 
       floorTables: { select: { floorTable: { select: { label: true } } } },
     },
   });
+  // The ledger and the Bills page leave these out as well, or the counts differ.
+  return rows.filter((row) => !isBlankBooking(row));
 }
 
 export type OrderBucketRow ={ bucket: string; orders: number; revenueCents: number };

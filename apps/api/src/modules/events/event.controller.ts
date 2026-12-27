@@ -27,14 +27,14 @@ export class EventController {
 
   async create(request: Request, response: Response) {
     const restaurantId = request.restaurantId!;
-    const payload = createEventSchema.parse(request.body);
+    const { attemptId, ...payload } = createEventSchema.parse(request.body);
     // A blank event is allowed: fall back to safe defaults for the required columns.
     const event = await eventService.createEvent(restaurantId, sectionOf(request), {
       ...payload,
       customerName: payload.customerName ?? '',
       guestCount: payload.guestCount ?? 0,
       eventDate: payload.eventDate ? new Date(payload.eventDate) : new Date()
-    }, actorOf(request));
+    }, actorOf(request), attemptId);
     response.status(201).json(event);
   }
 

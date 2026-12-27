@@ -25,14 +25,14 @@ const formatError = (error: unknown): string => {
   return 'Something went wrong';
 };
 
-type Tab = 'companies' | 'reports' | 'users' | 'devices';
+type Tab = 'companies' | 'reports' | 'bills' | 'users' | 'devices';
 const LOCALE_LABELS: Record<Locale, string> = { en: 'EN', ru: 'RU', uz: 'UZ' };
 
 /**
- * The cabinet's four pages, in one list.
+ * The cabinet's five pages, in one list.
  *
  * Stated once because the row of tabs and the mobile menu are two renderings of
- * the SAME four destinations — written out twice, a page added later reaches one
+ * the SAME five destinations — written out twice, a page added later reaches one
  * of them and is invisible on the other, which on a phone means invisible full
  * stop.
  *
@@ -41,12 +41,13 @@ const LOCALE_LABELS: Record<Locale, string> = { en: 'EN', ru: 'RU', uz: 'UZ' };
  */
 const TABS: { id: Tab; key: Parameters<typeof translate>[0] }[] = [
   { id: 'reports', key: 'reports' },
+  { id: 'bills', key: 'owner_bills' },
   { id: 'companies', key: 'companies' },
   { id: 'users', key: 'users' },
   { id: 'devices', key: 'devices' },
 ];
-const PRIMARY_TABS = TABS.filter((one) => one.id === 'reports');
-const MORE_TABS = TABS.filter((one) => one.id !== 'reports');
+const PRIMARY_TABS = TABS.filter((one) => one.id === 'reports' || one.id === 'bills');
+const MORE_TABS = TABS.filter((one) => !PRIMARY_TABS.includes(one));
 
 /**
  * Reports are LAZY, and that is not incidental.
@@ -60,6 +61,8 @@ const MORE_TABS = TABS.filter((one) => one.id !== 'reports');
  */
 const OwnerReportsPage = lazy(() =>
   import('./OwnerReportsPage').then((module) => ({ default: module.OwnerReportsPage })));
+const OwnerBillsPage = lazy(() =>
+  import('./OwnerBillsPage').then((module) => ({ default: module.OwnerBillsPage })));
 
 /** The staff an owner may move between. The server decides; this is what is offered. */
 const STAFF_ROLES: AdminRole[] = [
@@ -78,9 +81,11 @@ export const OwnerCabinetPage = () => {
   const t = (key: Parameters<typeof translate>[0], params?: Record<string, string | number>) =>
     translate(key, locale, params);
   const [tab, setTab] = useState<Tab>('reports');
+  // The bill somebody pressed on the calendar.
+  const [billFocus, setBillFocus] = useState<string | null>(null);
 
   // ── The mobile menu ───────────────────────────────────────────────────────
-  // The four tabs are a single flex row, and in Russian they measure wider than
+  // The five tabs are a single flex row, and in Russian they measure wider than
   // a phone. `.adm-bg` CLIPS horizontally rather than scrolling (it has to — a
   // scroll container there would break every `position: sticky` descendant, see
   // CLAUDE.md), so the tabs past the edge were not merely awkward: they could
@@ -369,7 +374,7 @@ export const OwnerCabinetPage = () => {
       </header>
 
       {/* The wide nav. Hidden below the breakpoint, where the button above
-          carries the same four destinations. */}
+          carries the same five destinations. */}
       <nav className="owner-nav" style={{ display: 'flex', gap: 4, padding: '0 24px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(var(--adm-bg-rgb),0.5)' }}>
         {PRIMARY_TABS.map((one) => (
           <button key={one.id} type="button" aria-current={tab === one.id ? 'page' : undefined}
@@ -756,7 +761,13 @@ export const OwnerCabinetPage = () => {
           // the tab press, and an empty panel for a round trip reads as a tab
           // that does nothing.
           <Suspense fallback={<div className="skeleton-shimmer" style={{ height: 260, borderRadius: 12 }} />}>
-            <OwnerReportsPage locale={locale} />
+            <OwnerReportsPage locale={locale} onOpenBill={(id) => { setBillFocus(id); goTo('bills'); }} />
+          </Suspense>
+        )}
+
+        {tab === 'bills' && (
+          <Suspense fallback={<div className="skeleton-shimmer" style={{ height: 260, borderRadius: 12 }} />}>
+            <OwnerBillsPage locale={locale} focus={billFocus} onFocus={setBillFocus} />
           </Suspense>
         )}
 
@@ -765,7 +776,7 @@ export const OwnerCabinetPage = () => {
 
       <style>{`
         /* ── The mobile menu ───────────────────────────────────────────────
-           The four tabs are ONE flex row that neither wraps nor scrolls, and
+           The five tabs are ONE flex row that neither wraps nor scrolls, and
            .adm-bg clips horizontally rather than scrolling (it must — a scroll
            container there would break every sticky descendant, see CLAUDE.md).
            So a tab past the right edge was not awkward, it was
@@ -871,7 +882,6 @@ const tabStyle = (active: boolean): React.CSSProperties => ({
   borderBottom: active ? '2px solid var(--adm-accent)' : '2px solid transparent',
   color: active ? 'var(--adm-accent)' : 'rgba(226,232,240,0.6)',
   cursor: 'pointer', fontSize: 14, fontWeight: 600,
-  textTransform: 'capitalize',
   transition: 'all 0.18s',
 });
 

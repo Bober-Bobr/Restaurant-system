@@ -5,6 +5,7 @@ import { expenseService } from '../services/expense.service';
 import { QUERY_KEY, REFRESH_MS, daySpent, dayRevenue } from './ExpenseLedgerPage';
 import type { ExpenseDay } from '../types/domain';
 import { useAdminStore } from '../store/admin.store';
+import { dayHeading } from '../utils/bookingCalendar';
 import { translate } from '../utils/translate';
 import { formatMoney, subtractMoney } from '../utils/ledgerMoney';
 
@@ -93,9 +94,10 @@ export const AccountsPage = () => {
     }
   };
 
-  const fmtDate = (date: string) =>
+  // Chrome has no Uzbek dates; the long heading is spelled from our own words.
+  const fmtDate = (date: string) => locale === 'uz' ? dayHeading(locale, t)(date) :
     new Date(`${date}T00:00:00`).toLocaleDateString(
-      locale === 'uz' ? 'uz-UZ' : locale === 'ru' ? 'ru-RU' : 'en-US',
+      locale === 'ru' ? 'ru-RU' : 'en-US',
       { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }
     );
 

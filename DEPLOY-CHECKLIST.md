@@ -4956,3 +4956,27 @@ Check after deploy:
 - **Old expenses** follow the only hall booked that evening. Where several were booked
   they stand under "Not tied to one hall" until the manager opens the day and chooses.
 - a restaurant's total on this tab is the same as on Profit & loss.
+
+## 111. Default expenses, bills for the owner and manager, bookings begun and lost
+
+One migration (`20261228100000_expense_defaults_booking_attempts`), applied by
+`deploy.sh`: two new tables and one empty column. No existing figure changes.
+
+What changed:
+
+- **Expense Ledger, an open day**: income in a green block, expenses in an amber one,
+  larger buttons ("Back", "Add", "Delete").
+- **Default expenses** (link in the ledger): a list per department that a new day
+  starts with. In a department: "Clear all expenses", "Apply default", "Save as default".
+- **"Bookings and bills"** for the Restaurant Manager and the owner: the same bills the
+  admin sees. They can take payments, change the total, close a bill, print the PDF.
+- **Owner, Bookings**: how many bookings were started, completed, cancelled, left
+  unfinished or deleted, by restaurant, with names and phones of those lost.
+
+Check after deploy:
+
+- **Unfinished and deleted bookings are counted from the day of the deploy.** Earlier
+  ones were never recorded.
+- as the manager, save a default for one department, add a day, see it filled in;
+- take a payment as the admin and see it in the manager's and the owner's bill within
+  a minute.

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
+/** The Events page's create and edit form. */
+export const EVENT_FORM_DRAFT_KEY = 'vmenu-event-form-draft';
+
 /**
  * Form state that survives a reload or a browser Back, and nothing more.
  *

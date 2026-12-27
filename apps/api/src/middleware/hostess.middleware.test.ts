@@ -52,6 +52,7 @@ describe('what a hostess can reach', () => {
       'POST /floor-map/tables',
       'POST /floor-map/tables/merge',
       'POST /orders/booking',
+      'PUT /booking-attempts/:id',
     ]);
   });
 

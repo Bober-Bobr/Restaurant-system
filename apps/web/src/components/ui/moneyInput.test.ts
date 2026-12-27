@@ -71,7 +71,7 @@ describe('the fields that collect an amount use it', () => {
     ['pages/AdminTableCategoriesPage.tsx', ['ratePerPersonText', 'editRatePerPersonText']],
     ['pages/AdminHallsPage.tsx', ['capacityText', 'editCapacityText']],
     ['pages/TabletSummaryPage.tsx', ['manualTotalText', 'depositText']],
-    ['pages/AdminInvoicesPage.tsx', ['paymentDrafts[event.id]']],
+    ['components/bills/BillCard.tsx', ['paymentDraft']],
   ];
 
   for (const [page, fields] of SITES) {

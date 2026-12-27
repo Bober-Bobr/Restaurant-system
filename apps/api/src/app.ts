@@ -12,6 +12,8 @@ import { imageThumbs } from './middleware/imageThumbs.js';
 import { errorMiddleware } from './middleware/error.middleware.js';
 import { notFoundMiddleware } from './middleware/notFound.middleware.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { billRouter } from './modules/bill/bill.routes.js';
+import { bookingAttemptRouter } from './modules/bookingAttempt/bookingAttempt.routes.js';
 import { eventRouter } from './modules/events/event.routes.js';
 import { exportRouter } from './modules/export/export.routes.js';
 import { menuRouter } from './modules/menu/menu.routes.js';
@@ -89,6 +91,10 @@ protectedApi.use(adminAuthMiddleware);
 // A hostess may call the few things on her list and nothing else.
 protectedApi.use(hostessGate);
 protectedApi.use('/events', requireRestaurant, eventRouter);
+protectedApi.use('/booking-attempts', requireRestaurant, bookingAttemptRouter);
+// The same bills for the people who are not on a restaurant's floor. No
+// requireRestaurant: an owner has several, and both sections (bill.scope).
+protectedApi.use('/bills', requireRole(AdminRole.OWNER, AdminRole.RESTAURANT_MANAGER, AdminRole.CHIEF_ADMIN), billRouter);
 // Everybody on the staff READS these; only an admin changes them (writers.ts).
 protectedApi.use('/menu-items', requireRestaurant, writesOnlyBy(MENU_WRITERS), menuRouter);
 protectedApi.use('/subcategories', requireRestaurant, writesOnlyBy(MENU_WRITERS), subcategoryRouter);

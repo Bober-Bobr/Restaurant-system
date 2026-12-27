@@ -315,6 +315,7 @@ model AdminUser {
   companies        Company[]
   sessions         Session[]
   expenseDays      ExpenseDay[] @relation("ManagerExpenseDays")
+  expenseDefaults  ExpenseDefault[] @relation("ManagerExpenseDefaults")
   guestInvitations GuestInvitation[] @relation("ManagerGuestInvitations")
   designTemplates  DesignTemplate[] @relation("ManagerDesignTemplates")
   nfcPlaques       NfcPlaque[]      @relation("NfcPlaques")
@@ -450,10 +451,53 @@ model DayEvent {
   salaries    SalaryExpense[]
   additionals AdditionalExpense[]
   services    ServiceExpense[]
+  // When the default expenses were filled in here, or cleared. Set either way,
+  // so a department somebody emptied is not filled in again by itself.
+  defaultsAt  DateTime?
   createdAt   DateTime            @default(now())
 
   @@unique([dayId, type])
   @@index([dayId])
+}
+
+// The expenses a department starts a new day with, kept by each Restaurant
+// Manager for their own ledger. `lines` is checked by expense.schema.ts.
+model ExpenseDefault {
+  id        String    @id @default(cuid())
+  managerId String
+  manager   AdminUser @relation("ManagerExpenseDefaults", fields: [managerId], references: [id], onDelete: Cascade)
+  type      String // NAHOR | FOTIHA | TUI | OTHERS
+  lines     Json      @default("[]")
+  // Days before this were recorded without it and are never filled in.
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([managerId, type])
+}
+
+// A booking somebody began: in the kiosk, the booking wizard or the Events form.
+// Bookings themselves are counted from Event, so a row here matters in two cases:
+// `eventId` is null (never finished), or `deletedAt` is set (booked, then deleted,
+// which leaves no Event to count). See utils/bookingAttempts.ts.
+model BookingAttempt {
+  id            String     @id // made in the browser, so a repeated save is one row
+  restaurantId  String
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  section       String     @default("BANQUET")
+  source        String // KIOSK | WIZARD | FORM
+  step          String? // how far they got
+  customerName  String?
+  customerPhone String?
+  eventDate     DateTime?
+  startedBy     String?
+  // Not relations: a deleted booking must leave its row behind.
+  eventId       String?    @unique
+  eventNumber   Int?
+  deletedAt     DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([restaurantId, createdAt])
 }
 
 model ProductExpense {
@@ -655,6 +699,7 @@ model Restaurant {
   menuSubcategories MenuSubcategory[]
   tableCategories TableCategory[]
   halls           Hall[]
+  bookingAttempts BookingAttempt[]
   invitations     Invitation[]
   reviews         Review[]
   extraServices   ExtraService[]

@@ -8,6 +8,8 @@ import { useTabletStore } from '../store/tablet.store';
 import { eventService } from '../services/event.service';
 import { httpClient } from '../services/http';
 import networkingLogoSrc from '../assets/networking-logo.png';
+import { attemptDone, currentAttempt } from '../utils/bookingAttempt';
+import { clearSessionDraft, EVENT_FORM_DRAFT_KEY } from '../hooks/useSessionDraft';
 import { Locale, locales, translate } from '../utils/translate';
 import { getPhotoUrl } from '../utils/photoUrl';
 import { KioskBookingSteps } from './BookingWizardPage';
@@ -566,6 +568,7 @@ export const TabletSummaryPage = () => {
         ? await eventService.update(editingEventId, menuFields)
         : await eventService.create({
             ...menuFields,
+            attemptId: currentAttempt('KIOSK'),
             // A general-dining table is a reservation and nothing else, so the
             // event type is left to the column's own default rather than
             // sending whatever the hidden menu happened to be left on.
@@ -579,6 +582,10 @@ export const TabletSummaryPage = () => {
             groomName:           surface.eventType && eventType === 'WEDDING' && groomName.trim() ? groomName.trim() : undefined,
             honoreePersonName:   surface.eventType && !['BIRTHDAY', 'WEDDING'].includes(eventType) && honoreePersonName.trim() ? honoreePersonName.trim() : undefined,
           });
+      attemptDone('KIOSK');
+      // The Events form this was opened from still holds the same details, and
+      // would save them as a second booking.
+      clearSessionDraft(EVENT_FORM_DRAFT_KEY);
       setConfirmedEventId(event.id);
       setConfirmedSession(session);
       setConfirmedExportSnapshot({

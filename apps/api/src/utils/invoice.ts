@@ -96,3 +96,19 @@ export function invoicePaidCents(event: InvoiceEvent): number {
 export function invoiceOutstandingCents(event: InvoiceEvent): number {
   return Math.max(0, invoiceTotalCents(event) - invoicePaidCents(event));
 }
+
+/**
+ * What is still OWED: nothing on a cancelled booking, whose invoice is void, nor
+ * on a closed one, which was settled when it was closed. Every total of debts
+ * uses this; `invoiceOutstandingCents` is the bare subtraction a payment is
+ * checked against.
+ */
+export function owedCents(event: InvoiceEvent & { status?: string }): number {
+  return event.status === 'CANCELLED' || event.status === 'COMPLETED' ? 0 : invoiceOutstandingCents(event);
+}
+
+/** A form somebody opened and left: nobody's name, no phone and no money. Not a booking. */
+export function isBlankBooking(event: InvoiceEvent & { customerName?: string | null; customerPhone?: string | null }): boolean {
+  return !event.customerName?.trim() && !event.customerPhone?.trim()
+    && invoiceTotalCents(event) === 0 && invoicePaidCents(event) === 0;
+}

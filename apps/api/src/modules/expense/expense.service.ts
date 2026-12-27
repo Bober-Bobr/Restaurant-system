@@ -1,6 +1,7 @@
 import createHttpError from 'http-errors';
 import { attachBookings, ledgerSlot, type LedgerBooking } from '../../utils/ledgerBookings.js';
 import { WHOLE_RESTAURANT, withAutoHalls, type LedgerHall } from '../../utils/ledgerHalls.js';
+import { isUnfilled, isUntouched, ledgerToday, toFill } from '../../utils/expenseDefaults.js';
 import type { Section } from '../../utils/section.js';
 import type { Actor } from '../events/event.activity.js';
 import {
@@ -10,10 +11,8 @@ import {
   type UpdateDayData,
   type UpdateEventData
 } from './expense.repository.js';
+import { defaultLineSchema, type DefaultLine } from './expense.schema.js';
 
-function todayStr(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 function addDays(date: string, delta: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + delta);
@@ -40,7 +39,74 @@ export class ExpenseService {
       await this.repo.openDays(managerId, missing);
       days = await this.repo.listDays(managerId);
     }
-    return withAutoHalls(attachBookings(days, bookings), halls);
+    let rows = attachBookings(days, bookings);
+    if (await this.fillDefaults(managerId, rows)) {
+      rows = attachBookings(await this.repo.listDays(managerId), bookings);
+    }
+    return withAutoHalls(rows, halls);
+  }
+
+  // ── Default expenses (utils/expenseDefaults.ts) ──
+
+  /** Each department's default lines. A line that no longer reads is dropped, not fatal. */
+  async listDefaults(managerId: string) {
+    const [rows, halls] = await Promise.all([this.repo.listDefaults(managerId), this.repo.halls(managerId)]);
+    const known = new Set([WHOLE_RESTAURANT, ...halls.map((one) => one.id)]);
+    return rows.map((row) => ({
+      type: row.type, createdAt: row.createdAt, updatedAt: row.updatedAt,
+      lines: (Array.isArray(row.lines) ? row.lines : []).flatMap((line) => {
+        const read = defaultLineSchema.safeParse(line);
+        if (!read.success) return [];
+        // A hall deleted since means "automatic", as on any other line.
+        return [{ ...read.data, hall: read.data.hall && known.has(read.data.hall) ? read.data.hall : null }];
+      }),
+    })).filter((row) => row.lines.length > 0);
+  }
+
+  private async fillDefaults(managerId: string, days: Parameters<typeof toFill>[0]): Promise<boolean> {
+    const defaults = await this.listDefaults(managerId);
+    const lines = new Map(defaults.map((one) => [one.type, one.lines]));
+    let filled = false;
+    for (const one of toFill(days, defaults)) {
+      filled = (await this.repo.replaceExpenses(one.id, lines.get(one.type)!, true)) || filled;
+    }
+    return filled;
+  }
+
+  /**
+   * Save a department's default. Days from today on that still hold the OLD
+   * default exactly are given the new one, or every booking already in the book
+   * would keep the prices of the day it was opened. An empty default is removed.
+   */
+  async saveDefault(managerId: string, type: string, lines: DefaultLine[]) {
+    for (const hall of new Set(lines.map((one) => one.hall))) await this.requireHall(managerId, hall);
+    const before = (await this.listDefaults(managerId)).find((one) => one.type === type)?.lines ?? [];
+    if (lines.length === 0) await this.repo.deleteDefault(managerId, type);
+    else await this.repo.saveDefault(managerId, type, lines);
+    let updated = 0;
+    if (before.length > 0) {
+      for (const event of await this.repo.departmentsFrom(managerId, type, ledgerToday())) {
+        if (!isUntouched(event, before) || isUntouched(event, lines)) continue;
+        await this.repo.replaceExpenses(event.id, lines);
+        updated += 1;
+      }
+    }
+    return { updated };
+  }
+
+  /** Fill an EMPTY department from its default. Never over figures somebody typed. */
+  async applyDefaults(managerId: string, eventId: string) {
+    const event = await this.repo.findEvent(eventId);
+    if (!event || event.day.managerId !== managerId) throw createHttpError(404, 'Event not found');
+    if (!isUnfilled(event)) throw createHttpError(409, 'This department already has expenses.');
+    const saved = (await this.listDefaults(managerId)).find((one) => one.type === event.type);
+    if (!saved) throw createHttpError(404, 'There is no default for this department yet.');
+    await this.repo.replaceExpenses(eventId, saved.lines);
+  }
+
+  async clearExpenses(managerId: string, eventId: string) {
+    await this.requireOwnEvent(managerId, eventId);
+    await this.repo.replaceExpenses(eventId, []);
   }
 
   listHalls(managerId: string): Promise<LedgerHall[]> {
@@ -72,31 +138,38 @@ export class ExpenseService {
     );
   }
 
-  // Create the next day with its four event departments. Each event copies the
-  // previous day's matching event's line *structure* (names/units); every number
-  // (allocation, quantities, amounts) starts blank.
+  /**
+   * Create a day with its four departments: the date asked for, else today, else
+   * the next day without a page. (Counting from the LATEST day stopped working
+   * once bookings opened days months ahead.)
+   *
+   * A department with a default starts from it. One without copies the names and
+   * units of the last day that had any, with every number blank.
+   */
   async createDay(managerId: string, date?: string) {
-    const latest = await this.repo.latestDay(managerId);
-    const targetDate = date ?? (latest ? addDays(latest.date, 1) : todayStr());
+    let targetDate = date ?? ledgerToday();
+    let existing = await this.repo.findDay(managerId, targetDate);
+    if (existing && date) return existing;
+    while (existing) {
+      targetDate = addDays(targetDate, 1);
+      existing = await this.repo.findDay(managerId, targetDate);
+    }
 
-    const existing = await this.repo.findDay(managerId, targetDate);
-    if (existing) return existing;
-
+    const [source, defaults] = await Promise.all([
+      this.repo.lastWritten(managerId, targetDate), this.listDefaults(managerId),
+    ]);
     const day = await this.repo.createDay(managerId, targetDate);
-
-    if (latest) {
-      for (const event of day.events) {
-        const src = latest.events.find((e) => e.type === event.type);
-        if (!src) continue;
-        if (src.products.length || src.salaries.length || src.additionals.length || src.services.length) {
-          await this.repo.cloneLines(
-            event.id,
-            src.products.map((p) => ({ name: p.name, unit: p.unit })),
-            src.salaries.map((s) => ({ name: s.name })),
-            src.additionals.map((a) => ({ name: a.name })),
-            src.services.map((s) => ({ name: s.name }))
-          );
-        }
+    for (const event of day.events) {
+      const src = source?.events.find((e) => e.type === event.type);
+      const standard = defaults.find((one) => one.type === event.type);
+      if (standard) await this.repo.replaceExpenses(event.id, standard.lines);
+      if (!src) continue;
+      const products = standard ? [] : src.products.map((p) => ({ name: p.name, unit: p.unit }));
+      const salaries = standard ? [] : src.salaries.map((s) => ({ name: s.name }));
+      const additionals = standard ? [] : src.additionals.map((a) => ({ name: a.name }));
+      const services = src.services.map((s) => ({ name: s.name }));
+      if (products.length + salaries.length + additionals.length + services.length > 0) {
+        await this.repo.cloneLines(event.id, products, salaries, additionals, services);
       }
     }
     return this.repo.findDayById(day.id);
@@ -106,8 +179,8 @@ export class ExpenseService {
   async selectionForExport(managerId: string, dayIds: string[]) {
     const rows = await this.repo.listByIds(managerId, dayIds);
     const dates = rows.map((r) => r.date);
-    const fromDate = dates[0] ?? todayStr();
-    const endDate = dates[dates.length - 1] ?? todayStr();
+    const fromDate = dates[0] ?? ledgerToday();
+    const endDate = dates[dates.length - 1] ?? ledgerToday();
     const bookings = await this.bookingsOf(managerId, { fromKey: fromDate, toKey: endDate });
     return { rows: attachBookings(rows, bookings), fromDate, endDate };
   }

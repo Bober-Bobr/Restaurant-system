@@ -1,4 +1,4 @@
-import type { LedgerHall, AdditionalExpense, DayEvent, DayExtraExpense, ExpenseDay, ProductExpense, SalaryExpense, ServiceExpense } from '../types/domain';
+import type { DefaultExpenseLine, ExpenseDefault, LedgerHall, AdditionalExpense, DayEvent, DayExtraExpense, ExpenseDay, ProductExpense, SalaryExpense, ServiceExpense } from '../types/domain';
 import { httpClient } from './http';
 
 export const expenseService = {
@@ -10,8 +10,8 @@ export const expenseService = {
     const { data } = await httpClient.get<LedgerHall[]>('/expenses/halls');
     return data;
   },
-  // No date → the API creates the day after the latest one (or today), pre-filled
-  // with the previous day's allocation and expense lines.
+  // No date → the API opens today, or the next day that has no page yet. Each
+  // department starts from its default expenses.
   async createDay(date?: string) {
     const { data } = await httpClient.post<ExpenseDay>('/expenses/days', date ? { date } : {});
     return data;
@@ -48,6 +48,23 @@ export const expenseService = {
   ) {
     const { data } = await httpClient.patch<DayEvent>(`/expenses/events/${id}`, payload);
     return data;
+  },
+
+  // ── Default expenses ──
+  async listDefaults() {
+    const { data } = await httpClient.get<ExpenseDefault[]>('/expenses/defaults');
+    return data;
+  },
+  /** Replaces a department's default; no lines removes it. Untouched later days follow. */
+  async saveDefault(type: string, lines: DefaultExpenseLine[]) {
+    const { data } = await httpClient.put<{ updated: number }>(`/expenses/defaults/${type}`, { lines });
+    return data;
+  },
+  async applyDefaults(eventId: string) {
+    await httpClient.post(`/expenses/events/${eventId}/defaults`, {});
+  },
+  async clearExpenses(eventId: string) {
+    await httpClient.post(`/expenses/events/${eventId}/clear`, {});
   },
 
   // A booking's price. The server writes it to the invoice, so the Invoices

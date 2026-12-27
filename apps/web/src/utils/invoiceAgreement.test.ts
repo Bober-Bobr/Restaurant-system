@@ -172,3 +172,32 @@ describe('what an invoice is made of', () => {
     expect(api.invoiceTotalCents(asApi)).toBe(1_250_000_00);
   });
 });
+
+describe('what is still owed, and what is no booking at all', () => {
+  const event = (over: object) => ({
+    guestCount: 10, status: 'CONFIRMED', customerName: 'Ali', customerPhone: null, depositCents: 0,
+    tableCategory: { ratePerPerson: 100_00 }, selections: [], payments: [{ amountCents: 300_00 }], ...over,
+  }) as unknown as Event;
+  const nothing = { customerName: ' ', tableCategory: null, payments: [] };
+
+  for (const [name, over, owed] of [
+    ['a standing booking owes the rest', {}, 700_00],
+    ['a cancelled one owes nothing', { status: 'CANCELLED' }, 0],
+    ['nor does a closed one, whatever its arithmetic says', { status: 'COMPLETED' }, 0],
+  ] as const) {
+    it(name, () => {
+      expect(web.owedCents(event(over))).toBe(owed);
+      expect(api.owedCents(event(over) as never)).toBe(owed);
+    });
+  }
+
+  it('a form nobody filled in is not a booking; a name, a phone or any money makes it one', () => {
+    for (const [over, blank] of [
+      [nothing, true], [{ ...nothing, customerName: 'Ali' }, false], [{ ...nothing, customerPhone: '90' }, false],
+      [{ ...nothing, depositCents: 1_00 }, false], [{ ...nothing, tableCategory: { ratePerPerson: 1_00 } }, false],
+    ] as const) {
+      expect(web.isBlankBooking(event(over))).toBe(blank);
+      expect(api.isBlankBooking(event(over) as never)).toBe(blank);
+    }
+  });
+});

@@ -6,6 +6,7 @@ import { useLedgerDay } from '../utils/ledgerDay';
 import { QUERY_KEY, REFRESH_MS, readUsdPref, writeUsdPref } from './ExpenseLedgerPage';
 import type { DayExtraExpense, ExpenseDay } from '../types/domain';
 import { useAdminStore } from '../store/admin.store';
+import { dayHeading } from '../utils/bookingCalendar';
 import { translate } from '../utils/translate';
 import { groupDigits, parseUsdToCents, parseWholeSum, usdInputValue } from '../utils/currency';
 import { MAX_USD_CENTS, formatMoney, hasUsd, sumMoney, type Money } from '../utils/ledgerMoney';
@@ -35,12 +36,7 @@ export const AdditionalExpensesPage = () => {
   const { idx, open: openDay } = useLedgerDay(days);
 
   const current = days[idx];
-  const dateLabel = current
-    ? new Date(`${current.date}T00:00:00`).toLocaleDateString(
-        locale === 'uz' ? 'uz-UZ' : locale === 'ru' ? 'ru-RU' : 'en-US',
-        { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }
-      )
-    : '';
+  const dateLabel = current ? dayHeading(locale, t)(current.date) : '';
 
   const arrowBtn = (enabled: boolean): React.CSSProperties => ({
     width: 42, height: 42, borderRadius: 12, flexShrink: 0,
@@ -68,7 +64,7 @@ export const AdditionalExpensesPage = () => {
             <button type="button" aria-label={t('older_day')} style={arrowBtn(idx < days.length - 1)}
               onClick={() => { if (idx < days.length - 1) openDay(idx + 1); }}>‹</button>
             <div style={{ flex: 1, textAlign: 'center' }}>
-              <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--lx-f8fafc, #f8fafc)', textTransform: 'capitalize' }}>{dateLabel}</p>
+              <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--lx-f8fafc, #f8fafc)' }}>{dateLabel}</p>
               <p style={{ margin: '2px 0 0', fontSize: 11, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>{idx + 1} / {days.length}</p>
             </div>
             <button type="button" aria-label={t('newer_day')} style={arrowBtn(idx > 0)}

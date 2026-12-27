@@ -1,4 +1,4 @@
-import type { TranslationKey } from './translate';
+import type { Locale, TranslationKey } from './translate';
 
 /**
  * The month-grid arithmetic both booking calendars draw with — the admin's
@@ -98,4 +98,23 @@ export function byLocalDay<T extends { eventDate: string }>(rows: T[]): Map<stri
     list.sort((a, b) => new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime());
   }
   return map;
+}
+
+/**
+ * A 'YYYY-MM-DD' as a heading.
+ *
+ * Uzbek is spelled out from our own month names, because Chrome ships no long
+ * Uzbek date and `Intl` answered "2026 M10 24, Sat". The first letter is raised
+ * here rather than with `text-transform: capitalize`, which capitalises every
+ * word ("24 Октября 2026 Г.").
+ */
+export function dayHeading(locale: Locale, t: (key: TranslationKey) => string): (date: string) => string {
+  const intl = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return (date) => {
+    const at = new Date(`${date}T00:00:00`);
+    const text = locale === 'uz'
+      ? `${at.getDate()}-${t(MONTH_KEYS[at.getMonth()]).toLocaleLowerCase('uz')} ${at.getFullYear()}, ${t(WEEKDAY_KEYS[(at.getDay() + 6) % 7])}`
+      : intl.format(at);
+    return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+  };
 }

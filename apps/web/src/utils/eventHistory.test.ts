@@ -56,8 +56,8 @@ describe('a booking\'s history in words', () => {
 describe('where it is shown', () => {
   it('on both pages from one component, with the payer beside every payment', () => {
     expect(read('components/events/EventList.tsx')).toContain('<EventPeople event={event} t={t} showPayment />');
-    const bills = read('pages/AdminInvoicesPage.tsx');
-    expect(bills).toContain('<EventPeople event={event} t={t} />');
+    const bills = read('components/bills/BillCard.tsx');
+    expect(bills).toContain('<EventPeople event={event} t={t} historyKey={billKey(event)} load={() => actions.activity(event)} />');
     expect(bills).toContain("p.createdBy || t('hist_unknown')");
   });
 });

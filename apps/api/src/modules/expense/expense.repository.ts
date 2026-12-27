@@ -1,6 +1,7 @@
 import { prisma } from '../../db/prisma.js';
 import { bookingsManagers, ledgerBookings } from '../../utils/ledgerBookings.js';
 import type { LedgerHall } from '../../utils/ledgerHalls.js';
+import type { DefaultLine } from './expense.schema.js';
 
 export const EVENT_TYPES = ['NAHOR', 'FOTIHA', 'TUI', 'OTHERS'] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -122,8 +123,16 @@ export class ExpenseRepository {
     return prisma.expenseDay.findUnique({ where: { id }, include: dayInclude });
   }
 
-  latestDay(managerId: string) {
-    return prisma.expenseDay.findFirst({ where: { managerId }, orderBy: { date: 'desc' }, include: dayInclude });
+  /** The last day before this one with any line written in it. */
+  lastWritten(managerId: string, before: string) {
+    const some = { some: {} };
+    return prisma.expenseDay.findFirst({
+      where: {
+        managerId, date: { lt: before },
+        events: { some: { OR: [{ products: some }, { salaries: some }, { additionals: some }, { services: some }] } },
+      },
+      orderBy: { date: 'desc' }, include: dayInclude,
+    });
   }
 
   // A new day starts with its four (empty) event departments.
@@ -143,6 +152,61 @@ export class ExpenseRepository {
       ...services.map((s, i) => prisma.serviceExpense.create({ data: { name: s.name, amountSum: 0, amountUsdCents: 0, eventId, sortOrder: i } }))
     ];
     if (ops.length) await prisma.$transaction(ops);
+  }
+
+  // ── Default expenses ──
+
+  listDefaults(managerId: string) {
+    return prisma.expenseDefault.findMany({ where: { managerId } });
+  }
+
+  saveDefault(managerId: string, type: string, lines: DefaultLine[]) {
+    return prisma.expenseDefault.upsert({
+      where: { managerId_type: { managerId, type } },
+      create: { managerId, type, lines }, update: { lines },
+    });
+  }
+
+  deleteDefault(managerId: string, type: string) {
+    return prisma.expenseDefault.deleteMany({ where: { managerId, type } });
+  }
+
+  /**
+   * Replace a department's spending lines, all or nothing. `onlyIfNew` is for
+   * filling in by itself: two pages open at once both find the department empty,
+   * and the one that sets the mark is the one that fills it.
+   */
+  async replaceExpenses(eventId: string, lines: DefaultLine[], onlyIfNew = false) {
+    return prisma.$transaction(async (tx) => {
+      const claimed = await tx.dayEvent.updateMany({
+        where: { id: eventId, ...(onlyIfNew ? { defaultsAt: null } : {}) }, data: { defaultsAt: new Date() },
+      });
+      if (claimed.count === 0) return false;
+      await tx.productExpense.deleteMany({ where: { eventId } });
+      await tx.salaryExpense.deleteMany({ where: { eventId } });
+      await tx.additionalExpense.deleteMany({ where: { eventId } });
+      const of = (kind: DefaultLine['kind']) => lines.filter((line) => line.kind === kind);
+      const line = (one: DefaultLine, sortOrder: number) => ({
+        eventId, sortOrder, name: one.name, amountSum: one.amountSum, amountUsdCents: one.amountUsdCents, hall: one.hall,
+      });
+      await tx.productExpense.createMany({
+        data: of('PRODUCT').map((one, i) => ({ ...line(one, i), quantity: one.quantity, unit: one.unit })),
+      });
+      await tx.salaryExpense.createMany({ data: of('SALARY').map(line) });
+      await tx.additionalExpense.createMany({ data: of('ADDITIONAL').map(line) });
+      return true;
+    });
+  }
+
+  findEvent(id: string) {
+    return prisma.dayEvent.findUnique({ where: { id }, include: { ...eventInclude, day: { select: { managerId: true } } } });
+  }
+
+  /** The departments of this type from a day on, with their lines. */
+  departmentsFrom(managerId: string, type: string, date: string) {
+    return prisma.dayEvent.findMany({
+      where: { type, defaultsAt: { not: null }, day: { managerId, date: { gte: date }, isClosed: false } }, include: eventInclude,
+    });
   }
 
   updateDay(id: string, data: UpdateDayData) {

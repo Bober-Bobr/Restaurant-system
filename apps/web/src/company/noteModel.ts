@@ -1,3 +1,4 @@
+import { newId } from '../utils/newId';
 import { addMoney, ZERO_MONEY, type Money } from '../utils/ledgerMoney';
 import { groupDigits, parseUsdToCents, parseWholeSum, usdInputValue } from '../utils/currency';
 import type { ChecklistItem, Note, NoteInput, NoteKind, SummaryRow } from '../services/companyNote.service';
@@ -14,11 +15,7 @@ export type NoteForm = Omit<NoteInput, 'amountSum' | 'amountUsdCents'> & { sumTe
 export const dayKey = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-/** A fresh id. `randomUUID` exists on secure pages only; the fallback is for plain-http development. */
-export function newId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  return [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
+export { newId };
 
 /**
  * Notes begun on this page that the server has not got yet.

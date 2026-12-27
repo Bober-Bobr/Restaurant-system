@@ -8,7 +8,9 @@ import { invoiceOutstandingCents, overdueDebtEvents, pendingDebtEvents } from '.
 import type { Event } from '../types/domain';
 
 const formatDate = (iso: string, locale: string) =>
-  new Date(iso).toLocaleDateString(locale === 'ru' ? 'ru-RU' : locale === 'uz' ? 'uz-UZ' : 'en-US', {
+  // Chrome has no Uzbek month names, so an Uzbek reader gets 27.12.2026.
+  locale === 'uz' ? new Date(iso).toLocaleDateString('ru-RU') :
+  new Date(iso).toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'en-US', {
     year: 'numeric', month: 'short', day: 'numeric',
   });
 
@@ -75,7 +77,7 @@ export const AdminNotificationsPage = () => {
                   </p>
                 </div>
                 <Link
-                  to="/admin/invoices"
+                  to={`/admin/invoices?bill=${event.id}`}
                   className="adm-btn-ghost"
                   style={{ fontSize: 13, textDecoration: 'none', whiteSpace: 'nowrap' }}
                 >
@@ -124,7 +126,7 @@ export const AdminNotificationsPage = () => {
                       {t('event_date')}: {formatDate(event.eventDate, locale)}
                     </p>
                   </div>
-                  <Link to="/admin/invoices" className="adm-btn-ghost"
+                  <Link to={`/admin/invoices?bill=${event.id}`} className="adm-btn-ghost"
                     style={{ fontSize: 13, textDecoration: 'none', whiteSpace: 'nowrap' }}>
                     {t('invoices')} →
                   </Link>

@@ -97,9 +97,9 @@ describe('a recorded dollar amount can never be hidden', () => {
     // The price fields are inside a department; a switch only on the overview
     // is a column nobody can turn on from where they need it.
     // The row carrying the back button out of the open department.
-    const back = ledger.indexOf('‹ {t(EVENT_LABEL_KEY[activeEvent.type])}');
-    expect(back).toBeGreaterThan(-1);
-    expect(ledger.slice(back, back + 400)).toContain('<UsdSwitch');
+    const dept = ledger.slice(ledger.indexOf('if (activeEvent) {'), ledger.indexOf('<EventPanel event={activeEvent}'));
+    expect(dept).toContain('className="led-back"');
+    expect(dept).toContain('<UsdSwitch');
   });
 
   it('the day\'s check covers revenue, spending AND the extras', () => {

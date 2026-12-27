@@ -138,11 +138,11 @@ describe('event numbers stay unique across the whole restaurant', () => {
 describe('the schema and the migration', () => {
   const schema = read('prisma/schema.prisma');
 
-  it('carries a section on each of the four models, defaulting to Banquet', () => {
+  it('carries a section on each of the four models and on a booking attempt, defaulting to Banquet', () => {
     // The default is what makes the deploy invisible: every existing row is a
     // banquet row, and nothing has to be backfilled.
     const sections = [...schema.matchAll(/section\s+String\s+@default\("BANQUET"\)/g)];
-    expect(sections).toHaveLength(4);
+    expect(sections).toHaveLength(5);
   });
 
   it('moves name uniqueness into the section for halls and packages', () => {

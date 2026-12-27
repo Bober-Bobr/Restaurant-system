@@ -15,6 +15,7 @@ const ALLOWED: [method: string, path: RegExp][] = [
   ['GET', /^\/events(\/\d+)?$/],
   ['POST', /^\/events$/],
   ['PATCH', /^\/events\/\d+$/],
+  ['PUT', /^\/booking-attempts\/[^/]+$/],
   ['GET', /^\/(halls|table-categories|menu-items|subcategories|extra-services|restaurants)$/],
   ['GET', /^\/floor-map(\/day)?$/],
   ['POST', /^\/floor-map\/areas\/[^/]+\/day-layout$/],

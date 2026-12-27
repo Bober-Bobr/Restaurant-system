@@ -18,6 +18,7 @@ import {
   featureBox, firstBadFeature, moveFeature, moveLabelTo, newFeature, removePolygonCorner, reorderFeature,
   resizeFeature, setBoxShape, setPolygonPoint, toPolygon, withColor, withLabel,
 } from '../utils/floorFeatures';
+import { attemptDone, currentAttempt } from '../utils/bookingAttempt';
 import { translate } from '../utils/translate';
 import {
   assignsNoTables, dayKey, seatedAtTables, seatsRemaining, tableFill, tableHolders, tablesByHallOf,
@@ -916,7 +917,8 @@ export const FloorMapPage = ({ flow }: { flow?: BookingFlow } = {}) => {
           ...fields,
           ...(kind ? {} : { status: undefined }),
         })
-        : await eventService.create(fields);
+        : await eventService.create({ ...fields, attemptId: currentAttempt('WIZARD') });
+      attemptDone('WIZARD');
       setPicked({});
       await queryClient.invalidateQueries({ queryKey: DAY_KEY(day) });
       flow.onCreated({ eventNumber: created.id, hallId: current.id, guests });

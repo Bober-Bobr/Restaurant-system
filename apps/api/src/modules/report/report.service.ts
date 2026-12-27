@@ -28,7 +28,7 @@
  */
 
 import { AdminRole } from '@prisma/client';
-import { invoiceOutstandingCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
+import { owedCents, invoicePaidCents, invoiceTotalCents } from '../../utils/invoice.js';
 import {
   addProfit, dayProfit, departmentGuests, departmentProfit, marginPct, marginPctUsd, toTiyin, totalProfit, zeroProfit,
   type LedgerDay, type Profit,
@@ -201,7 +201,7 @@ function summariseBookings(rows: BookingRow[], scope: ReportScope) {
   const money = live.reduce((acc, row) => ({
     invoicedCents: acc.invoicedCents + invoiceTotalCents(row),
     collectedCents: acc.collectedCents + invoicePaidCents(row),
-    outstandingCents: acc.outstandingCents + invoiceOutstandingCents(row),
+    outstandingCents: acc.outstandingCents + owedCents(row),
   }), { invoicedCents: 0, collectedCents: 0, outstandingCents: 0 });
 
   const byStatusMap = new Map<string, number>();
@@ -387,7 +387,7 @@ export async function calendarReport(scope: ReportScope, month: string) {
       tables: row.floorTables.map((one) => one.floorTable.label),
       invoicedCents: invoiceTotalCents(row),
       collectedCents: invoicePaidCents(row),
-      outstandingCents: invoiceOutstandingCents(row),
+      outstandingCents: owedCents(row),
     })),
     days: dayRows,
   };
