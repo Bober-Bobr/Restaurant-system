@@ -13,7 +13,7 @@ import { translate, type Locale } from '../../utils/translate';
 import { AdjustTotal, type AdjustStart } from '../events/AdjustTotal';
 import { EventPeople } from '../events/EventPeople';
 import { MoneyInput } from '../ui/MoneyInput';
-import { billKey, type Bill, type BillActions } from './billsModel';
+import type { Bill, BillActions } from './billsModel';
 
 type TFn = (key: Parameters<typeof translate>[0], params?: Record<string, string | number>) => string;
 
@@ -39,14 +39,12 @@ const formatDate = (iso: string, locale: string) => locale === 'uz' ? shortWhen(
  * One bill: a row that says who, when, where and how much is left, and opens into
  * the whole invoice with everything that can be done to it.
  */
-export const BillCard = ({ event, open, onToggle, actions, onChanged, restaurantName, link, t, locale }: {
+export const BillCard = ({ event, open, onToggle, actions, onChanged, link, t, locale }: {
   event: Bill;
   open: boolean;
   onToggle: () => void;
   actions: BillActions;
   onChanged: () => void;
-  /** Named only where bills of several restaurants are listed together. */
-  restaurantName?: string;
   /** Where this booking is found elsewhere in the same app. */
   link?: { to: string; label: string } | null;
   t: TFn; locale: Locale;
@@ -57,9 +55,6 @@ export const BillCard = ({ event, open, onToggle, actions, onChanged, restaurant
   const debt = isDebt(event);
   const overdue = debt && !!event.debtDeadline && new Date(event.debtDeadline).getTime() < Date.now();
   const typeKey = EVENT_TYPE_KEY[event.eventType ?? ''];
-  const where = [
-    restaurantName, event.hall?.name, event.uid && event.section === 'SMALL_BANQUET' ? t('rep_section_small') : null,
-  ].filter(Boolean).join(' · ');
 
   return (
     <article className={`bill${open ? ' is-open' : ''}${overdue ? ' is-late' : ''}`}>
@@ -67,7 +62,7 @@ export const BillCard = ({ event, open, onToggle, actions, onChanged, restaurant
         <span className="bill-who">
           <strong><b>#{event.id}</b> {event.customerName?.trim() || '—'}</strong>
           <small>{formatDate(event.eventDate, locale)}{typeKey && ` · ${t(typeKey)}`}</small>
-          {where && <small>{where}</small>}
+          {event.hall?.name && <small>{event.hall.name}</small>}
         </span>
         <span className="bill-state">
           <span className="adm-badge" style={{ background: status.bg, color: status.fg, border: `1px solid ${status.border}` }}>{t(status.key)}</span>
@@ -400,7 +395,7 @@ const BillDetails = ({ event, actions, onChanged, link, t, locale }: {
         </div>
 
         <div style={{ borderTop: '1px solid rgba(var(--lx-w, 255,255,255), 0.06)', paddingTop: 10, marginTop: 12 }}>
-          <EventPeople event={event} t={t} historyKey={billKey(event)} load={() => actions.activity(event)} />
+          <EventPeople event={event} t={t} />
         </div>
 
         {/* Action */}
@@ -423,6 +418,7 @@ const BillDetails = ({ event, actions, onChanged, link, t, locale }: {
               disabled={pdfBusy} onClick={() => void downloadPdf()}>
               ⬇ {t('download_pdf')}
             </button>
+            {link && <Link to={link.to} className="adm-btn-ghost bill-link" style={{ fontSize: 13 }}>{link.label}</Link>}
           </div>
           {isCancelled ? (
             <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(var(--lx-s, 226,232,240), calc(0.4 + var(--lx-boost, 0)))' }}>—</span>

@@ -1,13 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { reportService, type FunnelFate, type FunnelReport } from '../../services/report.service';
-import { shortWhen } from '../../utils/eventHistory';
-import { translate, type Locale, type TranslationKey } from '../../utils/translate';
-import { CH_HEX } from '../charts/Charts';
+import { CH_HEX } from '../components/charts/Charts';
+import type { FunnelFate, FunnelReport } from '../services/report.service';
+import { shortWhen } from '../utils/eventHistory';
+import type { TranslationKey } from '../utils/translate';
 
 type TFn = (key: TranslationKey, params?: Record<string, string | number>) => string;
 
-const PERIODS = [30, 90, 365];
 /** Every bar is named beside it, so no colour has to be told from another. */
 const FATES: { id: FunnelFate; label: TranslationKey; hint: TranslationKey; fill: string }[] = [
   { id: 'booked', label: 'fun_booked', hint: 'fun_booked_hint', fill: CH_HEX.revenue },
@@ -29,46 +27,15 @@ export const share = (part: number, of: number): string => {
 };
 
 /** How many bookings were begun, how many were made, and who was lost on the way. */
-export const BookingFunnel = ({ restaurantId, onOpenBill, locale }: {
-  restaurantId?: string; onOpenBill: (id: string) => void; locale: Locale;
-}) => {
-  const t: TFn = (key, params) => translate(key, locale, params);
-  const [days, setDays] = useState(30);
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['rep-funnel', restaurantId ?? '', days],
-    queryFn: () => {
-      const now = new Date();
-      return reportService.funnel({ restaurantId, from: new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1), to: now });
-    },
-    refetchInterval: 60_000,
-    placeholderData: (previous) => previous,
-  });
-
-  return (
-    <section className="adm-card fun">
-      <style>{FUNNEL_CSS}</style>
-      <div className="fun-top">
-        <h2 className="adm-heading">{t('fun_title')}</h2>
-        <div className="fun-periods" role="group" aria-label={t('fun_title')}>
-          {PERIODS.map((one) => (
-            <button key={one} type="button" aria-pressed={days === one} onClick={() => setDays(one)}>{t('rep_last_days', { days: one })}</button>
-          ))}
-        </div>
-      </div>
-      {isLoading && <p className="fun-note">{t('loading')}</p>}
-      {isError && <p className="fun-note" role="alert">{t('something_went_wrong')}</p>}
-      {data && <Figures data={data} many={!restaurantId && data.restaurants.length > 1} onOpenBill={onOpenBill} t={t} />}
-    </section>
-  );
-};
-
-const Figures = ({ data, many, onOpenBill, t }: { data: FunnelReport; many: boolean; onOpenBill: (id: string) => void; t: TFn }) => {
+export const BookingsSection = ({ data, many, t }: { data: FunnelReport; many: boolean; t: TFn }) => {
   const [open, setOpen] = useState(false);
   const lostCount = data.started - data.booked;
   const nameOf = (id: string) => data.restaurants.find((one) => one.id === id)?.name ?? '';
 
   return (
-    <>
+    <section className="adm-card fun">
+      <style>{FUNNEL_CSS}</style>
+      <h2 className="adm-heading">{t('fun_title')}</h2>
       <div className="fun-lead">
         <p><span>{t('fun_started')}</span><strong>{data.started}</strong></p>
         <p><span>{t('fun_booked')}</span><strong>{data.booked}</strong></p>
@@ -136,9 +103,6 @@ const Figures = ({ data, many, onOpenBill, t }: { data: FunnelReport; many: bool
                     {one.eventDate && ` · ${t('fun_for_day', { date: shortWhen(one.eventDate).slice(0, 10) })}`}
                     {many && ` · ${nameOf(one.restaurantId)}`}
                   </p>
-                  {one.fate === 'cancelled' && (
-                    <button type="button" className="adm-btn-ghost" onClick={() => onOpenBill(one.id)}>{t('bill_open')}</button>
-                  )}
                 </li>
               ))}
               {lostCount > data.lost.length && <li><p>{t('fun_latest_only', { count: data.lost.length })}</p></li>}
@@ -146,7 +110,7 @@ const Figures = ({ data, many, onOpenBill, t }: { data: FunnelReport; many: bool
           )}
         </>
       )}
-    </>
+    </section>
   );
 };
 
@@ -154,12 +118,7 @@ const Figures = ({ data, many, onOpenBill, t }: { data: FunnelReport; many: bool
 const FUNNEL_CSS = `
   .fun { padding: 18px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
   .fun p { margin: 0; }
-  .fun-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .fun-top h2 { margin: 0; }
-  .fun-periods { display: flex; gap: 8px; }
-  .fun-periods button { min-height: 44px; padding: 0 14px; border-radius: 12px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700;
-    color: rgba(226,232,240,0.8); background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.14); }
-  .fun-periods button[aria-pressed="true"] { color: var(--adm-accent); background: rgba(var(--adm-accent-rgb), 0.15); border-color: var(--adm-accent); }
+  .fun h2 { margin: 0; }
   .fun-lead { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fun-lead p { padding: 12px 16px; border-radius: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); }
   .fun-lead span { font-size: 13px; line-height: 1.35; color: rgba(226,232,240,0.75); }
@@ -185,10 +144,9 @@ const FUNNEL_CSS = `
   .fun-lost b { color: #f1f5f9; }
   @media (max-width: 720px) {
     .fun { padding: 14px; }
-    .fun-periods { width: 100%; }
-    .fun-periods button { flex: 1; padding: 0 6px; }
     .fun-lead { gap: 8px; }
-    .fun-lead p { padding: 10px; }
+    .fun-lead p { padding: 10px 8px; }
+    .fun-lead span { font-size: 12px; overflow-wrap: anywhere; }
     .fun-lead strong { font-size: 23px; }
     .fun-rows li { grid-template-columns: minmax(0, 1fr) auto; }
     .fun-bar { grid-column: 1 / -1; grid-row: 2; }

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { eventService } from '../../services/event.service';
 import { useAuthStore, type AdminRole } from '../../store/auth.store';
-import type { Event, EventActivity } from '../../types/domain';
+import type { Event } from '../../types/domain';
 import { formatSum } from '../../utils/currency';
 import { changeLines, KIND_KEY, shortWhen } from '../../utils/eventHistory';
 import { ROLE_LABEL_KEY } from '../../utils/roleLabels';
@@ -17,15 +17,11 @@ type TFn = (key: TranslationKey, params?: Record<string, string | number>) => st
  * the whole history one press away. Shared by the Events page and the Bills, so
  * the two cannot name different people.
  */
-export const EventPeople = ({ event, t, showPayment = false, load, historyKey }: {
+export const EventPeople = ({ event, t, showPayment = false }: {
   event: Event;
   t: TFn;
   /** The Events list has no payments of its own to put a name beside; the Bills page has. */
   showPayment?: boolean;
-  /** Where the history is read from, for a booking the caller cannot reach by its number. */
-  load?: () => Promise<EventActivity[]>;
-  /** What tells it from another booking: numbers repeat between restaurants. */
-  historyKey?: string;
 }) => {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -40,7 +36,7 @@ export const EventPeople = ({ event, t, showPayment = false, load, historyKey }:
       <button ref={button} type="button" className="ev-people-more" onClick={() => setOpen(true)} aria-haspopup="dialog">
         {t('hist_open')}
       </button>
-      {open && <HistoryDialog event={event} t={t} onClose={close} load={load} historyKey={historyKey} />}
+      {open && <HistoryDialog event={event} t={t} onClose={close} />}
       <style>{PEOPLE_CSS}</style>
     </div>
   );
@@ -58,14 +54,12 @@ const Line = ({ label, name, when, extra, t }: {
   </p>
 );
 
-const HistoryDialog = ({ event, t, onClose, load, historyKey }: {
-  event: Event; t: TFn; onClose: () => void; load?: () => Promise<EventActivity[]>; historyKey?: string;
-}) => {
+const HistoryDialog = ({ event, t, onClose }: { event: Event; t: TFn; onClose: () => void }) => {
   const role = useAuthStore((s) => s.role);
   const closeRef = useRef<HTMLButtonElement>(null);
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['event-activity', historyKey ?? event.id],
-    queryFn: load ?? (() => eventService.activity(event.id)),
+    queryKey: ['event-activity', event.id],
+    queryFn: () => eventService.activity(event.id),
     // Opened to see what just happened, so never from a stale copy.
     staleTime: 0,
   });

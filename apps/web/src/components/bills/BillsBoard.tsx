@@ -10,19 +10,16 @@ const PAGE = 30;
 export const BILLS_REFRESH_MS = 60_000;
 
 /**
- * The bills page of the admin, the restaurant manager and the owner. The page
+ * The Invoices page of the admin and of the Small Banquets supervisor. The page
  * around it brings the bills and what may be done to them.
  */
-export const BillsBoard = ({ bills, isLoading, isError, actions, onChanged, restaurants = [], restaurantId, focus, onFocusClear, linkOf, locale }: {
+export const BillsBoard = ({ bills, isLoading, isError, actions, onChanged, focus, onFocusClear, linkOf, locale }: {
   bills: Bill[];
   isLoading: boolean;
   isError: boolean;
   actions: BillActions;
   onChanged: () => void;
-  /** More than one: each bill says whose it is. */
-  restaurants?: { id: string; name: string }[];
-  restaurantId?: string;
-  /** One bill somebody came here for, from the ledger, the calendar or a notification. */
+  /** One bill somebody came here for, from the Events list or a notification. */
   focus?: string | null;
   onFocusClear?: () => void;
   linkOf?: (bill: Bill) => { to: string; label: string } | null;
@@ -39,7 +36,7 @@ export const BillsBoard = ({ bills, isLoading, isError, actions, onChanged, rest
     () => [...new Set(bills.map((bill) => billMonth(bill.eventDate)).filter((one): one is string => !!one))].sort().reverse(),
     [bills],
   );
-  const scoped = useMemo(() => scopedBills(bills, { month, search, restaurantId }), [bills, month, search, restaurantId]);
+  const scoped = useMemo(() => scopedBills(bills, { month, search }), [bills, month, search]);
   const focused = focus ? bills.filter((bill) => billKey(bill) === focus) : [];
   const { ahead, past } = splitByToday(scoped, filter);
   const all = [...ahead, ...past];
@@ -60,7 +57,6 @@ export const BillsBoard = ({ bills, isLoading, isError, actions, onChanged, rest
 
   const card = (bill: Bill, open: boolean, onToggle: () => void) => (
     <BillCard key={billKey(bill)} event={bill} open={open} onToggle={onToggle} actions={actions} onChanged={onChanged}
-      restaurantName={restaurants.length > 1 ? restaurants.find((one) => one.id === bill.restaurantId)?.name : undefined}
       link={linkOf?.(bill)} t={t} locale={locale} />
   );
   const row = (bill: Bill) => {

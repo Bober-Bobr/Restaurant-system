@@ -16,8 +16,9 @@ import { translate } from '../utils/translate';
 
 /**
  * Bills of the admin and of the Small Banquets supervisor: their own section of
- * their own restaurant, read from the same /events their other pages show. The
- * owner and the restaurant manager have the same page over /bills (OfficeBills).
+ * their own restaurant, read from the same /events their other pages show. No
+ * other role has an invoices page: the restaurant manager has each booking's bill
+ * in the ledger, and the owner has the reports.
  */
 export const AdminInvoicesPage = () => {
   const queryClient = useQueryClient();
@@ -33,7 +34,6 @@ export const AdminInvoicesPage = () => {
     addAdjustment: (event, amountCents, comment) => eventService.addAdjustment(event.id, amountCents, comment),
     setDeadline: (event, iso) => eventService.setDebtDeadline(event.id, iso),
     close: (event) => eventService.update(event.id, { status: 'COMPLETED' }),
-    activity: (event) => eventService.activity(event.id),
     printData: async (event) => {
       const scope = menuScopeOfRole(role) ?? 'banquet';
       const [menuItems, tableCategories, halls, activity] = await Promise.all([

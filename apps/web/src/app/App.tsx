@@ -37,7 +37,6 @@ import { AdminArrangementPage } from '../pages/AdminArrangementPage';
 import { CateringAdminLayout } from './CateringAdminLayout';
 import { RestaurantManagerLayout } from './RestaurantManagerLayout';
 import { DefaultExpensesPage } from '../pages/DefaultExpensesPage';
-import { ManagerBillsPage } from '../pages/ManagerBillsPage';
 import { ExpenseLedgerPage } from '../pages/ExpenseLedgerPage';
 import { AccountsPage } from '../pages/AccountsPage';
 import { AdditionalExpensesPage } from '../pages/AdditionalExpensesPage';
@@ -598,7 +597,6 @@ const RoleRoutes = () => {
           <Route path="/" element={<Navigate to="/accounts" replace />} />
           <Route path="/accounts" element={<AccountsPage />} />
           <Route path="/ledger" element={<ExpenseLedgerPage />} />
-          <Route path="/bills" element={<ManagerBillsPage />} />
           <Route path="/defaults" element={<DefaultExpensesPage />} />
           <Route path="/additional" element={<AdditionalExpensesPage />} />
           <Route path="/devices" element={<DevicesPage />} />

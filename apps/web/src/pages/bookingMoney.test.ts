@@ -36,7 +36,7 @@ describe('changing a booking’s total', () => {
 describe('a page left open catches up by itself', () => {
   it('the ledger, the accounts and every report re-read on a timer', () => {
     for (const page of [ledger, src('pages/AccountsPage.tsx')]) expect(page).toContain('refetchInterval: REFRESH_MS');
-    expect(reports.match(/refetchInterval: REFRESH_MS/g)).toHaveLength(3);
+    expect(reports.match(/refetchInterval: REFRESH_MS/g)).toHaveLength(4);
   });
 });
 

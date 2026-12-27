@@ -7,6 +7,7 @@ import {
 } from '../components/charts/Charts';
 import { compactCount, compactSum, monthLabel, spansYears } from '../components/charts/chartGeometry';
 import { StickyHScroll } from '../components/ui/StickyHScroll';
+import { BookingsSection } from './OwnerBookingsSection';
 import { HallsSection } from './OwnerHallsSection';
 import {
   reportService, type CalendarBooking, type CalendarReport,
@@ -45,9 +46,9 @@ import { translate, type Locale, type TranslationKey } from '../utils/translate'
  * downloads, so a library here would be paid for by someone tapping an NFC tag.
  */
 
-type Section = 'pl' | 'calendar' | 'halls' | 'menu' | 'staff';
+type Section = 'pl' | 'calendar' | 'halls' | 'menu' | 'staff' | 'bookings';
 /** The tab order. Calendar sits beside Profit & loss: it is the same money, a day at a time. */
-const SECTIONS: Section[] = ['pl', 'calendar', 'halls', 'menu', 'staff'];
+const SECTIONS: Section[] = ['pl', 'calendar', 'halls', 'menu', 'staff', 'bookings'];
 const RANGES = [30, 90, 365] as const;
 /** Invoices and the ledger change at other desks while a report is open. */
 const REFRESH_MS = 120_000;
@@ -73,11 +74,7 @@ const STATUS_KEY: Record<string, TranslationKey> = {
 const dayKey = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-export const OwnerReportsPage = ({ locale, onOpenBill }: {
-  locale: Locale;
-  /** Where a booking's invoice can be opened; the Company Owner has no such page. */
-  onOpenBill?: (id: string) => void;
-}) => {
+export const OwnerReportsPage = ({ locale }: { locale: Locale }) => {
   const t = (key: TranslationKey, params?: Record<string, string | number>) => translate(key, locale, params);
   const money = (tiyin: number) => formatSum(tiyin);
   const shortMoney = (tiyin: number) => compactSum(tiyin, locale === 'en' ? 'en-US' : 'ru-RU');
@@ -151,6 +148,12 @@ export const OwnerReportsPage = ({ locale, onOpenBill }: {
     queryKey: ['rep-staff', ...key],
     queryFn: () => reportService.staff(filters),
     enabled: section === 'staff',
+  });
+  const bookingsQuery = useQuery({
+    queryKey: ['rep-funnel', ...key],
+    queryFn: () => reportService.funnel(filters),
+    enabled: section === 'bookings',
+    refetchInterval: REFRESH_MS,
   });
 
   const restaurants = scopeQuery.data?.restaurants ?? [];
@@ -241,7 +244,6 @@ export const OwnerReportsPage = ({ locale, onOpenBill }: {
           <Async query={calendarQuery} t={t}>
             {(data) => (
               <CalendarSection
-                onOpenBill={onOpenBill}
                 data={data} month={calMonth} today={today}
                 area={calArea} onArea={setCalArea}
                 day={calDay && calDay.startsWith(calMonth) ? calDay : null} onDay={setCalDay}
@@ -264,6 +266,11 @@ export const OwnerReportsPage = ({ locale, onOpenBill }: {
       {section === 'staff' && (
         <Async query={staffQuery} t={t}>
           {(data) => <StaffSection data={data} t={t} locale={locale} money={money} shortMoney={shortMoney} nameOf={nameOf} many={many} />}
+        </Async>
+      )}
+      {section === 'bookings' && (
+        <Async query={bookingsQuery} t={t}>
+          {(data) => <BookingsSection data={data} many={many} t={t} />}
         </Async>
       )}
 
@@ -554,10 +561,8 @@ const NO_AREA = '-';
  * swatch or figure resolves to nothing and draws blank.
  */
 function CalendarSection({
-  onOpenBill,
   data, month, today, area, onArea, day, onDay, t, locale, money, shortMoney, nameOf, many,
 }: {
-  onOpenBill?: (id: string) => void;
   data: CalendarReport; month: string; today: string;
   area: string; onArea: (id: string) => void;
   day: string | null; onDay: (date: string) => void;
@@ -682,7 +687,6 @@ function CalendarSection({
         <Notice tone="info" title={t('rep_tab_calendar')} body={t('rep_cal_pick_day')} />
       ) : (
         <CalendarDayPanel
-          onOpenBill={onOpenBill}
           date={day} heading={longDate(day)}
           figures={selected} bookings={selectedBookings}
           noLedger={noLedger} usd={data.hasUsd} areaFiltered={activeArea !== ALL_AREAS}
@@ -695,10 +699,8 @@ function CalendarSection({
 
 /** The day picked on the calendar: its P&L, then what was booked on it. */
 function CalendarDayPanel({
-  onOpenBill,
   date, heading, figures, bookings, noLedger, usd, areaFiltered, areaName, t, money, nameOf, many,
 }: {
-  onOpenBill?: (id: string) => void;
   date: string; heading: string;
   figures: CalendarReport['days'][number]; bookings: CalendarBooking[];
   noLedger: boolean; usd: boolean; areaFiltered: boolean;
@@ -856,9 +858,7 @@ function CalendarDayPanel({
                         <span style={{ fontVariantNumeric: 'tabular-nums' }}>{clockOf(row.eventDate)}</span>
                       </td>
                       <td>
-                        {onOpenBill ? (
-                          <button type="button" className="rep-bill" onClick={() => onOpenBill(row.id)}>#{row.eventNumber} {row.customerName}</button>
-                        ) : <><strong style={{ color: '#f1f5f9' }}>#{row.eventNumber}</strong> {row.customerName}</>}
+                        <strong style={{ color: '#f1f5f9' }}>#{row.eventNumber}</strong> {row.customerName}
                         {row.eventType && (
                           <span className="rep-pill">{EVENT_TYPE_KEY[row.eventType] ? t(EVENT_TYPE_KEY[row.eventType]) : row.eventType}</span>
                         )}
@@ -1316,9 +1316,6 @@ const PAGE_CSS = `
 }
 .rep-tab.is-active { color: var(--adm-accent); border-bottom-color: var(--adm-accent); }
 
-.rep-bill { min-height: 36px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 700; text-align: left;
-  color: var(--adm-accent); text-decoration: underline; text-underline-offset: 3px; }
-
 .rep-hero { display: flex; align-items: center; gap: 16px; padding: 18px 20px; flex-wrap: wrap; }
 .rep-hero > div { display: grid; gap: 3px; min-width: 0; }
 /* The one hero figure on the page. Same sans as everything else — a display
@@ -1449,7 +1446,7 @@ const PAGE_CSS = `
     border-color: rgba(var(--adm-accent-rgb),0.45);
     background: rgba(var(--adm-accent-rgb),0.12);
   }
-  /* Five tabs in two columns leave one alone on the last row; it takes the
+  /* An odd number of tabs leaves one alone on the last row; it takes the
      whole row rather than sitting under half of it. */
   .rep-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* A phone cell is ~44px wide: the chips and the balance cannot be read at

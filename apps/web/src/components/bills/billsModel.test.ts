@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { billKey, billTotals, matchesSearch, scopedBills, splitByToday, type Bill } from './billsModel';
+import { billTotals, matchesSearch, scopedBills, splitByToday, type Bill } from './billsModel';
 
 const src = (rel: string) => readFileSync(join(__dirname, '../..', rel), 'utf8');
 const bill = (over: Partial<Bill>): Bill => ({
@@ -42,9 +42,8 @@ describe('the list', () => {
     const { ahead, past } = splitByToday([bill({ eventDate: 'x' })], 'ALL', NOW);
     expect(ahead.length + past.length).toBe(1);
   });
-  it('filters by month and by restaurant', () => {
+  it('filters by month', () => {
     expect(ids(scopedBills(list, { month: '2026-07', search: '' }))).toEqual([2]);
-    expect(scopedBills([bill({ restaurantId: 'a' }), bill({ restaurantId: 'b' })], { month: '', search: '', restaurantId: 'b' })).toHaveLength(1);
   });
 });
 
@@ -57,16 +56,20 @@ describe('the totals', () => {
   });
 });
 
-describe('one page for the admin, the restaurant manager and the owner', () => {
-  it('two restaurants may both have a booking number 1', () => {
-    expect(billKey(bill({ uid: 'a' }))).not.toBe(billKey(bill({ uid: 'b' })));
-  });
-  it('is the same board, read again every minute', () => {
-    for (const page of ['pages/AdminInvoicesPage.tsx', 'components/bills/OfficeBills.tsx']) {
-      expect(src(page), page).toContain('<BillsBoard');
-      expect(src(page), page).toContain('refetchInterval: BILLS_REFRESH_MS');
+describe('the Invoices page', () => {
+  it('is the admin\'s and the supervisor\'s alone', () => {
+    // The owner has the reports and the restaurant manager has the ledger.
+    for (const page of ['app/RestaurantManagerLayout.tsx', 'pages/OwnerCabinetPage.tsx', 'pages/OwnerReportsPage.tsx', 'pages/ExpenseLedgerPage.tsx']) {
+      expect(src(page), page).not.toMatch(/BillsBoard|AdminInvoicesPage|\/bills|admin\/invoices/);
     }
-    for (const page of ['pages/OwnerBillsPage.tsx', 'pages/ManagerBillsPage.tsx']) expect(src(page), page).toContain('<OfficeBills');
+    expect(src('app/App.tsx')).not.toContain('path="/bills"');
+  });
+  it('is read again every minute', () => {
+    expect(src('pages/AdminInvoicesPage.tsx')).toContain('refetchInterval: BILLS_REFRESH_MS');
+  });
+  it('an open bill leads back to its booking', () => {
+    expect(src('pages/AdminInvoicesPage.tsx')).toContain('?editEventId=${event.id}');
+    expect(src('components/bills/BillCard.tsx')).toContain('<Link to={link.to}');
   });
   it('a payment is never removed without asking', () => {
     expect(src('components/bills/BillCard.tsx')).toMatch(/window\.confirm\(t\('bill_remove_payment'[^\n]*removePaymentMutation\.mutate/);

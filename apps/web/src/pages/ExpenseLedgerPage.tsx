@@ -144,8 +144,8 @@ export const ExpenseLedgerPage = () => {
 
   const { idx, open: openDay } = useLedgerDay(days);
 
-  // ?day=<id or date> jumps to that day, then clears: a link from the Accounts
-  // page, or from a bill. With a department open it STAYS, so a reload comes back
+  // ?day=<id or date> jumps to that day, then clears: a link from the
+  // Accounts page. With a department open it STAYS, so a reload comes back
   // to the same department of the same day.
   const dept = searchParams.get('dept');
   const asked = searchParams.get('day');
@@ -757,7 +757,6 @@ const BookingRow = ({ booking, t, onChanged }: { booking: LedgerBooking; t: TFn;
             ? <small>{t('rep_outstanding')}: {formatSum(booking.outstandingCents)}</small>
             : booking.totalCents > 0 && <small>{t('ledger_paid')}</small>}
         </div>
-        <Link className="adm-btn-ghost" to={`/bills?bill=${booking.id}`}>{t('led_open_bill')}</Link>
         {closed
           ? <span className="led-book-closed">{t('ledger_invoice_closed')}</span>
           : (

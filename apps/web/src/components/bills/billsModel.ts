@@ -2,15 +2,11 @@ import type { Event, EventActivity, Hall, MenuItem, TableCategory } from '../../
 import { invoicePaidCents, invoiceTotalCents, isBlankBooking, isOverdueDebt, isPendingDebt, owedCents } from '../../utils/invoice';
 
 /**
- * The bills of three roles, as one list.
- *
- * An admin reads /events (their own section, addressed by number); an owner and a
- * restaurant manager read /bills (every section, and for an owner every
- * restaurant, addressed by `uid`, since numbers repeat between restaurants).
- * What they may do with a bill, and every figure on it, is the same.
+ * The invoices of one restaurant and one section, as a list. A bill IS the
+ * booking: there is no invoice record that could disagree with it.
  */
 
-export type Bill = Event & { uid?: string; restaurantId?: string | null };
+export type Bill = Event;
 export type BillPrint = {
   event: Event; menuItems: MenuItem[]; tableCategories: TableCategory[]; halls: Hall[];
   activity: EventActivity[] | null; restaurantName: string | null; restaurantLogoUrl: string | null;
@@ -21,14 +17,13 @@ export type BillActions = {
   addAdjustment: (bill: Bill, amountCents: number, comment: string) => Promise<unknown>;
   setDeadline: (bill: Bill, iso: string | null) => Promise<unknown>;
   close: (bill: Bill) => Promise<unknown>;
-  activity: (bill: Bill) => Promise<EventActivity[]>;
   printData: (bill: Bill) => Promise<BillPrint>;
 };
 
-export const billKey = (bill: Bill): string => bill.uid ?? String(bill.id);
+export const billKey = (bill: Bill): string => String(bill.id);
 
 export type BillFilter = 'ALL' | 'OPEN' | 'DEBT_OVERDUE' | 'DEBT_PENDING' | 'PAID' | 'CANCELLED';
-export type BillQuery = { filter: BillFilter; month: string; search: string; restaurantId?: string };
+export type BillQuery = { filter: BillFilter; month: string; search: string };
 
 // 'YYYY-MM' of an event's date (local time), or null when it has none.
 export const billMonth = (iso: string | null | undefined): string | null => {
@@ -62,9 +57,8 @@ function inFilter(bill: Bill, filter: BillFilter): boolean {
 }
 
 /** Everything the list is of, before the status filter: the counts on the buttons are of these. */
-export function scopedBills(bills: Bill[], { month, search, restaurantId }: Omit<BillQuery, 'filter'>): Bill[] {
+export function scopedBills(bills: Bill[], { month, search }: Omit<BillQuery, 'filter'>): Bill[] {
   return bills.filter((bill) => !isBlankBooking(bill)
-    && (!restaurantId || bill.restaurantId === restaurantId)
     && (!month || billMonth(bill.eventDate) === month)
     && matchesSearch(bill, search));
 }
