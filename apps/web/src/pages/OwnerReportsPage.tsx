@@ -7,8 +7,9 @@ import {
 } from '../components/charts/Charts';
 import { compactCount, compactSum, monthLabel, spansYears } from '../components/charts/chartGeometry';
 import { StickyHScroll } from '../components/ui/StickyHScroll';
+import { HallsSection } from './OwnerHallsSection';
 import {
-  reportService, type AreaRow, type AreasReport, type CalendarBooking, type CalendarReport,
+  reportService, type CalendarBooking, type CalendarReport,
   type FinanceReport, type MenuReport, type MenuRow, type ReportFilters, type ScopeReport, type StaffReport,
 } from '../services/report.service';
 import {
@@ -34,8 +35,8 @@ import { translate, type Locale, type TranslationKey } from '../utils/translate'
  *   · no Restaurant Manager assigned → there is no spending side anywhere in the
  *     product, so there is no profit. A flat zero line would read as "spent
  *     nothing", which is the opposite of "nobody is recording it".
- *   · spending is not recorded per dining area → the areas section reports what
- *     each room EARNED and says plainly that no per-area profit exists to show.
+ *   · an expense that names no hall, on a day when several were working, is
+ *     listed as "not tied to one hall" and never shared out between them.
  *   · the ledger already contains every booking’s invoice → they are reported beside
  *     the profit and never added to it.
  *
@@ -44,9 +45,9 @@ import { translate, type Locale, type TranslationKey } from '../utils/translate'
  * downloads, so a library here would be paid for by someone tapping an NFC tag.
  */
 
-type Section = 'pl' | 'calendar' | 'areas' | 'menu' | 'staff';
+type Section = 'pl' | 'calendar' | 'halls' | 'menu' | 'staff';
 /** The tab order. Calendar sits beside Profit & loss: it is the same money, a day at a time. */
-const SECTIONS: Section[] = ['pl', 'calendar', 'areas', 'menu', 'staff'];
+const SECTIONS: Section[] = ['pl', 'calendar', 'halls', 'menu', 'staff'];
 const RANGES = [30, 90, 365] as const;
 /** Invoices and the ledger change at other desks while a report is open. */
 const REFRESH_MS = 120_000;
@@ -125,10 +126,10 @@ export const OwnerReportsPage = ({ locale }: { locale: Locale }) => {
     enabled: section === 'pl',
     refetchInterval: REFRESH_MS,
   });
-  const areasQuery = useQuery({
-    queryKey: ['rep-areas', ...key],
-    queryFn: () => reportService.areas(filters),
-    enabled: section === 'areas',
+  const hallsQuery = useQuery({
+    queryKey: ['rep-halls', ...key],
+    queryFn: () => reportService.halls(filters),
+    enabled: section === 'halls',
     refetchInterval: REFRESH_MS,
   });
   const menuQuery = useQuery({
@@ -245,9 +246,9 @@ export const OwnerReportsPage = ({ locale }: { locale: Locale }) => {
           </Async>
         </>
       )}
-      {section === 'areas' && (
-        <Async query={areasQuery} t={t}>
-          {(data) => <AreasSection data={data} t={t} money={money} shortMoney={shortMoney} nameOf={nameOf} many={many} />}
+      {section === 'halls' && (
+        <Async query={hallsQuery} t={t}>
+          {(data) => <HallsSection data={data} t={t} locale={locale} money={money} shortMoney={shortMoney} />}
         </Async>
       )}
       {section === 'menu' && (
@@ -883,106 +884,6 @@ function CalendarDayPanel({
             </table>
           </StickyHScroll>
         )}
-      </Panel>
-    </>
-  );
-}
-
-// ── Dining areas ────────────────────────────────────────────────────────────
-
-function AreasSection({
-  data, t, money, shortMoney, nameOf, many,
-}: {
-  data: AreasReport;
-  t: T; money: (v: number) => string; shortMoney: (v: number) => string;
-  nameOf: (id: string | null) => string; many: boolean;
-}) {
-  const areaName = (area: AreaRow) =>
-    `${area.name}${many ? ` · ${nameOf(area.restaurantId)}` : ''}`;
-  const earning = data.areas.filter((area) => area.invoicedCents > 0);
-
-  return (
-    <>
-      <Notice tone="info" title={t('rep_areas_title')} body={t('rep_areas_spend_note')} />
-
-      <div className="rep-stats">
-        <Stat label={t('rep_invoiced')} value={money(data.totals.invoicedCents)} swatch={CH.revenue} />
-        <Stat label={t('rep_collected')} value={money(data.totals.collectedCents)} />
-        <Stat label={t('rep_bookings')} value={String(data.totals.bookings)} />
-        <Stat label={t('guests')} value={data.totals.guests.toLocaleString('ru-RU')} />
-      </div>
-
-      <Panel title={t('rep_area_revenue')}>
-        <RankedBars
-          color={CH.revenue}
-          emptyLabel={t('rep_no_data')}
-          rows={earning.map((area) => ({
-            key: area.id,
-            name: areaName(area),
-            value: area.invoicedCents,
-            display: shortMoney(area.invoicedCents),
-            sub: `${area.count} · ${area.guests} ${t('guests').toLowerCase()}${area.fillPct !== null ? ` · ${area.fillPct}%` : ''}`,
-          }))}
-        />
-      </Panel>
-
-      <Panel title={t('rep_areas_title')}>
-        <StickyHScroll>
-          <table className="rep-table">
-            <thead>
-              <tr>
-                <th>{t('rep_area')}</th>
-                <th>{t('rep_section')}</th>
-                <th className="num">{t('rep_capacity')}</th>
-                <th className="num">{t('rep_tables')}</th>
-                <th className="num">{t('rep_bookings')}</th>
-                <th className="num">{t('guests')}</th>
-                <th className="num">{t('rep_fill')}</th>
-                <th className="num">{t('rep_invoiced')}</th>
-                <th className="num">{t('rep_collected')}</th>
-                <th className="num">{t('rep_outstanding')}</th>
-                <th className="num">{t('rep_per_guest')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.areas.map((area) => (
-                <tr key={area.id}>
-                  <td>
-                    {areaName(area)}
-                    {area.kind === 'OUTDOOR' && <span className="rep-pill">{t('rep_kind_outdoor')}</span>}
-                    {!area.isActive && <span className="rep-pill is-off">{t('rep_retired')}</span>}
-                  </td>
-                  <td>{area.section === 'SMALL_BANQUET' ? t('rep_section_small') : t('rep_section_banquet')}</td>
-                  <td className="num">{area.capacity || '—'}</td>
-                  <td className="num">{area.tables || '—'}</td>
-                  <td className="num">{area.count}</td>
-                  <td className="num">{area.guests.toLocaleString('ru-RU')}</td>
-                  <td className="num">{area.fillPct === null ? '—' : `${area.fillPct}%`}</td>
-                  <td className="num">{money(area.invoicedCents)}</td>
-                  <td className="num">{money(area.collectedCents)}</td>
-                  <td className="num">{money(area.outstandingCents)}</td>
-                  <td className="num">{area.revenuePerGuestCents > 0 ? money(area.revenuePerGuestCents) : '—'}</td>
-                </tr>
-              ))}
-              {/* Bookings naming no room belong to no area's figures, and are
-                  shown so the rows add up to the total above. */}
-              {data.unassigned.count > 0 && (
-                <tr className="rep-row-muted">
-                  <td>{t('rep_unassigned')}</td>
-                  <td>—</td><td className="num">—</td><td className="num">—</td>
-                  <td className="num">{data.unassigned.count}</td>
-                  <td className="num">{data.unassigned.guests.toLocaleString('ru-RU')}</td>
-                  <td className="num">—</td>
-                  <td className="num">{money(data.unassigned.invoicedCents)}</td>
-                  <td className="num">{money(data.unassigned.collectedCents)}</td>
-                  <td className="num">{money(data.unassigned.outstandingCents)}</td>
-                  <td className="num">—</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </StickyHScroll>
-        {data.areas.length === 0 && <p className="rep-note">{t('rep_no_data')}</p>}
       </Panel>
     </>
   );

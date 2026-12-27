@@ -1,5 +1,6 @@
 import { prisma } from '../../db/prisma.js';
 import { bookingsManagers, ledgerBookings } from '../../utils/ledgerBookings.js';
+import type { LedgerHall } from '../../utils/ledgerHalls.js';
 
 export const EVENT_TYPES = ['NAHOR', 'FOTIHA', 'TUI', 'OTHERS'] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -34,6 +35,7 @@ export type UpdateEventData = {
   // figure, so overriding one can never silently zero the other.
   manualGuestsSum?: number | null;
   manualGuestsUsdCents?: number | null;
+  hall?: string | null;
 };
 
 export type ProductData = {
@@ -42,12 +44,16 @@ export type ProductData = {
   unit?: string;
   amountSum?: number;
   amountUsdCents?: number;
+  // Which hall it was for (utils/ledgerHalls.ts).
+  hall?: string | null;
 };
 
 export type LineData = {
   name: string;
   amountSum?: number;
   amountUsdCents?: number;
+  // Which hall it was for (utils/ledgerHalls.ts).
+  hall?: string | null;
 };
 
 export class ExpenseRepository {
@@ -60,6 +66,17 @@ export class ExpenseRepository {
     const user = await prisma.adminUser.findUnique({ where: { id: managerId }, select: { restaurantId: true } });
     if (!user?.restaurantId) return null;
     return (await bookingsManagers([user.restaurantId])).get(user.restaurantId) === managerId ? user.restaurantId : null;
+  }
+
+  /** The halls of this manager's restaurant, both sections, for naming and choosing one. */
+  async halls(managerId: string): Promise<LedgerHall[]> {
+    const user = await prisma.adminUser.findUnique({ where: { id: managerId }, select: { restaurantId: true } });
+    if (!user?.restaurantId) return [];
+    return prisma.hall.findMany({
+      where: { restaurantId: user.restaurantId },
+      orderBy: [{ section: 'asc' }, { name: 'asc' }],
+      select: { id: true, name: true, section: true, isActive: true },
+    });
   }
 
   bookings(restaurantId: string, days?: { fromKey: string; toKey: string }) {

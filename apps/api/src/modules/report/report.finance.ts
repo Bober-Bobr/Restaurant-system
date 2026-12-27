@@ -45,12 +45,14 @@ export function toTiyin(sum: number): number {
   return Math.round(sum) * 100;
 }
 
-export type LedgerLine = { amountSum: number; amountUsdCents?: number | null };
+/** `hall`: which hall it was for, see utils/ledgerHalls.ts. */
+export type LedgerLine = { amountSum: number; amountUsdCents?: number | null; hall?: string | null };
 
 export type LedgerDepartment = {
   type: string;
   /** The bookings in this department, read from their invoices (utils/ledgerBookings.ts). */
-  bookings?: { totalSum: number; guestCount: number }[];
+  bookings?: { totalSum: number; guestCount: number; hallId?: string | null }[];
+  hall?: string | null;
   guestCount: number;
   pricePerGuestSum: number;
   pricePerGuestUsdCents?: number | null;

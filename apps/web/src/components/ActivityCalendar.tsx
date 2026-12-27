@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { shortMonth } from './charts/chartGeometry';
 
 // ── GitHub-style activity calendar ──────────────────────────────────────────
 // One square per day for a rolling year: weeks run left→right as columns, days
@@ -94,11 +95,10 @@ export function ActivityCalendar({
   // every language added later. Falls back to the browser default if the tag is
   // unknown, which is better than showing English inside a translated page.
   const { months, weekdays } = useMemo(() => {
-    const monthFormat = new Intl.DateTimeFormat(locale, { month: 'short' });
     const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
     // 2024-01-01 was a Monday, so day-of-month doubles as the ISO weekday index.
     return {
-      months: Array.from({ length: 12 }, (_, m) => monthFormat.format(new Date(2024, m, 1))),
+      months: Array.from({ length: 12 }, (_, m) => shortMonth(m, locale)),
       weekdays: Array.from({ length: 7 }, (_, d) => weekdayFormat.format(new Date(2024, 0, 1 + d))),
     };
   }, [locale]);

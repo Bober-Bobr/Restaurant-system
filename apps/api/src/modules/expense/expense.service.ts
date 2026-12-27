@@ -1,5 +1,6 @@
 import createHttpError from 'http-errors';
 import { attachBookings, ledgerSlot, type LedgerBooking } from '../../utils/ledgerBookings.js';
+import { WHOLE_RESTAURANT, withAutoHalls, type LedgerHall } from '../../utils/ledgerHalls.js';
 import type { Section } from '../../utils/section.js';
 import type { Actor } from '../events/event.activity.js';
 import {
@@ -31,7 +32,7 @@ export class ExpenseService {
 
   /** Every day, with the bookings read from their invoices as they stand now. */
   async listDays(managerId: string) {
-    const bookings = await this.bookingsOf(managerId);
+    const [bookings, halls] = await Promise.all([this.bookingsOf(managerId), this.repo.halls(managerId)]);
     let days = await this.repo.listDays(managerId);
     const known = new Set(days.map((day) => day.date));
     const missing = [...new Set(bookings.map((one) => ledgerSlot(one.eventDate).date))].filter((date) => !known.has(date));
@@ -39,7 +40,17 @@ export class ExpenseService {
       await this.repo.openDays(managerId, missing);
       days = await this.repo.listDays(managerId);
     }
-    return attachBookings(days, bookings);
+    return withAutoHalls(attachBookings(days, bookings), halls);
+  }
+
+  listHalls(managerId: string): Promise<LedgerHall[]> {
+    return this.repo.halls(managerId);
+  }
+
+  /** An expense may name a hall of this manager's own restaurant and no other. */
+  private async requireHall(managerId: string, hall: string | null | undefined) {
+    if (!hall || hall === WHOLE_RESTAURANT) return;
+    if (!(await this.repo.halls(managerId)).some((one) => one.id === hall)) throw createHttpError(400, 'Hall not found');
   }
 
   private async bookingsOf(managerId: string, days?: { fromKey: string; toKey: string }): Promise<LedgerBooking[]> {
@@ -126,6 +137,7 @@ export class ExpenseService {
 
   async updateEvent(managerId: string, id: string, data: UpdateEventData) {
     await this.requireOwnEvent(managerId, id);
+    await this.requireHall(managerId, data.hall);
     return this.repo.updateEvent(id, data);
   }
 
@@ -149,10 +161,12 @@ export class ExpenseService {
 
   async addProduct(managerId: string, eventId: string, data: ProductData) {
     await this.requireOwnEvent(managerId, eventId);
+    await this.requireHall(managerId, data.hall);
     return this.repo.createProduct(eventId, data);
   }
   async updateProduct(managerId: string, id: string, data: Partial<ProductData>) {
     if ((await this.repo.ownerOfProduct(id)) !== managerId) throw createHttpError(404, 'Product not found');
+    await this.requireHall(managerId, data.hall);
     return this.repo.updateProduct(id, data);
   }
   async removeProduct(managerId: string, id: string) {
@@ -162,10 +176,12 @@ export class ExpenseService {
 
   async addSalary(managerId: string, eventId: string, data: LineData) {
     await this.requireOwnEvent(managerId, eventId);
+    await this.requireHall(managerId, data.hall);
     return this.repo.createSalary(eventId, data);
   }
   async updateSalary(managerId: string, id: string, data: Partial<LineData>) {
     if ((await this.repo.ownerOfSalary(id)) !== managerId) throw createHttpError(404, 'Salary not found');
+    await this.requireHall(managerId, data.hall);
     return this.repo.updateSalary(id, data);
   }
   async removeSalary(managerId: string, id: string) {
@@ -175,10 +191,12 @@ export class ExpenseService {
 
   async addAdditional(managerId: string, eventId: string, data: LineData) {
     await this.requireOwnEvent(managerId, eventId);
+    await this.requireHall(managerId, data.hall);
     return this.repo.createAdditional(eventId, data);
   }
   async updateAdditional(managerId: string, id: string, data: Partial<LineData>) {
     if ((await this.repo.ownerOfAdditional(id)) !== managerId) throw createHttpError(404, 'Additional expense not found');
+    await this.requireHall(managerId, data.hall);
     return this.repo.updateAdditional(id, data);
   }
   async removeAdditional(managerId: string, id: string) {
@@ -188,10 +206,12 @@ export class ExpenseService {
 
   async addService(managerId: string, eventId: string, data: LineData) {
     await this.requireOwnEvent(managerId, eventId);
+    await this.requireHall(managerId, data.hall);
     return this.repo.createService(eventId, data);
   }
   async updateService(managerId: string, id: string, data: Partial<LineData>) {
     if ((await this.repo.ownerOfService(id)) !== managerId) throw createHttpError(404, 'Service expense not found');
+    await this.requireHall(managerId, data.hall);
     return this.repo.updateService(id, data);
   }
   async removeService(managerId: string, id: string) {
@@ -201,10 +221,12 @@ export class ExpenseService {
 
   async addExtra(managerId: string, dayId: string, data: LineData) {
     await this.requireOwnDay(managerId, dayId);
+    await this.requireHall(managerId, data.hall);
     return this.repo.createExtra(dayId, data);
   }
   async updateExtra(managerId: string, id: string, data: Partial<LineData>) {
     if ((await this.repo.ownerOfExtra(id)) !== managerId) throw createHttpError(404, 'Extra expense not found');
+    await this.requireHall(managerId, data.hall);
     return this.repo.updateExtra(id, data);
   }
   async removeExtra(managerId: string, id: string) {

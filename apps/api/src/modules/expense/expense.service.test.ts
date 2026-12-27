@@ -39,6 +39,7 @@ function makeRepo(owner: string) {
     listDays: vi.fn(async () => []),
     bookingsRestaurant: vi.fn(async () => null),
     bookings: vi.fn(async () => []),
+    halls: vi.fn(async () => [{ id: 'mine', name: 'Main hall', section: 'BANQUET', isActive: true }]),
     findBooking: vi.fn(async () => null),
     openDays: vi.fn(async () => {}),
   };
@@ -208,4 +209,24 @@ describe('the bookings in the ledger', () => {
     await expect(service.removeDay(MINE, 'd1')).rejects.toMatchObject({ status: 409 });
     expect(repo.deleteDay).not.toHaveBeenCalled();
   });
+});
+
+describe('naming a hall on an expense', () => {
+  const WRITES = MUTATIONS.filter((one) => /^(add|update)/.test(one.name) && one.name !== 'updateDay');
+  const call = (name: string, hall: string) => {
+    const service = new ExpenseService(makeRepo(MINE)) as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+    return service[name](MINE, 'my-id', { ...LINE, hall });
+  };
+
+  it('is offered on every kind of line and on the guests without a booking', () => {
+    expect(WRITES).toHaveLength(11);
+  });
+
+  for (const { name } of WRITES) {
+    it(`${name} takes a hall of this restaurant, or all of them, and no other`, async () => {
+      await expect(call(name, 'mine')).resolves.toBeDefined();
+      await expect(call(name, 'ALL')).resolves.toBeDefined();
+      await expect(call(name, 'another-restaurants')).rejects.toMatchObject({ status: 400 });
+    });
+  }
 });

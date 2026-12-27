@@ -136,32 +136,47 @@ export type FinanceReport = {
   byDay: DayRow[];
 };
 
-export type AreaRow = {
-  id: string;
-  name: string;
-  section: string;
-  kind: string;
-  restaurantId: string | null;
-  capacity: number;
-  isActive: boolean;
-  tables: number;
-  seats: number;
+export type HallFigures = {
   count: number;
   guests: number;
   invoicedCents: number;
   collectedCents: number;
   outstandingCents: number;
+  /** Without a ledger the revenue is the invoices alone and the spending is unknown. */
+  profit: Profit;
+  marginPct: number | null;
+  byMonth: { month: string; revenueCents: number; spentCents: number }[];
+  /** By the ledger's times of day; `DAY` is the day's own expenses. */
+  byDepartment: ({ type: string } & Profit)[];
+};
+
+export type HallRow = HallFigures & {
+  id: string;
+  name: string;
+  section: string;
+  kind: string;
+  capacity: number;
+  isActive: boolean;
+  tables: number;
   fillPct: number | null;
   revenuePerGuestCents: number;
 };
 
-export type AreasReport = {
-  /** False, and said out loud: nothing in the product records spending per room. */
-  spendingIsPerArea: boolean;
-  areas: AreaRow[];
-  unassigned: { count: number; guests: number; invoicedCents: number; collectedCents: number; outstandingCents: number };
-  totals: { invoicedCents: number; collectedCents: number; bookings: number; guests: number };
+export type HallsRestaurant = {
+  id: string;
+  name: string;
+  hasLedger: boolean;
+  total: {
+    count: number; guests: number;
+    revenueCents: number; spentCents: number; balanceCents: number; marginPct: number | null;
+    revenueUsdCents: number; spentUsdCents: number; balanceUsdCents: number;
+  };
+  halls: HallRow[];
+  noHall: HallFigures;
+  orders: { count: number; revenueCents: number };
 };
+
+export type HallsReport = { hasUsd: boolean; restaurants: HallsRestaurant[] };
 
 export type MenuRow = {
   id: string;
@@ -336,8 +351,8 @@ export const reportService = {
     const { data } = await httpClient.get('/reports/finance', { params: params(filters) });
     return data;
   },
-  async areas(filters: ReportFilters): Promise<AreasReport> {
-    const { data } = await httpClient.get('/reports/areas', { params: params(filters) });
+  async halls(filters: ReportFilters): Promise<HallsReport> {
+    const { data } = await httpClient.get('/reports/halls', { params: params(filters) });
     return data;
   },
   async menu(filters: ReportFilters): Promise<MenuReport> {

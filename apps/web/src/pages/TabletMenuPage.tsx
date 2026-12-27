@@ -186,7 +186,7 @@ function TableCategoryFullscreen({
   // FOTIHA/TUI categories collapse into OTHERS ("Events").
   const EVENT_TYPE_ORDER: TableEventType[] = ['NAHOR', 'OTHERS'];
   const EVENT_TYPE_LABEL: Record<TableEventType, Parameters<typeof translate>[0]> = {
-    NAHOR: 'dept_nahor', FOTIHA: 'table_event_events', TUI: 'table_event_events', OTHERS: 'table_event_events',
+    NAHOR: 'table_event_nahor', FOTIHA: 'table_event_events', TUI: 'table_event_events', OTHERS: 'table_event_events',
   };
   const catEventType = (tc: TableCategory): TableEventType => (tc.eventType === 'NAHOR' ? 'NAHOR' : 'OTHERS');
   const availableTypes = EVENT_TYPE_ORDER.filter((et) => tableCategories.some((tc) => catEventType(tc) === et));

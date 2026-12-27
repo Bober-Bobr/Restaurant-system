@@ -4933,3 +4933,26 @@ Check after deploy:
 - A manager who used to type a banquet's paid services into "Additional services" by
   hand: if they are on the invoice too, they now count twice. Remove the typed line.
 - A restaurant with two Restaurant Managers: bookings are in the older account's ledger.
+
+## 110. Expense Ledger: time of day, event type and hall; the owner's figures by hall
+
+One migration (`20261227100000_ledger_halls`), applied by `deploy.sh`: an empty `hall`
+column on the six ledger tables. No existing figure changes. API and web together:
+the owner's old "Dining areas" request is gone.
+
+What changed:
+
+- **Department names** say the time of day: Morning (Nakhor), Lunch (Fotiha), Evening
+  (Wedding). In the PDF and the owner's reports too. Table packages keep their names.
+- **Each booking in the ledger** shows its event type and, in a restaurant with several
+  halls, its hall. The PDF prints both.
+- **Each expense can name its hall** (only where there are several). With one hall
+  booked at that time it is filled in; otherwise the manager chooses.
+- **Owner, Reports, "Restaurants and halls"** replaces "Dining areas": revenue,
+  spending and profit by restaurant and hall. Press a hall for its details.
+
+Check after deploy:
+
+- **Old expenses** follow the only hall booked that evening. Where several were booked
+  they stand under "Not tied to one hall" until the manager opens the day and chooses.
+- a restaurant's total on this tab is the same as on Profit & loss.

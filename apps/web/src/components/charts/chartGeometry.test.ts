@@ -254,6 +254,8 @@ describe('month labels', () => {
 
   it('hands back an unparseable key rather than printing "Invalid Date"', () => {
     expect(monthLabel('nonsense', 'en', false)).toBe('nonsense');
+    // Chrome answers "M09" for Uzbek.
+    expect(monthLabel('2026-09', 'uz', false)).toBe('sen');
   });
 });
 

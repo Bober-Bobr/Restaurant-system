@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { WHOLE_RESTAURANT } from '../../utils/ledgerHalls.js';
 import type { Locale } from '../../utils/translate.js';
 import {
   ZERO_MONEY, addMoney, anyUsd, formatSom, formatUsd, hasUsd, money, scaleMoney, subtractMoney, sumMoney,
@@ -11,11 +12,18 @@ import {
  * grows a dollar column only when there is a dollar figure on it; see
  * `usdColumn` below.
  */
-type Line = { name: string; quantity?: number; unit?: string; amountSum: number; amountUsdCents?: number };
+type Line = {
+  name: string; quantity?: number; unit?: string; amountSum: number; amountUsdCents?: number;
+  /** The hall it was entered for (utils/ledgerHalls.ts). */
+  hall?: string | null;
+};
 export type PdfEvent = {
   type: string;
   /** Read from the bookings' invoices, never stored here (utils/ledgerBookings.ts). */
-  bookings?: { eventNumber: number; customerName: string; guestCount: number; totalSum: number }[];
+  bookings?: {
+    eventNumber: number; customerName: string; guestCount: number; totalSum: number;
+    eventType?: string | null; hallName?: string | null;
+  }[];
   bookingName?: string | null;
   guestCount: number;
   pricePerGuestSum: number;
@@ -38,6 +46,8 @@ export type PdfDay = {
   extras: Line[];
 };
 
+export type PdfHall = { id: string; name: string; isActive: boolean };
+
 const EVENT_ORDER = ['NAHOR', 'FOTIHA', 'TUI', 'OTHERS'];
 
 const LABELS: Record<Locale, Record<string, string>> = {
@@ -52,7 +62,10 @@ const LABELS: Record<Locale, Record<string, string>> = {
     name: 'Name', amount: 'Amount', amountUsd: 'Amount ($)', date: 'Date', department: 'Department',
     pricePerGuestUsd: 'Price per guest ($)', guestsRevenueUsd: 'Revenue for all guests ($)',
     extrasTitle: 'Additional expenses', total: 'Total', sectionTotal: 'Section total', noExtras: 'No additional expenses.',
-    NAHOR: 'Nahor', FOTIHA: 'Fotiha', TUI: 'Wedding', OTHERS: 'Others'
+    NAHOR: 'Morning (Nakhor)', FOTIHA: 'Lunch (Fotiha)', TUI: 'Evening (Wedding)', OTHERS: 'Others',
+    wholeRestaurant: 'Whole restaurant',
+    RESERVATION: 'Reservation', BANQUET: 'Banquet', WEDDING: 'Wedding', BIRTHDAY: 'Birthday', PRIVATE_PARTY: 'Private Party',
+    CORPORATE: 'Corporate', FOTIHA_TUI: 'Fotiha Tui', NACHOR_OSHI: 'Nachor Oshi'
   },
   ru: {
     title: 'Книга расходов', summaryTitle: 'Сводка расходов', allocated: 'Выделено средств', revenue: 'Доход', products: 'Расходы на продукты',
@@ -65,7 +78,10 @@ const LABELS: Record<Locale, Record<string, string>> = {
     name: 'Наименование', amount: 'Сумма', amountUsd: 'Сумма ($)', date: 'Дата', department: 'Отдел',
     pricePerGuestUsd: 'Цена за гостя ($)', guestsRevenueUsd: 'Доход со всех гостей ($)',
     extrasTitle: 'Дополнительные расходы', total: 'Итого', sectionTotal: 'Итого по разделу', noExtras: 'Нет дополнительных расходов.',
-    NAHOR: 'Нахор', FOTIHA: 'Фотиха', TUI: 'Свадьба', OTHERS: 'Прочее'
+    NAHOR: 'Утро (Нахор)', FOTIHA: 'Обед (Фотиха)', TUI: 'Вечер (Свадьба)', OTHERS: 'Прочее',
+    wholeRestaurant: 'Весь ресторан',
+    RESERVATION: 'Бронирование', BANQUET: 'Банкет', WEDDING: 'Свадьба', BIRTHDAY: 'День рождения', PRIVATE_PARTY: 'Частная вечеринка',
+    CORPORATE: 'Корпоратив', FOTIHA_TUI: 'Фотиха Туй', NACHOR_OSHI: 'Нахор Оши'
   },
   uz: {
     title: 'Xarajatlar daftari', summaryTitle: 'Xarajatlar hisoboti', allocated: 'Ajratilgan mablag', revenue: 'Daromad', products: 'Mahsulot xarajatlari',
@@ -78,7 +94,10 @@ const LABELS: Record<Locale, Record<string, string>> = {
     name: 'Nomi', amount: 'Summa', amountUsd: 'Summa ($)', date: 'Sana', department: 'Bolim',
     pricePerGuestUsd: 'Mehmon narxi ($)', guestsRevenueUsd: 'Barcha mehmonlardan daromad ($)',
     extrasTitle: 'Qoshimcha xarajatlar', total: 'Jami', sectionTotal: 'Bolim jami', noExtras: 'Qoshimcha xarajatlar yoq.',
-    NAHOR: 'Nahor', FOTIHA: 'Fotiha', TUI: 'Toy', OTHERS: 'Boshqalar'
+    NAHOR: 'Ertalab (Nahor)', FOTIHA: 'Tushlik (Fotiha)', TUI: 'Kechqurun (Toy)', OTHERS: 'Boshqalar',
+    wholeRestaurant: 'Butun restoran',
+    RESERVATION: 'Bron', BANQUET: 'Banket', WEDDING: 'To\'y', BIRTHDAY: 'Tug\'ilgan kun', PRIVATE_PARTY: 'Xususiy ziyofat',
+    CORPORATE: 'Korporativ', FOTIHA_TUI: 'Fotiha Tuyi', NACHOR_OSHI: 'Nahor Oshi'
   }
 };
 
@@ -158,7 +177,7 @@ function formatDate(date: string, locale: Locale): string {
 // A PDFKit document plus the bordered-table helpers shared with the banquet
 // event PDF (apps/api/src/modules/public/pdf.service.ts): same margins, column
 // split, row heights, greys and section bands, so the two files look alike.
-function createDoc(locale: Locale, usd: boolean) {
+function createDoc(locale: Locale, usd: boolean, halls: PdfHall[]) {
   const L = LABELS[locale] ?? LABELS.en;
   const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true });
   const buffers: Buffer[] = [];
@@ -318,21 +337,39 @@ function createDoc(locale: Locale, usd: boolean) {
 
   const newPage = () => { doc.addPage(); state.y = ML; };
   const eventLabel = (type: string) => L[type] ?? type;
+  // Only a restaurant with several halls needs telling which one.
+  const manyHalls = halls.filter((one) => one.isActive).length > 1;
+  const hallNames = new Map(halls.map((one) => [one.id, one.name]));
+  const lineName = (line: Line, name = line.name) => {
+    const hall = line.hall === WHOLE_RESTAURANT ? L.wholeRestaurant : hallNames.get(line.hall ?? '');
+    return manyHalls && hall ? `${name} · ${hall}` : name;
+  };
 
   return {
     // `usd` is on the context so a renderer can decide whether to print a
     // dollar line of its own; the table helpers above already know.
-    doc, finished, L, R, B, ML, TW, state, eventLabel, usd,
+    doc, finished, L, R, B, ML, TW, state, eventLabel, usd, manyHalls, lineName,
     ensureSpace, tableHeader, sectionRow, dataRow, totalRow, section, heading, infoRows, note, newPage,
   };
 }
 
 type Ctx = ReturnType<typeof createDoc>;
 
+/** `#7 Karimov · Wedding · Main hall (200)`: the booking as the ledger page names it. */
+export function bookingLabel(
+  b: NonNullable<PdfEvent['bookings']>[number], eventLabel: (type: string) => string, withHall: boolean,
+): string {
+  return [
+    `#${b.eventNumber} ${b.customerName.trim() || '—'}`,
+    b.eventType ? eventLabel(b.eventType) : '',
+    withHall ? b.hallName ?? '' : '',
+  ].filter(Boolean).join(' · ') + ` (${b.guestCount})`;
+}
+
 // One department's full detail on its own page: booking, then a table with a
 // section per expense type, each closed by its own total, then budget/spent/balance.
 function renderEventDetail(ctx: Ctx, day: PdfDay, ev: PdfEvent, locale: Locale) {
-  const { L, eventLabel, tableHeader, dataRow, totalRow, section, heading, infoRows, note, usd } = ctx;
+  const { L, eventLabel, tableHeader, dataRow, totalRow, section, heading, infoRows, note, usd, manyHalls, lineName } = ctx;
 
   type Info = [string, string, string, string][];
   const booked = (ev.bookings ?? []).length > 0;
@@ -359,23 +396,23 @@ function renderEventDetail(ctx: Ctx, day: PdfDay, ev: PdfEvent, locale: Locale) 
 
   // Every booking with its invoice, the same figure the Invoices page shows.
   section(L.bookings, (ev.bookings ?? []).map((b) => ({
-    label: `#${b.eventNumber} ${b.customerName.trim() || '—'} (${b.guestCount})`, value: money(b.totalSum, 0),
+    label: bookingLabel(b, eventLabel, manyHalls), value: money(b.totalSum, 0),
   })), L.sectionTotal);
 
   // Revenue side first: additional services are sold, so they belong here and
   // not among the expense sections below.
-  section(L.services, ev.services.map((s) => ({ label: s.name, value: money(s.amountSum, s.amountUsdCents) })), L.sectionTotal);
+  section(L.services, ev.services.map((s) => ({ label: lineName(s), value: money(s.amountSum, s.amountUsdCents) })), L.sectionTotal);
 
   section(
     L.products,
     ev.products.map((p) => ({
-      label: p.quantity ? `${p.name} (${p.quantity} ${p.unit ?? ''})`.trimEnd() : p.name,
+      label: lineName(p, p.quantity ? `${p.name} (${`${p.quantity} ${p.unit ?? ''}`.trim()})` : p.name),
       value: money(p.amountSum, p.amountUsdCents),
     })),
     L.sectionTotal,
   );
-  section(L.salaries, ev.salaries.map((s) => ({ label: s.name, value: money(s.amountSum, s.amountUsdCents) })), L.sectionTotal);
-  section(L.additional, ev.additionals.map((a) => ({ label: a.name, value: money(a.amountSum, a.amountUsdCents) })), L.sectionTotal);
+  section(L.salaries, ev.salaries.map((s) => ({ label: lineName(s), value: money(s.amountSum, s.amountUsdCents) })), L.sectionTotal);
+  section(L.additional, ev.additionals.map((a) => ({ label: lineName(a), value: money(a.amountSum, a.amountUsdCents) })), L.sectionTotal);
 
   // Closing totals for the department: the revenue is built up line by line so
   // the reader can see where the department total came from, then spending and
@@ -446,8 +483,8 @@ function renderSummaryPage(ctx: Ctx, days: PdfDay[], range: { from: string; to: 
 // Single combined PDF for the selected main expenses. One page per event
 // department per day; when more than one day is exported an overall summary page
 // closes the document.
-export function generateCombinedPdf(days: PdfDay[], range: { from: string; to: string }, locale: Locale): Promise<Buffer> {
-  const ctx = createDoc(locale, usdColumn(days));
+export function generateCombinedPdf(days: PdfDay[], range: { from: string; to: string }, locale: Locale, halls: PdfHall[] = []): Promise<Buffer> {
+  const ctx = createDoc(locale, usdColumn(days), halls);
   const { doc, L, R, B, ML, TW, state } = ctx;
 
   if (days.length === 0) {
@@ -480,8 +517,8 @@ export function generateCombinedPdf(days: PdfDay[], range: { from: string; to: s
 
 // Single combined PDF for the day-level additional expenses (kept separate from
 // the main expenses). One page per day; a cover summary page for several days.
-export function generateExtrasPdf(days: PdfDay[], range: { from: string; to: string }, locale: Locale): Promise<Buffer> {
-  const ctx = createDoc(locale, usdColumn(days));
+export function generateExtrasPdf(days: PdfDay[], range: { from: string; to: string }, locale: Locale, halls: PdfHall[] = []): Promise<Buffer> {
+  const ctx = createDoc(locale, usdColumn(days), halls);
   const { doc, L, R, ML, TW, state, tableHeader, dataRow, totalRow, heading } = ctx;
 
   if (days.length === 0) {
@@ -517,7 +554,7 @@ export function generateExtrasPdf(days: PdfDay[], range: { from: string; to: str
     }
     let shade = false;
     for (const ex of day.extras) {
-      dataRow(ex.name, money(ex.amountSum, ex.amountUsdCents), shade);
+      dataRow(ctx.lineName(ex), money(ex.amountSum, ex.amountUsdCents), shade);
       shade = !shade;
     }
     totalRow(L.total, dayExtrasTotal(day), '#b45309');

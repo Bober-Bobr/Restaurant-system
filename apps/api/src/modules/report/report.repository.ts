@@ -77,7 +77,7 @@ type StoredDay = Awaited<ReturnType<typeof storedDays>>[number];
 const blankDay = (managerId: string, date: string): StoredDay => ({
   id: `${managerId}:${date}`, date, managerId, allocatedSum: 0, isClosed: false, extras: [],
   events: DEPARTMENTS.map((type) => ({
-    type, guestCount: 0, pricePerGuestSum: 0, pricePerGuestUsdCents: 0,
+    type, guestCount: 0, hall: null, pricePerGuestSum: 0, pricePerGuestUsdCents: 0,
     manualGuestsSum: null, manualGuestsUsdCents: null,
     products: [], salaries: [], additionals: [], services: [],
   })),
@@ -89,17 +89,17 @@ async function storedDays(managerIds: string[], fromKey: string, toKey: string) 
     orderBy: { date: 'asc' },
     select: {
       id: true, date: true, managerId: true, allocatedSum: true, isClosed: true,
-      extras: { select: { amountSum: true, amountUsdCents: true }, orderBy: lineOrder },
+      extras: { select: { amountSum: true, amountUsdCents: true, hall: true }, orderBy: lineOrder },
       events: {
         orderBy: { createdAt: 'asc' },
         select: {
-          type: true, guestCount: true,
+          type: true, guestCount: true, hall: true,
           pricePerGuestSum: true, pricePerGuestUsdCents: true,
           manualGuestsSum: true, manualGuestsUsdCents: true,
-          products: { select: { amountSum: true, amountUsdCents: true }, orderBy: lineOrder },
-          salaries: { select: { amountSum: true, amountUsdCents: true }, orderBy: lineOrder },
-          additionals: { select: { amountSum: true, amountUsdCents: true }, orderBy: lineOrder },
-          services: { select: { amountSum: true, amountUsdCents: true }, orderBy: lineOrder },
+          products: { select: { amountSum: true, amountUsdCents: true, hall: true }, orderBy: lineOrder },
+          salaries: { select: { amountSum: true, amountUsdCents: true, hall: true }, orderBy: lineOrder },
+          additionals: { select: { amountSum: true, amountUsdCents: true, hall: true }, orderBy: lineOrder },
+          services: { select: { amountSum: true, amountUsdCents: true, hall: true }, orderBy: lineOrder },
         },
       },
     },

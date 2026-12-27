@@ -224,6 +224,13 @@ export function compactCount(value: number, locale = 'ru-RU'): string {
   return value.toLocaleString(locale);
 }
 
+/** Chrome has no Uzbek month names and answers "M09". */
+const UZ_MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+
+/** The short name of a month, 0 to 11. */
+export const shortMonth = (index: number, locale?: string): string => (locale === 'uz'
+  ? UZ_MONTHS[index] : new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(2024, index, 1)));
+
 /**
  * `2026-08` → a short month label in the reader's language.
  *
@@ -234,7 +241,7 @@ export function compactCount(value: number, locale = 'ru-RU'): string {
 export function monthLabel(month: string, locale: string, withYear: boolean): string {
   const [year, index] = month.split('-').map(Number);
   if (!year || !index) return month;
-  const label = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(year, index - 1, 1));
+  const label = shortMonth(index - 1, locale);
   return withYear ? `${label} ${String(year).slice(2)}` : label;
 }
 

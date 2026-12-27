@@ -33,6 +33,10 @@ export class ExpenseController {
     response.json(await service.listDays(request.admin!.id));
   }
 
+  async listHalls(request: Request, response: Response) {
+    response.json(await service.listHalls(request.admin!.id));
+  }
+
   async createDay(request: Request, response: Response) {
     const { date } = createDaySchema.parse(request.body);
     response.status(201).json(await service.createDay(request.admin!.id, date));
@@ -46,7 +50,7 @@ export class ExpenseController {
     const { rows, fromDate, endDate } = await service.selectionForExport(request.admin!.id, dayIds);
     if (rows.length === 0) throw createHttpError(404, 'No days to export');
 
-    const file = await generateCombinedPdf(rows, { from: fromDate, to: endDate }, locale);
+    const file = await generateCombinedPdf(rows, { from: fromDate, to: endDate }, locale, await service.listHalls(request.admin!.id));
     const filename = rows.length === 1 ? `${rows[0].date}.pdf` : `ledger-${fromDate}_${endDate}.pdf`;
     response.setHeader('Content-Type', 'application/pdf');
     response.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -60,7 +64,7 @@ export class ExpenseController {
     const day = await service.eventSelectionForExport(request.admin!.id, dayId, eventIds);
     if (day.events.length === 0) throw createHttpError(404, 'No events to export');
 
-    const file = await generateCombinedPdf([day], { from: day.date, to: day.date }, locale);
+    const file = await generateCombinedPdf([day], { from: day.date, to: day.date }, locale, await service.listHalls(request.admin!.id));
     response.setHeader('Content-Type', 'application/pdf');
     response.setHeader('Content-Disposition', `attachment; filename="${day.date}.pdf"`);
     response.send(file);
@@ -73,7 +77,7 @@ export class ExpenseController {
     const { rows, fromDate, endDate } = await service.selectionForExport(request.admin!.id, dayIds);
     if (rows.length === 0) throw createHttpError(404, 'No days to export');
 
-    const file = await generateExtrasPdf(rows, { from: fromDate, to: endDate }, locale);
+    const file = await generateExtrasPdf(rows, { from: fromDate, to: endDate }, locale, await service.listHalls(request.admin!.id));
     const filename = rows.length === 1 ? `${rows[0].date}-extras.pdf` : `extras-${fromDate}_${endDate}.pdf`;
     response.setHeader('Content-Type', 'application/pdf');
     response.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

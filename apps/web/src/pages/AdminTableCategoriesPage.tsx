@@ -567,7 +567,7 @@ export const AdminTableCategoriesPage = () => {
               {t('table_event_type')}
               <select className="adm-input" value={eventType}
                 onChange={(e) => setEventType(e.target.value as TableEventType)}>
-                <option value="NAHOR">{t('dept_nahor')}</option>
+                <option value="NAHOR">{t('table_event_nahor')}</option>
                 <option value="OTHERS">{t('table_event_events')}</option>
               </select>
             </label>
@@ -654,7 +654,7 @@ export const AdminTableCategoriesPage = () => {
                           {t('table_event_type')}
                           <select className="adm-input" value={editEventType}
                             onChange={(e) => setEditEventType(e.target.value as TableEventType)}>
-                            <option value="NAHOR">{t('dept_nahor')}</option>
+                            <option value="NAHOR">{t('table_event_nahor')}</option>
                             <option value="OTHERS">{t('table_event_events')}</option>
                           </select>
                         </label>

@@ -4,6 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import { expenseService } from '../services/expense.service';
 import { useLedgerDay } from '../utils/ledgerDay';
 import { AdjustTotal } from '../components/events/AdjustTotal';
+import { HALL_W, HallPicker, useLedgerHalls } from '../components/expense/HallPicker';
+import { EVENT_TYPE_KEY } from '../utils/eventHistory';
 import type { DayEvent, DayEventType, ExpenseDay, LedgerBooking, ProductExpense } from '../types/domain';
 import { useAdminStore } from '../store/admin.store';
 import { translate } from '../utils/translate';
@@ -269,11 +271,15 @@ const colHeader: React.CSSProperties = {
 // Column widths mirror the row inputs below them exactly, so the labels sit
 // over the fields they name. The trailing spacer stands in for the row's
 // delete / add button.
+const HallHeader = ({ t }: { t: TFn }) =>
+  (useLedgerHalls().many ? <span style={{ ...colHeader, width: HALL_W }}>{t('ledger_hall')}</span> : null);
+
 const LineHeader = ({ t, nameLabel, showUsd }: { t: TFn; nameLabel: string; showUsd: boolean }) => (
-  <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '2px 2px 0' }}>
+  <div className="led-cols">
     <span style={{ ...colHeader, flex: 2, minWidth: 160 }}>{nameLabel}</span>
     <span style={{ ...colHeader, width: 150, textAlign: 'right' }}>{t('amount')}</span>
     {showUsd && <span style={{ ...colHeader, width: USD_W, textAlign: 'right' }}>{t('amount_usd')}</span>}
+    <HallHeader t={t} />
     <span style={{ width: 34, flexShrink: 0 }} />
   </div>
 );
@@ -338,12 +344,13 @@ const UsdSwitch = ({ t, on, locked, onChange }: {
 );
 
 const ProductHeader = ({ t, showUsd }: { t: TFn; showUsd: boolean }) => (
-  <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '2px 2px 0', flexWrap: 'wrap' }}>
+  <div className="led-cols">
     <span style={{ ...colHeader, flex: 2, minWidth: 140 }}>{t('product_name')}</span>
     <span style={{ ...colHeader, width: 80 }}>{t('quantity')}</span>
     <span style={{ ...colHeader, width: 78 }}>{t('unit_label')}</span>
     <span style={{ ...colHeader, width: 150, textAlign: 'right' }}>{t('amount')}</span>
     {showUsd && <span style={{ ...colHeader, width: USD_W, textAlign: 'right' }}>{t('amount_usd')}</span>}
+    <HallHeader t={t} />
     <span style={{ width: 34, flexShrink: 0 }} />
   </div>
 );
@@ -351,7 +358,7 @@ const ProductHeader = ({ t, showUsd }: { t: TFn; showUsd: boolean }) => (
 const BlockHeading = ({ title, total, tone }: {
   title: string; total: string; tone: 'revenue' | 'expense';
 }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
     <span style={{
       fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase',
       color: GOLD, whiteSpace: 'nowrap',
@@ -419,6 +426,7 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
   const [report, setReport] = useState(day.report ?? '');
   useEffect(() => { setReport(day.report ?? ''); }, [day.report]);
 
+  const { many: manyHalls } = useLedgerHalls();
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const events = sortedEvents(day);
   const activeEvent = events.find((e) => e.id === activeEventId) ?? null;
@@ -512,6 +520,13 @@ const DayCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
                       <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: isSomething(evSpent) ? 'var(--lx-fbbf24, #fbbf24)' : 'rgba(var(--lx-s, 226,232,240), 0.45)' }}>
                         {formatMoney(evSpent)}
                       </p>
+                      {manyHalls && !!ev.bookings?.length && (
+                        <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: 1.45, color: 'var(--lx-e2e8f0, #e2e8f0)', overflowWrap: 'anywhere' }}>
+                          📍 {t('ledger_hall_booked', {
+                            halls: [...new Set(ev.bookings.map((one) => one.hallName ?? t('ledger_hall_none')))].join(', '),
+                          })}
+                        </p>
+                      )}
                     </button>
                   </div>
                 );
@@ -594,7 +609,7 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
     mutationFn: (patch: Partial<{
       bookingName: string | null; guestCount: number; pricePerGuestSum: number;
       pricePerGuestUsdCents: number; report: string | null;
-      manualGuestsSum: number | null; manualGuestsUsdCents: number | null;
+      manualGuestsSum: number | null; manualGuestsUsdCents: number | null; hall: string | null;
     }>) => expenseService.updateEvent(event.id, patch),
     onSuccess: onChanged,
   });
@@ -611,12 +626,14 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
   // Guests who came without a booking are typed in below the bookings, and the
   // fields stay folded until somebody has such guests to enter.
   const bookings = event.bookings ?? [];
+  const { many: manyHalls } = useLedgerHalls();
   const [walkInOpen, setWalkInOpen] = useState(false);
   const showWalkIn = bookings.length === 0 || walkInOpen
     || event.guestCount > 0 || event.pricePerGuestSum > 0 || !!event.bookingName;
 
   return (
     <>
+      <style>{LEDGER_CSS}</style>
       {/* The bookings with their invoices, then guests × price per guest for
           anybody without one. Every field carries its own gold label rather than
           a placeholder that disappears the moment something is typed. */}
@@ -631,7 +648,6 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
               </button>
             )}
             {showWalkIn && <p className="led-sub">{t('ledger_walk_in')}</p>}
-            <style>{LEDGER_CSS}</style>
           </div>
         )}
         {showWalkIn && <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
@@ -660,6 +676,12 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
             <UsdField t={t} label={t('price_per_guest_usd')} value={event.pricePerGuestUsdCents ?? 0}
               onCommit={(usd) => updateEvent.mutate({ pricePerGuestUsdCents: usd })} />
           )}
+          {manyHalls && (
+            <label style={{ ...fieldLabelStyle, width: HALL_W }}>
+              {t('ledger_hall')}
+              <HallPicker value={event.hall} auto={event.autoHall} t={t} onChange={(hall) => updateEvent.mutate({ hall })} />
+            </label>
+          )}
         </div>}
         {/* With bookings the total is changed on a booking, not over all of them:
             a figure typed here would hide the invoices again. */}
@@ -672,6 +694,8 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
               onSaveUsd={(v) => updateEvent.mutate({ manualGuestsUsdCents: v })} />}
       </Block>
 
+      {manyHalls && <p className="led-hall-hint">{t('ledger_hall_hint')}</p>}
+
       {/* The "Additional Services" product (performers, hosts, invitations…).
           These are SOLD, so they are revenue: this total is added to the guest
           revenue above to make the department total, never counted against it.
@@ -681,11 +705,11 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <LineHeader t={t} nameLabel={t('service_name')} showUsd={showUsd} />
           {event.services.map((s) => (
-            <LineRow key={s.id} line={s} placeholder={t('service_name')} t={t} showUsd={showUsd}
+            <LineRow key={s.id} line={s} placeholder={t('service_name')} t={t} showUsd={showUsd} auto={event.autoHall}
               onUpdate={(patch) => expenseService.updateService(s.id, patch)}
               onRemove={() => expenseService.removeService(s.id)} onChanged={onChanged} />
           ))}
-          <AddLineRow placeholder={t('service_name')} t={t} showUsd={showUsd}
+          <AddLineRow placeholder={t('service_name')} t={t} showUsd={showUsd} auto={event.autoHall}
             onAdd={(payload) => expenseService.addService(event.id, payload)} onAdded={onChanged} />
         </div>
       </Block>
@@ -693,8 +717,8 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
       <Block title={t('product_expenses')} total={formatMoney(productsTotal)}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <ProductHeader t={t} showUsd={showUsd} />
-          {event.products.map((p) => <ProductRow key={p.id} product={p} t={t} onChanged={onChanged} showUsd={showUsd} />)}
-          <AddProductRow eventId={event.id} t={t} onAdded={onChanged} showUsd={showUsd} />
+          {event.products.map((p) => <ProductRow key={p.id} product={p} t={t} onChanged={onChanged} showUsd={showUsd} auto={event.autoHall} />)}
+          <AddProductRow eventId={event.id} t={t} onAdded={onChanged} showUsd={showUsd} auto={event.autoHall} />
         </div>
       </Block>
 
@@ -702,11 +726,11 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <LineHeader t={t} nameLabel={t('employee_name')} showUsd={showUsd} />
           {event.salaries.map((s) => (
-            <LineRow key={s.id} line={s} placeholder={t('employee_name')} t={t} showUsd={showUsd}
+            <LineRow key={s.id} line={s} placeholder={t('employee_name')} t={t} showUsd={showUsd} auto={event.autoHall}
               onUpdate={(patch) => expenseService.updateSalary(s.id, patch)}
               onRemove={() => expenseService.removeSalary(s.id)} onChanged={onChanged} />
           ))}
-          <AddLineRow placeholder={t('employee_name')} t={t} showUsd={showUsd}
+          <AddLineRow placeholder={t('employee_name')} t={t} showUsd={showUsd} auto={event.autoHall}
             onAdd={(payload) => expenseService.addSalary(event.id, payload)} onAdded={onChanged} />
         </div>
       </Block>
@@ -715,11 +739,11 @@ const EventPanel = ({ event, t, onChanged, showUsd }: {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <LineHeader t={t} nameLabel={t('note')} showUsd={showUsd} />
           {event.additionals.map((a) => (
-            <LineRow key={a.id} line={a} placeholder={t('note')} t={t} showUsd={showUsd}
+            <LineRow key={a.id} line={a} placeholder={t('note')} t={t} showUsd={showUsd} auto={event.autoHall}
               onUpdate={(patch) => expenseService.updateAdditional(a.id, patch)}
               onRemove={() => expenseService.removeAdditional(a.id)} onChanged={onChanged} />
           ))}
-          <AddLineRow placeholder={t('note')} t={t} showUsd={showUsd}
+          <AddLineRow placeholder={t('note')} t={t} showUsd={showUsd} auto={event.autoHall}
             onAdd={(payload) => expenseService.addAdditional(event.id, payload)} onAdded={onChanged} />
         </div>
       </Block>
@@ -748,6 +772,8 @@ const clock = (iso: string) => {
 const BookingRow = ({ booking, t, onChanged }: { booking: LedgerBooking; t: TFn; onChanged: () => void }) => {
   const [open, setOpen] = useState(false);
   const closed = booking.status === 'COMPLETED';
+  const { many: manyHalls } = useLedgerHalls();
+  const typeKey = EVENT_TYPE_KEY[booking.eventType ?? ''];
   return (
     <div className="led-book">
       <div className="led-book-top">
@@ -757,6 +783,15 @@ const BookingRow = ({ booking, t, onChanged }: { booking: LedgerBooking; t: TFn;
             {clock(booking.eventDate)} · {t('ledger_guests', { count: booking.guestCount })}
             {booking.section === 'SMALL_BANQUET' && ` · ${t('rep_section_small')}`}
           </small>
+          {/* What the event IS and where: the department above only says when. */}
+          <div className="led-tags">
+            {typeKey && <span className="led-tag">{t(typeKey)}</span>}
+            {manyHalls && (
+              <span className={`led-tag is-hall${booking.hallId ? '' : ' is-missing'}`}>
+                📍 {booking.hallName ?? t('ledger_hall_none')}
+              </span>
+            )}
+          </div>
         </div>
         <div className="led-book-money">
           <strong>{formatSum(booking.totalCents)}</strong>
@@ -814,6 +849,15 @@ const LEDGER_CSS = `
   .led-book strong { display: block; font-size: 15px; color: var(--lx-f8fafc, #f8fafc); overflow-wrap: anywhere; }
   .led-book-who strong span { color: var(--adm-accent); }
   .led-book small { display: block; margin-top: 2px; font-size: 12.5px; color: rgba(var(--lx-s, 226,232,240), calc(0.7 + var(--lx-boost, 0))); }
+  .led-cols { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 2px 2px 0; }
+  /* On a phone each row takes several lines, so column names line up with nothing. */
+  @media (max-width: 720px) { .led-cols { display: none; } }
+  .led-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .led-tag { padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere;
+    color: var(--adm-accent); border: 1px solid rgba(var(--adm-accent-rgb), 0.45); background: rgba(var(--adm-accent-rgb), 0.12); }
+  .led-tag.is-hall { color: var(--lx-e2e8f0, #e2e8f0); border-color: rgba(var(--lx-s, 226,232,240), 0.3); background: rgba(var(--lx-w, 255,255,255), 0.05); }
+  .led-tag.is-missing { color: var(--lx-fbbf24, #fbbf24); border-style: dashed; border-color: rgba(251,191,36,0.6); }
+  .led-hall-hint { margin: -6px 0 0; font-size: 13px; line-height: 1.5; color: rgba(var(--lx-s, 226,232,240), calc(0.75 + var(--lx-boost, 0))); }
   .led-book-money { text-align: right; }
   .led-book-money strong { font-size: 16px; white-space: nowrap; }
   .led-book-top .adm-btn-ghost { min-height: 40px; font-size: 13px; }
@@ -897,7 +941,9 @@ const ManualGuestsField = ({ event, t, onSave, onSaveUsd, showUsd }: {
 
 const removeBtn: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lx-f87171, #f87171)', fontSize: 18, lineHeight: 1, padding: 4 };
 
-const ProductRow = ({ product, t, onChanged, showUsd }: { product: ProductExpense; t: TFn; onChanged: () => void; showUsd: boolean }) => {
+const ProductRow = ({ product, t, onChanged, showUsd, auto }: {
+  product: ProductExpense; t: TFn; onChanged: () => void; showUsd: boolean; auto?: string | null;
+}) => {
   const [name, setName] = useState(product.name);
   const [qty, setQty] = useState(String(product.quantity));
   const [unit, setUnit] = useState(product.unit);
@@ -907,7 +953,7 @@ const ProductRow = ({ product, t, onChanged, showUsd }: { product: ProductExpens
   }, [product.name, product.quantity, product.unit, product.amountSum]);
 
   const update = useMutation({
-    mutationFn: (patch: Partial<{ name: string; quantity: number; unit: string; amountSum: number; amountUsdCents: number }>) =>
+    mutationFn: (patch: Partial<{ name: string; quantity: number; unit: string; amountSum: number; amountUsdCents: number; hall: string | null }>) =>
       expenseService.updateProduct(product.id, patch),
     onSuccess: onChanged,
   });
@@ -932,23 +978,27 @@ const ProductRow = ({ product, t, onChanged, showUsd }: { product: ProductExpens
         <UsdField t={t} value={product.amountUsdCents ?? 0}
           onCommit={(usd) => update.mutate({ amountUsdCents: usd })} />
       )}
+      <HallPicker value={product.hall} auto={auto} t={t} onChange={(hall) => update.mutate({ hall })} />
       <button type="button" onClick={() => remove.mutate()} title={t('delete')} style={removeBtn}>×</button>
     </div>
   );
 };
 
-const AddProductRow = ({ eventId, t, onAdded, showUsd }: { eventId: string; t: TFn; onAdded: () => void; showUsd: boolean }) => {
+const AddProductRow = ({ eventId, t, onAdded, showUsd, auto }: {
+  eventId: string; t: TFn; onAdded: () => void; showUsd: boolean; auto?: string | null;
+}) => {
   const [name, setName] = useState('');
   const [qty, setQty] = useState('');
   const [unit, setUnit] = useState('kg');
   const [amount, setAmount] = useState('');
   const [usd, setUsd] = useState('');
+  const [hall, setHall] = useState<string | null>(null);
   const add = useMutation({
     mutationFn: () => expenseService.addProduct(eventId, {
       name: name.trim(), quantity: Number(qty) || 0, unit, amountSum: clampSum(parseWholeSum(amount) ?? 0),
-      amountUsdCents: clampUsd(parseUsdToCents(usd) ?? 0),
+      amountUsdCents: clampUsd(parseUsdToCents(usd) ?? 0), hall,
     }),
-    onSuccess: () => { setName(''); setQty(''); setUnit('kg'); setAmount(''); setUsd(''); onAdded(); },
+    onSuccess: () => { setName(''); setQty(''); setUnit('kg'); setAmount(''); setUsd(''); setHall(null); onAdded(); },
   });
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', opacity: 0.95 }}>
@@ -963,18 +1013,19 @@ const AddProductRow = ({ eventId, t, onAdded, showUsd }: { eventId: string; t: T
           placeholder={t('amount_usd_placeholder')} aria-label={t('amount_usd')}
           style={{ ...rowInput, width: USD_W, textAlign: 'right' }} />
       )}
+      <HallPicker value={hall} auto={auto} t={t} onChange={setHall} />
       <button type="button" className="adm-btn-ghost" onClick={() => { if (name.trim()) add.mutate(); }} disabled={!name.trim() || add.isPending} style={{ fontSize: 18, lineHeight: 1, padding: '6px 12px' }}>+</button>
     </div>
   );
 };
 
 // Shared row for salary & additional lines (both { name, amountSum }).
-type SimpleLine = { id: string; name: string; amountSum: number; amountUsdCents?: number };
+type SimpleLine = { id: string; name: string; amountSum: number; amountUsdCents?: number; hall?: string | null };
 
-const LineRow = ({ line, placeholder, t, onUpdate, onRemove, onChanged, showUsd }: {
+const LineRow = ({ line, placeholder, t, onUpdate, onRemove, onChanged, showUsd, auto }: {
   line: SimpleLine; placeholder: string; t: TFn;
-  onUpdate: (patch: Partial<{ name: string; amountSum: number; amountUsdCents: number }>) => Promise<unknown>;
-  onRemove: () => Promise<unknown>; onChanged: () => void; showUsd: boolean;
+  onUpdate: (patch: Partial<{ name: string; amountSum: number; amountUsdCents: number; hall: string | null }>) => Promise<unknown>;
+  onRemove: () => Promise<unknown>; onChanged: () => void; showUsd: boolean; auto?: string | null;
 }) => {
   const [name, setName] = useState(line.name);
   const [amount, setAmount] = useState(groupDigits(String(line.amountSum)));
@@ -995,28 +1046,31 @@ const LineRow = ({ line, placeholder, t, onUpdate, onRemove, onChanged, showUsd 
         <UsdField t={t} value={line.amountUsdCents ?? 0}
           onCommit={(usd) => update.mutate({ amountUsdCents: usd })} />
       )}
+      <HallPicker value={line.hall} auto={auto} t={t} onChange={(hall) => update.mutate({ hall })} />
       <button type="button" onClick={() => remove.mutate()} title={t('delete')} style={removeBtn}>×</button>
     </div>
   );
 };
 
-const AddLineRow = ({ placeholder, onAdd, onAdded, t, showUsd }: {
+const AddLineRow = ({ placeholder, onAdd, onAdded, t, showUsd, auto }: {
   placeholder: string;
-  onAdd: (payload: { name: string; amountSum: number; amountUsdCents: number }) => Promise<unknown>;
+  onAdd: (payload: { name: string; amountSum: number; amountUsdCents: number; hall: string | null }) => Promise<unknown>;
   onAdded: () => void;
   t: TFn;
   showUsd: boolean;
+  auto?: string | null;
 }) => {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [usd, setUsd] = useState('');
+  const [hall, setHall] = useState<string | null>(null);
   const add = useMutation({
     mutationFn: () => onAdd({
       name: name.trim(),
       amountSum: clampSum(parseWholeSum(amount) ?? 0),
-      amountUsdCents: clampUsd(parseUsdToCents(usd) ?? 0),
+      amountUsdCents: clampUsd(parseUsdToCents(usd) ?? 0), hall,
     }),
-    onSuccess: () => { setName(''); setAmount(''); setUsd(''); onAdded(); },
+    onSuccess: () => { setName(''); setAmount(''); setUsd(''); setHall(null); onAdded(); },
   });
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -1027,6 +1081,7 @@ const AddLineRow = ({ placeholder, onAdd, onAdded, t, showUsd }: {
           placeholder={t('amount_usd_placeholder')} aria-label={t('amount_usd')}
           style={{ ...rowInput, width: USD_W, textAlign: 'right' }} />
       )}
+      <HallPicker value={hall} auto={auto} t={t} onChange={setHall} />
       <button type="button" className="adm-btn-ghost" onClick={() => { if (name.trim()) add.mutate(); }} disabled={!name.trim() || add.isPending} style={{ fontSize: 18, lineHeight: 1, padding: '6px 12px' }}>+</button>
     </div>
   );

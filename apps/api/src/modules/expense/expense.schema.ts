@@ -16,6 +16,9 @@ const sum = z.number().int().min(0).max(MAX_SUM);
  */
 const usdCents = z.number().int().min(0).max(MAX_USD_CENTS);
 
+/** Null = automatic, 'ALL' = the whole restaurant, else a hall (utils/ledgerHalls.ts). */
+const hall = z.string().min(1).max(40).nullable().optional();
+
 export const createDaySchema = z.object({
   date: dateString.optional()
 });
@@ -34,7 +37,8 @@ export const updateEventSchema = z.object({
   // Manual override of the guest revenue, per currency. Explicit null clears
   // that currency's override; omitting it leaves the current value be.
   manualGuestsSum: sum.nullable().optional(),
-  manualGuestsUsdCents: usdCents.nullable().optional()
+  manualGuestsUsdCents: usdCents.nullable().optional(),
+  hall
 });
 
 export const createProductSchema = z.object({
@@ -42,7 +46,8 @@ export const createProductSchema = z.object({
   quantity: z.number().min(0).max(1_000_000).optional(),
   unit: z.string().min(1).max(20).optional(),
   amountSum: sum.optional(),
-  amountUsdCents: usdCents.optional()
+  amountUsdCents: usdCents.optional(),
+  hall
 });
 
 export const updateProductSchema = createProductSchema.partial();
@@ -51,7 +56,8 @@ export const updateProductSchema = createProductSchema.partial();
 export const createLineSchema = z.object({
   name: z.string().min(1).max(120),
   amountSum: sum.optional(),
-  amountUsdCents: usdCents.optional()
+  amountUsdCents: usdCents.optional(),
+  hall
 });
 
 export const updateLineSchema = createLineSchema.partial();

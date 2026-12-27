@@ -290,6 +290,8 @@ export type ProductExpense = {
   amountSum: number; // whole so'm
   /** The same line in DOLLARS (US cents), beside the so'm amount and never added to it. */
   amountUsdCents: number;
+  /** The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a hall id. */
+  hall?: string | null;
   sortOrder: number;
   eventId: string;
 };
@@ -300,6 +302,8 @@ export type SalaryExpense = {
   amountSum: number; // whole so'm
   /** The same line in DOLLARS (US cents), beside the so'm amount and never added to it. */
   amountUsdCents: number;
+  /** The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a hall id. */
+  hall?: string | null;
   sortOrder: number;
   eventId: string;
 };
@@ -310,6 +314,8 @@ export type AdditionalExpense = {
   amountSum: number; // whole so'm
   /** The same line in DOLLARS (US cents), beside the so'm amount and never added to it. */
   amountUsdCents: number;
+  /** The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a hall id. */
+  hall?: string | null;
   sortOrder: number;
   eventId: string;
 };
@@ -322,9 +328,14 @@ export type ServiceExpense = {
   amountSum: number; // whole so'm
   /** The same line in DOLLARS (US cents), beside the so'm amount and never added to it. */
   amountUsdCents: number;
+  /** The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a hall id. */
+  hall?: string | null;
   sortOrder: number;
   eventId: string;
 };
+
+/** A hall as the ledger names it: both sections, retired ones included. */
+export type LedgerHall = { id: string; name: string; section: string; isActive: boolean };
 
 export type DayEventType = 'NAHOR' | 'FOTIHA' | 'TUI' | 'OTHERS';
 
@@ -337,6 +348,10 @@ export type LedgerBooking = {
   customerName: string;
   eventDate: string;
   guestCount: number;
+  /** What the event is; its time of day is the department. Missing only from an older server. */
+  eventType?: string | null;
+  hallId?: string | null;
+  hallName?: string | null;
   totalSum: number; // whole so'm, the ledger's unit
   totalCents: number; // the same, in tiyin, as on the invoice
   paidCents: number;
@@ -359,6 +374,10 @@ export type DayEvent = {
   manualGuestsSum: number | null;
   /** The same override in DOLLARS (US cents). Each currency falls back to its own multiplication. */
   manualGuestsUsdCents: number | null;
+  /** Where the guests without a booking sat; the same values as a line's `hall`. */
+  hall?: string | null;
+  /** What "automatic" means in this department: its one working hall, or null. */
+  autoHall?: string | null;
   products: ProductExpense[];
   salaries: SalaryExpense[];
   additionals: AdditionalExpense[];
@@ -371,6 +390,8 @@ export type DayExtraExpense = {
   amountSum: number; // whole so'm
   /** The same line in DOLLARS (US cents), beside the so'm amount and never added to it. */
   amountUsdCents: number;
+  /** The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a hall id. */
+  hall?: string | null;
   sortOrder: number;
   dayId: string;
 };
@@ -383,6 +404,8 @@ export type ExpenseDay = {
   isClosed: boolean;
   closedAt: string | null;
   managerId: string;
+  /** The same for the day's own expenses. */
+  autoHall?: string | null;
   events: DayEvent[];
   extras: DayExtraExpense[];
 };

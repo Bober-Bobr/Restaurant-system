@@ -13,7 +13,7 @@ router.get('/scope', controller.scope.bind(controller));
 router.get('/overview', controller.overview.bind(controller));
 router.get('/finance', controller.finance.bind(controller));
 router.get('/calendar', controller.calendar.bind(controller));
-router.get('/areas', controller.areas.bind(controller));
+router.get('/halls', controller.halls.bind(controller));
 router.get('/menu', controller.menu.bind(controller));
 router.get('/staff', controller.staff.bind(controller));
 

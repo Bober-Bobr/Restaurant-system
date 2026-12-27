@@ -1,9 +1,13 @@
-import type { AdditionalExpense, DayEvent, DayExtraExpense, ExpenseDay, ProductExpense, SalaryExpense, ServiceExpense } from '../types/domain';
+import type { LedgerHall, AdditionalExpense, DayEvent, DayExtraExpense, ExpenseDay, ProductExpense, SalaryExpense, ServiceExpense } from '../types/domain';
 import { httpClient } from './http';
 
 export const expenseService = {
   async listDays() {
     const { data } = await httpClient.get<ExpenseDay[]>('/expenses/days');
+    return data;
+  },
+  async listHalls() {
+    const { data } = await httpClient.get<LedgerHall[]>('/expenses/halls');
     return data;
   },
   // No date → the API creates the day after the latest one (or today), pre-filled
@@ -39,6 +43,7 @@ export const expenseService = {
       pricePerGuestSum: number; pricePerGuestUsdCents: number;
       report: string | null;
       manualGuestsSum: number | null; manualGuestsUsdCents: number | null;
+      hall: string | null;
     }>
   ) {
     const { data } = await httpClient.patch<DayEvent>(`/expenses/events/${id}`, payload);
@@ -51,13 +56,13 @@ export const expenseService = {
     await httpClient.post(`/expenses/bookings/${bookingId}/adjustments`, { amountCents, comment });
   },
 
-  async addProduct(eventId: string, payload: { name: string; quantity?: number; unit?: string; amountSum?: number; amountUsdCents?: number }) {
+  async addProduct(eventId: string, payload: { name: string; quantity?: number; unit?: string; amountSum?: number; amountUsdCents?: number; hall?: string | null }) {
     const { data } = await httpClient.post<ProductExpense>(`/expenses/events/${eventId}/products`, payload);
     return data;
   },
   async updateProduct(
     id: string,
-    payload: Partial<{ name: string; quantity: number; unit: string; amountSum: number; amountUsdCents: number }>
+    payload: Partial<{ name: string; quantity: number; unit: string; amountSum: number; amountUsdCents: number; hall: string | null }>
   ) {
     const { data } = await httpClient.patch<ProductExpense>(`/expenses/products/${id}`, payload);
     return data;
@@ -66,11 +71,11 @@ export const expenseService = {
     await httpClient.delete(`/expenses/products/${id}`);
   },
 
-  async addSalary(eventId: string, payload: { name: string; amountSum?: number; amountUsdCents?: number }) {
+  async addSalary(eventId: string, payload: { name: string; amountSum?: number; amountUsdCents?: number; hall?: string | null }) {
     const { data } = await httpClient.post<SalaryExpense>(`/expenses/events/${eventId}/salaries`, payload);
     return data;
   },
-  async updateSalary(id: string, payload: Partial<{ name: string; amountSum: number; amountUsdCents: number }>) {
+  async updateSalary(id: string, payload: Partial<{ name: string; amountSum: number; amountUsdCents: number; hall: string | null }>) {
     const { data } = await httpClient.patch<SalaryExpense>(`/expenses/salaries/${id}`, payload);
     return data;
   },
@@ -78,11 +83,11 @@ export const expenseService = {
     await httpClient.delete(`/expenses/salaries/${id}`);
   },
 
-  async addAdditional(eventId: string, payload: { name: string; amountSum?: number; amountUsdCents?: number }) {
+  async addAdditional(eventId: string, payload: { name: string; amountSum?: number; amountUsdCents?: number; hall?: string | null }) {
     const { data } = await httpClient.post<AdditionalExpense>(`/expenses/events/${eventId}/additionals`, payload);
     return data;
   },
-  async updateAdditional(id: string, payload: Partial<{ name: string; amountSum: number; amountUsdCents: number }>) {
+  async updateAdditional(id: string, payload: Partial<{ name: string; amountSum: number; amountUsdCents: number; hall: string | null }>) {
     const { data } = await httpClient.patch<AdditionalExpense>(`/expenses/additionals/${id}`, payload);
     return data;
   },
@@ -91,11 +96,11 @@ export const expenseService = {
   },
 
   // Per-event "Additional Services" lines (distinct from additionals above).
-  async addService(eventId: string, payload: { name: string; amountSum?: number; amountUsdCents?: number }) {
+  async addService(eventId: string, payload: { name: string; amountSum?: number; amountUsdCents?: number; hall?: string | null }) {
     const { data } = await httpClient.post<ServiceExpense>(`/expenses/events/${eventId}/services`, payload);
     return data;
   },
-  async updateService(id: string, payload: Partial<{ name: string; amountSum: number; amountUsdCents: number }>) {
+  async updateService(id: string, payload: Partial<{ name: string; amountSum: number; amountUsdCents: number; hall: string | null }>) {
     const { data } = await httpClient.patch<ServiceExpense>(`/expenses/services/${id}`, payload);
     return data;
   },
@@ -104,11 +109,11 @@ export const expenseService = {
   },
 
   // Day-level additional expenses (separate from the per-event main expenses).
-  async addExtra(dayId: string, payload: { name: string; amountSum?: number; amountUsdCents?: number }) {
+  async addExtra(dayId: string, payload: { name: string; amountSum?: number; amountUsdCents?: number; hall?: string | null }) {
     const { data } = await httpClient.post<DayExtraExpense>(`/expenses/days/${dayId}/extras`, payload);
     return data;
   },
-  async updateExtra(id: string, payload: Partial<{ name: string; amountSum: number; amountUsdCents: number }>) {
+  async updateExtra(id: string, payload: Partial<{ name: string; amountSum: number; amountUsdCents: number; hall: string | null }>) {
     const { data } = await httpClient.patch<DayExtraExpense>(`/expenses/extras/${id}`, payload);
     return data;
   },

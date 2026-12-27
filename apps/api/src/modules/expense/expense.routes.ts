@@ -11,6 +11,8 @@ router.post('/pdf/events', controller.pdfEvents.bind(controller));
 // Export selected days' additional (day-level) expenses as one PDF
 router.post('/pdf/extras-selection', controller.pdfExtrasSelection.bind(controller));
 
+router.get('/halls', controller.listHalls.bind(controller));
+
 // Days
 router.get('/days', controller.listDays.bind(controller));
 router.post('/days', controller.createDay.bind(controller));

@@ -404,6 +404,9 @@ model DayExtraExpense {
   // exchange rate in this product, and a total built from two currencies is a
   // figure nobody can reconcile against the money that moved.
   amountUsdCents Int   @default(0)
+  // The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a
+  // Hall id. See utils/ledgerHalls.ts.
+  hall        String?
   sortOrder   Int        @default(0)
   dayId       String
   day         ExpenseDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
@@ -412,7 +415,8 @@ model DayExtraExpense {
   @@index([dayId])
 }
 
-// A department/event within a day: NAHOR, FOTIHA, TUI or OTHERS. Each holds its
+// A department/event within a day: NAHOR, FOTIHA, TUI or OTHERS. The first three
+// are times of day (morning, lunch, evening), whatever the names say. Each holds its
 // own product/salary/additional expense lines.
 model DayEvent {
   id          String              @id @default(cuid())
@@ -440,6 +444,8 @@ model DayEvent {
   // overriding the so'm total can never silently zero the dollars (and a row
   // written before this column existed still computes its dollars correctly).
   manualGuestsUsdCents Int?
+  // Where the guests without a booking sat; the same values as a line's `hall`.
+  hall        String?
   products    ProductExpense[]
   salaries    SalaryExpense[]
   additionals AdditionalExpense[]
@@ -462,6 +468,9 @@ model ProductExpense {
   // exchange rate in this product, and a total built from two currencies is a
   // figure nobody can reconcile against the money that moved.
   amountUsdCents Int   @default(0)
+  // The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a
+  // Hall id. See utils/ledgerHalls.ts.
+  hall        String?
   sortOrder   Int      @default(0)
   eventId     String
   event       DayEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -480,6 +489,9 @@ model SalaryExpense {
   // exchange rate in this product, and a total built from two currencies is a
   // figure nobody can reconcile against the money that moved.
   amountUsdCents Int   @default(0)
+  // The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a
+  // Hall id. See utils/ledgerHalls.ts.
+  hall        String?
   sortOrder   Int      @default(0)
   eventId     String
   event       DayEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -498,6 +510,9 @@ model AdditionalExpense {
   // exchange rate in this product, and a total built from two currencies is a
   // figure nobody can reconcile against the money that moved.
   amountUsdCents Int   @default(0)
+  // The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a
+  // Hall id. See utils/ledgerHalls.ts.
+  hall        String?
   sortOrder   Int      @default(0)
   eventId     String
   event       DayEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -524,6 +539,9 @@ model ServiceExpense {
   // exchange rate in this product, and a total built from two currencies is a
   // figure nobody can reconcile against the money that moved.
   amountUsdCents Int   @default(0)
+  // The hall it was for: null = automatic, 'ALL' = the whole restaurant, else a
+  // Hall id. See utils/ledgerHalls.ts.
+  hall        String?
   sortOrder   Int      @default(0)
   eventId     String
   event       DayEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)

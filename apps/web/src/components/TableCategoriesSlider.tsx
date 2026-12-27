@@ -225,7 +225,7 @@ function Slide({ category, t, locale, current }: { category: TableCategory; t: T
       { label: t('discounted_price'), value: formatSum(discounted), strong: true },
     ] : []),
     { label: t('table_type'), value: category.tableType === 'CHILDREN' ? t('table_type_children') : t('table_type_adult') },
-    { label: t('table_event_type'), value: category.eventType === 'NAHOR' ? t('dept_nahor') : t('table_event_events') },
+    { label: t('table_event_type'), value: category.eventType === 'NAHOR' ? t('table_event_nahor') : t('table_event_events') },
     { label: t('hot_appetizer_count'), value: String(category.hotAppetizerCount ?? 3) },
     { label: t('tcs_dishes_in_package'), value: String(dishes.length) },
     { label: t('tcs_total_servings'), value: String(servings) },

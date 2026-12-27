@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { expenseService } from '../services/expense.service';
+import { HallPicker } from '../components/expense/HallPicker';
 import { useLedgerDay } from '../utils/ledgerDay';
 import { QUERY_KEY, REFRESH_MS, readUsdPref, writeUsdPref } from './ExpenseLedgerPage';
 import type { DayExtraExpense, ExpenseDay } from '../types/domain';
@@ -106,14 +107,16 @@ const ExtrasCard = ({ day, t }: { day: ExpenseDay; t: TFn }) => {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {day.extras.map((ex) => <ExtraRow key={ex.id} extra={ex} t={t} onChanged={invalidate} showUsd={showUsd} />)}
-        <AddExtraRow dayId={day.id} t={t} onAdded={invalidate} showUsd={showUsd} />
+        {day.extras.map((ex) => <ExtraRow key={ex.id} extra={ex} t={t} onChanged={invalidate} showUsd={showUsd} auto={day.autoHall} />)}
+        <AddExtraRow dayId={day.id} t={t} onAdded={invalidate} showUsd={showUsd} auto={day.autoHall} />
       </div>
     </section>
   );
 };
 
-const ExtraRow = ({ extra, t, onChanged, showUsd }: { extra: DayExtraExpense; t: TFn; onChanged: () => void; showUsd: boolean }) => {
+const ExtraRow = ({ extra, t, onChanged, showUsd, auto }: {
+  extra: DayExtraExpense; t: TFn; onChanged: () => void; showUsd: boolean; auto?: string | null;
+}) => {
   const [name, setName] = useState(extra.name);
   const [amount, setAmount] = useState(groupDigits(String(extra.amountSum)));
   const [usd, setUsd] = useState(extra.amountUsdCents ? usdInputValue(extra.amountUsdCents) : '');
@@ -121,7 +124,7 @@ const ExtraRow = ({ extra, t, onChanged, showUsd }: { extra: DayExtraExpense; t:
   useEffect(() => { setUsd(extra.amountUsdCents ? usdInputValue(extra.amountUsdCents) : ''); }, [extra.amountUsdCents]);
 
   const update = useMutation({
-    mutationFn: (patch: Partial<{ name: string; amountSum: number; amountUsdCents: number }>) => expenseService.updateExtra(extra.id, patch),
+    mutationFn: (patch: Partial<{ name: string; amountSum: number; amountUsdCents: number; hall: string | null }>) => expenseService.updateExtra(extra.id, patch),
     onSuccess: onChanged,
   });
   const remove = useMutation({ mutationFn: () => expenseService.removeExtra(extra.id), onSuccess: onChanged });
@@ -146,22 +149,26 @@ const ExtraRow = ({ extra, t, onChanged, showUsd }: { extra: DayExtraExpense; t:
           placeholder={t('amount_usd_placeholder')} aria-label={t('amount_usd')}
           style={{ ...rowInput, width: USD_W, textAlign: 'right' }} />
       )}
+      <HallPicker value={extra.hall} auto={auto} t={t} onChange={(hall) => update.mutate({ hall })} />
       <button type="button" onClick={() => remove.mutate()} title={t('delete')} style={removeBtn}>×</button>
     </div>
   );
 };
 
-const AddExtraRow = ({ dayId, t, onAdded, showUsd }: { dayId: string; t: TFn; onAdded: () => void; showUsd: boolean }) => {
+const AddExtraRow = ({ dayId, t, onAdded, showUsd, auto }: {
+  dayId: string; t: TFn; onAdded: () => void; showUsd: boolean; auto?: string | null;
+}) => {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [usd, setUsd] = useState('');
+  const [hall, setHall] = useState<string | null>(null);
   const add = useMutation({
     mutationFn: () => expenseService.addExtra(dayId, {
       name: name.trim(),
       amountSum: clampSum(parseWholeSum(amount) ?? 0),
-      amountUsdCents: clampUsd(parseUsdToCents(usd) ?? 0),
+      amountUsdCents: clampUsd(parseUsdToCents(usd) ?? 0), hall,
     }),
-    onSuccess: () => { setName(''); setAmount(''); setUsd(''); onAdded(); },
+    onSuccess: () => { setName(''); setAmount(''); setUsd(''); setHall(null); onAdded(); },
   });
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -172,6 +179,7 @@ const AddExtraRow = ({ dayId, t, onAdded, showUsd }: { dayId: string; t: TFn; on
           placeholder={t('amount_usd_placeholder')} aria-label={t('amount_usd')}
           style={{ ...rowInput, width: USD_W, textAlign: 'right' }} />
       )}
+      <HallPicker value={hall} auto={auto} t={t} onChange={setHall} />
       <button type="button" className="adm-btn-ghost" onClick={() => { if (name.trim()) add.mutate(); }} disabled={!name.trim() || add.isPending} style={{ fontSize: 18, lineHeight: 1, padding: '6px 12px' }}>+</button>
     </div>
   );

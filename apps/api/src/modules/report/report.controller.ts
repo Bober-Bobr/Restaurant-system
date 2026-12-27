@@ -4,8 +4,9 @@ import {
   clampOffset, monthWindow, resolveRange, resolveReportRestaurants, type ReportScope,
 } from './report.scope.js';
 import {
-  areasReport, calendarReport, financeReport, menuReport, scopeReport, staffReport,
+  calendarReport, financeReport, menuReport, scopeReport, staffReport,
 } from './report.service.js';
+import { hallsReport } from './report.halls.js';
 import { overviewReport } from './report.overview.js';
 
 /**
@@ -54,9 +55,9 @@ export class ReportController {
     response.json(await calendarReport({ ...scope, from: window.from, to: window.to }, window.month));
   }
 
-  /** Per dining area. Revenue is real; spending is not recorded per area — see the service. */
-  async areas(request: Request, response: Response) {
-    response.json(await areasReport(await resolveScope(request)));
+  /** Revenue and spending by restaurant and by hall. */
+  async halls(request: Request, response: Response) {
+    response.json(await hallsReport(await resolveScope(request)));
   }
 
   /** Every dish, with all three systems' prices and how often it was chosen. */

@@ -84,8 +84,8 @@ describe('whether the sheet gets a dollar column', () => {
     expect(usdColumn([plain, withUsd])).toBe(true);
     expect(usdColumn([plain, plain])).toBe(false);
     // And both entry points ask it of the WHOLE set of days.
-    expect(SOURCE).toContain('createDoc(locale, usdColumn(days))');
-    expect((SOURCE.match(/createDoc\(locale, usdColumn\(days\)\)/g) ?? []).length).toBe(2);
+    expect(SOURCE).toContain('createDoc(locale, usdColumn(days), halls)');
+    expect((SOURCE.match(/createDoc\(locale, usdColumn\(days\), halls\)/g) ?? []).length).toBe(2);
   });
 
   it('gives up the NAME column\'s width, never the so\'m column\'s', () => {

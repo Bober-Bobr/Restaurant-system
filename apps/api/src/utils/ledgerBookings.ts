@@ -50,6 +50,10 @@ export type LedgerBooking = {
   customerName: string;
   eventDate: Date;
   guestCount: number;
+  /** What the event IS (a wedding, a birthday), which its time of day does not say. */
+  eventType: string | null;
+  hallId: string | null;
+  hallName: string | null;
   /** What the invoice says, in WHOLE so'm, the ledger's unit. */
   totalSum: number;
   /** The same invoice in tiyin, for "Change the total" and what is still owed. */
@@ -61,6 +65,7 @@ export type LedgerBooking = {
 const bookingSelect = {
   id: true, eventNumber: true, section: true, status: true, customerName: true, eventDate: true,
   guestCount: true, depositCents: true, restaurantId: true, menuConfig: true,
+  eventType: true, hallId: true, hall: { select: { name: true } },
   tableCategory: { select: { ratePerPerson: true } },
   selections: { select: { quantity: true, unitPriceCents: true } },
   payments: { select: { amountCents: true } },
@@ -92,6 +97,7 @@ export async function ledgerBookings(
         id: row.id, eventNumber: row.eventNumber, section: row.section, status: row.status,
         customerName: row.customerName, eventDate: row.eventDate, guestCount: row.guestCount,
         restaurantId: row.restaurantId!,
+        eventType: row.eventType, hallId: row.hallId, hallName: row.hall?.name ?? null,
         totalSum: Math.round(totalCents / 100), totalCents,
         paidCents: invoicePaidCents(row), outstandingCents: invoiceOutstandingCents(row),
       };

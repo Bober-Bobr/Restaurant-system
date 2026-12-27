@@ -46,7 +46,7 @@ const STATUS_KEY: Record<string, TranslationKey> = {
   COMPLETED: 'status_completed', MENU_NOT_SELECTED: 'status_menu_not_selected',
 };
 
-const EVENT_TYPE_KEY: Record<string, TranslationKey> = {
+export const EVENT_TYPE_KEY: Record<string, TranslationKey> = {
   RESERVATION: 'event_type_reservation', BANQUET: 'event_type_banquet', WEDDING: 'event_type_wedding',
   BIRTHDAY: 'event_type_birthday', PRIVATE_PARTY: 'event_type_private_party', CORPORATE: 'event_type_corporate',
   FOTIHA_TUI: 'event_type_fotiha_tui', NACHOR_OSHI: 'event_type_nachor_oshi',
